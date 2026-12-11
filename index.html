@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart Gallery — искусство, сделанное как игра</title>
+<meta name="description" content="Изучай картины и художников, проходи квизы, получай монеты, осколки и энергию, открывай паки и строй личный музей.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/landing.css">
+<link rel="stylesheet" href="assets/css/nav.css">
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<header class="nav hero-rise">
+  <nav class="side"><div data-navmenu="home"></div><a href="#how">Как это работает</a><a href="#features">Возможности</a><a href="#analysis">Разбор</a></nav>
+  <a class="logo" href="#top"><span class="heart">♥</span>Heart Gallery</a>
+  <nav class="side right"><a href="#paths">Пути</a><a class="btn-sm" href="#cta">Начать играть</a></nav>
+</header>
+
+<main class="page" id="top">
+  <section class="hero">
+    <h1><span class="mask"><span class="unmask" style="animation-delay:.05s">Искусство,</span></span>
+        <span class="mask"><span class="unmask" style="animation-delay:.14s">которое&nbsp;<em>играет.</em></span></span></h1>
+    <p class="lead hero-rise" style="animation-delay:.24s">Изучай картины и художников, проходи квизы, получай монеты, осколки и энергию — и собирай свой музей.</p>
+    <div class="figure hero-rise" style="animation-delay:.32s" id="figure">
+      <canvas id="halftone" aria-hidden="true"></canvas>
+    </div>
+    <div class="composer hero-rise" style="animation-delay:.42s">
+      <div class="prompt"><span class="mono tag">Квест дня</span>Кто написал «Звёздную ночь»?</div>
+      <div class="row"><span class="muted">+ монеты и осколки за верный ответ</span><a class="btn" href="#cta">Начать играть →</a></div>
+    </div>
+    <p class="mono hint hero-rise" style="animation-delay:.5s">Учись играя · запоминай навсегда</p>
+  </section>
+
+  <section class="block how" id="how">
+    <header class="sec-head">
+      <p class="eyebrow mono">01 — Механика</p>
+      <h2>Четыре хода. <em>Без</em> лекций.</h2>
+    </header>
+    <ol class="score">
+      <li class="beat"><span class="beat-n">1</span><div><h3>Смотришь картину</h3><p>Короткий разбор, слой за слоем.</p></div></li>
+      <li class="beat"><span class="beat-n">2</span><div><h3>Отвечаешь на квиз</h3><p>Три–пять вопросов. Верный ответ сразу награждает.</p></div></li>
+      <li class="beat"><span class="beat-n">3</span><div><h3>Забираешь награды</h3><p>Монеты, осколки и энергия за обучение и квесты.</p></div></li>
+      <li class="beat"><span class="beat-n">4</span><div><h3>Открываешь паки</h3><p>Тратишь монеты и смотришь, что выпадет.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="block" id="features">
+    <header class="sec-head">
+      <p class="eyebrow mono">02 — Возможности</p>
+      <h2>Учёба, которая <em>ощущается</em> как игра.</h2>
+    </header>
+    <ul class="index">
+      <li class="entry entry-lead"><span class="entry-k mono">01</span><h3>Квизы по картинам и художникам</h3><p>Ошибаешься — сразу видишь, почему. Верное запоминается.</p></li>
+      <li class="entry"><span class="entry-k mono">02</span><h3>Монеты и осколки</h3><p>Чем больше знаешь, тем больше получаешь.</p></li>
+      <li class="entry"><span class="entry-k mono">03</span><h3>Энергия</h3><p>Ритм без спешки.</p></li>
+      <li class="entry"><span class="entry-k mono">04</span><h3>Паки с картинами</h3><p>Работы, которых ещё не видел.</p></li>
+      <li class="entry"><span class="entry-k mono">05</span><h3>Личный музей</h3><p>Из собранного — своя экспозиция.</p></li>
+    </ul>
+  </section>
+
+  <section class="story" id="analysis" aria-label="Разбор картины">
+    <div class="stage">
+      <div class="sent"><span>Разбор картины: Кацусика Хокусай, «Большая волна в Канагаве»</span><span class="mono" id="state">01 / 04 · ОБЩИЙ ВИД</span></div>
+      <nav class="steps" id="steps" aria-label="Этапы разбора">
+        <button type="button" data-go="0"><span class="fill"></span><span class="n mono">01</span><span class="w">Картина</span></button>
+        <button type="button" data-go="1"><span class="fill"></span><span class="n mono">02</span><span class="w">Небо и Фудзи</span></button>
+        <button type="button" data-go="2"><span class="fill"></span><span class="n mono">03</span><span class="w">Лодки</span></button>
+        <button type="button" data-go="3"><span class="fill"></span><span class="n mono">04</span><span class="w">Волна</span></button>
+      </nav>
+      <div class="content">
+        <div class="copybox" id="copies">
+          <div class="copy">
+            <h3>Большая волна.</h3>
+            <p>Цветная гравюра укиё-э Кацусики Хокусая, около 1831 года, из серии «36 видов Фудзи». Одна из самых узнаваемых работ японского искусства.</p>
+            <p>Канагава — местность на побережье, сейчас это часть Иокогамы. На горизонте — гора Фудзи.</p>
+            <div class="chips"><span>Укиё-э</span><span>≈ 1831</span><span>Хокусай</span></div>
+            <div class="teaser"><b class="mono">Квиз</b>К какой серии относится эта гравюра?</div>
+          </div>
+          <div class="copy">
+            <h3>Слой 1: небо и гора Фудзи.</h3>
+            <p>Сначала взгляд уходит к горизонту: маленькая заснеженная Фудзи на фоне неба. Её спокойный силуэт спорит с бушующей водой.</p>
+            <p>Так Хокусай строит глубину: далёкое — тихое и малое, близкое — огромное и грозное.</p>
+            <div class="chips"><span>Задний план</span><span>Композиция</span></div>
+            <div class="teaser"><b class="mono">+ монеты</b>Какая гора изображена на горизонте?</div>
+          </div>
+          <div class="copy">
+            <h3>Слой 2: лодки и люди.</h3>
+            <p>В среднем плане — три лодки осиокури-бунэ, на которых работают гребцы. Они пригибаются к воде и борются со стихией.</p>
+            <p>Люди крошечные рядом с волной: именно масштаб превращает море в главного героя.</p>
+            <div class="chips"><span>Средний план</span><span>Осиокури-бунэ</span></div>
+            <div class="teaser"><b class="mono">+ осколки</b>Сколько лодок на гравюре?</div>
+          </div>
+          <div class="copy">
+            <h3>Слой 3: волна и пена.</h3>
+            <p>Передний план — великая волна. Пена на гребне растягивается когтистыми «пальцами», будто вот-вот обрушится на лодки.</p>
+            <p>Изгиб волны перекликается с формой Фудзи — поэтому композиция читается как единое целое.</p>
+            <div class="chips"><span>Передний план</span><span>Динамика</span></div>
+            <div class="teaser"><b class="mono">Награда</b>Заверши разбор и получи монеты и осколки.</div>
+          </div>
+        </div>
+        <div class="panel" id="panels">
+          <button type="button" class="zoom-toggle" id="zoomToggle" aria-pressed="false" aria-label="Увеличить область" title="Увеличить область" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path class="zt-plus" d="M11 8v6M8 11h6"/>
+              <path class="zt-minus" d="M8 11h6"/>
+              <path d="M16.5 16.5 21 21"/>
+            </svg>
+          </button>
+          <img class="shot" data-region="0.20 0.08 0.42 0.52" src="assets/img/landing/full.webp" alt="Кацусика Хокусай, «Большая волна в Канагаве» — общий вид" width="1024" height="706">
+          <img class="shot" data-region="0.55 0.60 0.18 0.16" src="assets/img/landing/layer1.webp" alt="Слой 1: небо и гора Фудзи" loading="lazy">
+          <img class="shot" data-region="0.55 0.50 0.40 0.28" src="assets/img/landing/layer2.webp" alt="Слой 2: лодки и люди, средний план" loading="lazy">
+          <img class="shot" data-region="0.40 0.20 0.26 0.30" src="assets/img/landing/layer3.webp" alt="Слой 3: великая волна и пена, передний план" loading="lazy">
+          <div class="focus-hole" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="paths">
+    <header class="sec-head">
+      <p class="eyebrow mono">03 — Пути</p>
+      <h2>Учись по <em>стилям,</em> шаг за шагом.</h2>
+      <p class="sub">Курс по одному стилю: теория, практика и итоговый тест.</p>
+    </header>
+    <div class="shelf">
+      <article class="spine">
+        <span class="spine-n mono">I</span>
+        <h3>Укиё-э</h3>
+        <p>Хокусай, Хиросигэ</p>
+        <div class="leaf"><i style="--w:72%"></i></div>
+        <span class="spine-pct">72<small>%</small></span>
+      </article>
+      <article class="spine">
+        <span class="spine-n mono">II</span>
+        <h3>Импрессионизм</h3>
+        <p>Свет, мазок, мгновение</p>
+        <div class="leaf"><i style="--w:45%"></i></div>
+        <span class="spine-pct">45<small>%</small></span>
+      </article>
+      <article class="spine">
+        <span class="spine-n mono">III</span>
+        <h3>Ренессанс</h3>
+        <p>Перспектива, анатомия, идеал</p>
+        <div class="leaf"><i style="--w:20%"></i></div>
+        <span class="spine-pct">20<small>%</small></span>
+      </article>
+    </div>
+  </section>
+
+  <section class="block" id="economy">
+    <header class="sec-head">
+      <p class="eyebrow mono">04 — Экономика</p>
+      <h2>Три валюты. <em>Три</em> разных смысла.</h2>
+    </header>
+    <div class="coins">
+      <div class="coin">
+        <svg class="coin-ico ico-coin" viewBox="0 0 48 48" aria-hidden="true">
+          <circle class="ring" cx="24" cy="24" r="17"/>
+          <circle class="inner" cx="24" cy="24" r="10"/>
+          <path class="shine" d="M17 15 Q20 12 24 12"/>
+        </svg>
+        <h3>Монеты</h3>
+        <p>За уроки и квесты. Тратятся на паки.</p>
+      </div>
+      <div class="coin">
+        <svg class="coin-ico ico-shard" viewBox="0 0 48 48" aria-hidden="true">
+          <path class="outline" d="M24 6 L38 20 L24 42 L10 20 Z"/>
+          <path class="facet" d="M10 20 L38 20 M24 6 L18 20 L24 42 L30 20 Z"/>
+        </svg>
+        <h3>Осколки</h3>
+        <p>За пройденные темы. Открывают то, что за монеты не купить.</p>
+      </div>
+      <div class="coin">
+        <svg class="coin-ico ico-bolt" viewBox="0 0 48 48" aria-hidden="true">
+          <path class="outline" d="M27 5 L12 27 H23 L20 43 L36 20 H25 Z"/>
+          <circle class="spark" cx="40" cy="8" r="1.8"/>
+        </svg>
+        <h3>Энергия</h3>
+        <p>Тратится на действия и восполняется со временем.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" id="cta">
+    <div class="ticket">
+      <div class="ticket-main">
+        <p class="eyebrow mono">Начни сегодня</p>
+        <h2>Построй свой <em>музей.</em></h2>
+        <p class="sub">Учиться по картинам и запоминать художников проще, когда это похоже на игру.</p>
+        <div class="cta-row">
+          <a class="btn big" href="#top">Начать играть →</a>
+          <a class="btn ghost big" href="#analysis">Посмотреть разбор</a>
+        </div>
+      </div>
+      <aside class="ticket-stub" aria-label="Первый квест">
+        <span class="mono stub-k">Первый квест</span>
+        <p class="stub-q">Кто написал «Звёздную ночь»?</p>
+        <span class="mono stub-r">+ 50 монет · 1 осколок</span>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span class="logo"><span class="heart">♥</span>Heart Gallery</span>
+  <span class="muted">Искусство, сделанное как игра.</span>
+  <span class="mono muted">© 2026 Heart Gallery</span>
+</footer>
+<script type="module" src="assets/js/core/nav.js"></script>
+<script type="module" src="assets/js/landing.js"></script>
+</body>
+</html>

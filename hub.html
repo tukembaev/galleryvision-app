@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<link rel="icon" href="data:,">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gallery Vision · hub</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0d0d12;
+      color: #f4f4f6;
+    }
+    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 8px; text-align: center; }
+    .subtitle { color: #9a9aa6; font-size: 0.95rem; margin-bottom: 32px; text-align: center; max-width: 640px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; width: 100%; max-width: 1100px; }
+    .group { padding: 20px 24px; border-radius: 16px; background: #171720; border: 1px solid #272736; }
+    h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 10px; }
+    .card-path { display: block; font-size: 0.8rem; font-weight: 400; color: #8b8b99; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+    ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    a { color: #b9b9ff; text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    a:hover { color: #fff; text-decoration: underline; }
+    .dev { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: #0d0d12; background: #f2b84b; border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Gallery Vision · hub</h1>
+  <p class="subtitle">Служебная страница для осмотра: все страницы приложения и варианты с параметрами. Не входит в навигацию приложения. Метка <span class="dev">dev</span> — режим ?dev=1 (панели разработчика в store и path).</p>
+  <div class="grid">
+    <section class="group">
+      <h2>Heart Gallery (лендинг) <span class="card-path">index.html</span></h2>
+      <ul>
+        <li><a href="index.html">index.html</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Explore — обзор <span class="card-path">pages/explore/</span></h2>
+      <ul>
+        <li><a href="pages/explore/index.html">index.html</a></li>
+        <li><a href="pages/explore/index.html?p=starry-night">?p=starry-night — открыть карточку</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>World — галерея мира <span class="card-path">pages/world/</span></h2>
+      <ul>
+        <li><a href="pages/world/index.html">index.html</a></li>
+        <li><a href="pages/world/index.html?p=starry-night">?p=starry-night — страница картины</a></li>
+        <li><a href="pages/world/index.html?q=ван+гог">?q=ван+гог — поиск</a></li>
+        <li><a href="pages/world/index.html?shelf=popular">?shelf=popular</a></li>
+        <li><a href="pages/world/index.html?shelf=starters">?shelf=starters</a></li>
+        <li><a href="pages/world/index.html?shelf=liked">?shelf=liked</a></li>
+        <li><a href="pages/world/index.html?shelf=portrait">?shelf=portrait (жанр)</a></li>
+        <li><a href="pages/world/index.html?shelf=impressionism">?shelf=impressionism (стиль)</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Profile — профиль <span class="card-path">pages/profile/</span></h2>
+      <ul>
+        <li><a href="pages/profile/index.html">index.html</a></li>
+        <li><a href="pages/profile/index.html?tab=overview">?tab=overview</a></li>
+        <li><a href="pages/profile/index.html?tab=cards">?tab=cards</a></li>
+        <li><a href="pages/profile/index.html?tab=liked">?tab=liked</a></li>
+        <li><a href="pages/profile/index.html?tab=stats">?tab=stats</a></li>
+        <li><a href="pages/profile/index.html?tab=cards&amp;vis=public">?tab=cards&amp;vis=public</a></li>
+        <li><a href="pages/profile/index.html?tab=cards&amp;vis=private">?tab=cards&amp;vis=private</a></li>
+        <li><a href="pages/profile/index.html?tab=cards&amp;sort=liked">?tab=cards&amp;sort=liked</a></li>
+        <li><a href="pages/profile/index.html?tab=cards&amp;sort=copies">?tab=cards&amp;sort=copies</a></li>
+        <li><a href="pages/profile/index.html?tab=cards&amp;view=list">?tab=cards&amp;view=list</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Store — магазин <span class="card-path">pages/store/</span></h2>
+      <ul>
+        <li><a href="pages/store/index.html">index.html</a></li>
+        <li><a href="pages/store/index.html?tab=paintings">?tab=paintings</a></li>
+        <li><a href="pages/store/index.html?tab=packs">?tab=packs</a></li>
+        <li><a href="pages/store/index.html?tab=paths">?tab=paths</a></li>
+        <li><a href="pages/store/index.html?dev=1">?dev=1</a> <span class="dev">dev</span></li>
+        <li><a href="pages/store/index.html?tab=packs&amp;dev=1">?tab=packs&amp;dev=1</a> <span class="dev">dev</span></li>
+        <li><a href="pages/store/index.html?tab=paths&amp;dev=1">?tab=paths&amp;dev=1</a> <span class="dev">dev</span></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Path — учебный путь «Кубизм» <span class="card-path">pages/path/</span></h2>
+      <ul>
+        <li><a href="pages/path/index.html">index.html — карта</a></li>
+        <li><a href="pages/path/index.html#current">index.html#current</a></li>
+        <li><a href="pages/path/node.html?id=s01n01">node.html?id=s01n01 — movement</a></li>
+        <li><a href="pages/path/node.html?id=s01n02">node.html?id=s01n02 — deep</a></li>
+        <li><a href="pages/path/node.html?id=s01n03">node.html?id=s01n03 — compare</a></li>
+        <li><a href="pages/path/node.html?id=s01n04">node.html?id=s01n04 — collection</a></li>
+        <li><a href="pages/path/node.html?id=s01n07">node.html?id=s01n07 — challenge</a></li>
+        <li><a href="pages/path/node.html?id=s02n01">node.html?id=s02n01 — history</a></li>
+        <li><a href="pages/path/node.html?id=s02n02">node.html?id=s02n02 — artist</a></li>
+        <li><a href="pages/path/node.html?id=s14n07">node.html?id=s14n07 — последний узел</a></li>
+        <li><a href="pages/path/review.html">review.html — повторение</a></li>
+        <li><a href="pages/path/collection.html">collection.html — коллекция</a></li>
+        <li><a href="pages/path/index.html?dev=1">index.html?dev=1</a> <span class="dev">dev</span></li>
+        <li><a href="pages/path/node.html?id=s01n01&amp;dev=1">node.html?id=s01n01&amp;dev=1</a> <span class="dev">dev</span></li>
+        <li><a href="pages/path/review.html?dev=1">review.html?dev=1</a> <span class="dev">dev</span></li>
+        <li><a href="pages/path/collection.html?dev=1">collection.html?dev=1</a> <span class="dev">dev</span></li>
+        <li><a href="pages/path/index.html?dev=0">index.html?dev=0 — выключить dev (sessionStorage)</a> <span class="dev">dev</span></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Arena — арена <span class="card-path">pages/arena/</span></h2>
+      <ul>
+        <li><a href="pages/arena/index.html">index.html</a></li>
+        <li><a href="pages/arena/index.html?tab=home">?tab=home</a></li>
+        <li><a href="pages/arena/index.html?tab=friends">?tab=friends</a></li>
+        <li><a href="pages/arena/index.html?tab=battles">?tab=battles</a></li>
+        <li><a href="pages/arena/index.html?tab=trials">?tab=trials</a></li>
+        <li><a href="pages/arena/index.html?tab=train">?tab=train</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Leaderboard — рейтинг <span class="card-path">pages/leaderboard/</span></h2>
+      <ul>
+        <li><a href="pages/leaderboard/index.html">index.html</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=my">?tab=my</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=top">?tab=top</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=world">?tab=world</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=friends">?tab=friends</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=league">?tab=league</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=knowledge">?tab=knowledge</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=battles">?tab=battles</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=movements">?tab=movements</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=artists">?tab=artists</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=stats">?tab=stats</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=achievements">?tab=achievements</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=my&amp;mode=collectors">?tab=my&amp;mode=collectors</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=my&amp;mode=connoisseurs">?tab=my&amp;mode=connoisseurs</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=my&amp;mode=champions">?tab=my&amp;mode=champions</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=world&amp;cat=collection">?tab=world&amp;cat=collection</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=world&amp;cat=knowledge">?tab=world&amp;cat=knowledge</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=world&amp;cat=explorer">?tab=world&amp;cat=explorer</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=world&amp;cat=battle">?tab=world&amp;cat=battle</a></li>
+        <li><a href="pages/leaderboard/index.html?tab=world&amp;cat=weekly">?tab=world&amp;cat=weekly</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Deep — глубокое изучение <span class="card-path">pages/deep/</span></h2>
+      <ul>
+        <li><a href="pages/deep/index.html">index.html (starry)</a></li>
+        <li><a href="pages/deep/index.html?art=starry">?art=starry</a></li>
+        <li><a href="pages/deep/index.html?art=wave">?art=wave</a></li>
+        <li><a href="pages/deep/index.html?mode=community">?mode=community</a></li>
+        <li><a href="pages/deep/index.html?mode=base">?mode=base</a></li>
+        <li><a href="pages/deep/index.html?art=wave&amp;mode=community">?art=wave&amp;mode=community</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Author — страница художника <span class="card-path">pages/author/</span></h2>
+      <ul>
+        <li><a href="pages/author/index.html">index.html</a></li>
+        <li><a href="pages/author/index.html?artist=vangogh">?artist=vangogh</a></li>
+        <li><a href="pages/author/index.html?tab=bio">?tab=bio</a></li>
+        <li><a href="pages/author/index.html?tab=tree">?tab=tree</a></li>
+        <li><a href="pages/author/index.html?tab=periods">?tab=periods</a></li>
+        <li><a href="pages/author/index.html?tab=works">?tab=works</a></li>
+        <li><a href="pages/author/index.html?tab=map">?tab=map</a></li>
+        <li><a href="pages/author/index.html?tab=facts">?tab=facts</a></li>
+        <li><a href="pages/author/index.html?tab=more">?tab=more</a></li>
+        <li><a href="pages/author/index.html?tab=chal">?tab=chal</a></li>
+        <li><a href="pages/author/index.html?tab=coll">?tab=coll</a></li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

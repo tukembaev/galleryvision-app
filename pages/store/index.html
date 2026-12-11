@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Магазин — Heart Gallery</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="../../assets/css/cards.css">
+<link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="assets/store.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div data-navmenu="store" data-nav-mode="float"></div>
+<main class="store">
+  <header class="head">
+    <a class="hero-rise logo" href="../../index.html" aria-label="Heart Gallery — на главную">
+      <svg viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><path class="tile" fill-rule="evenodd" d="M0 0H512V512H0ZM113 113V399H399V113Z"/><path class="die" d="M256 372 L150 268 A58 58 0 0 1 256 186 A58 58 0 0 1 362 268 Z"/></svg>
+    </a>
+    <h1 class="hero-slide" style="animation-delay:80ms"><em>Магазин.</em></h1>
+    <p class="hero-rise sub" style="animation-delay:160ms">Коллекция Heart Gallery</p>
+  </header>
+
+  <div class="bar hero-rise" style="animation-delay:220ms" id="bar">
+    <div class="tabs" role="tablist" aria-label="Разделы магазина">
+      <button class="tab" role="tab" id="t-paintings" aria-controls="tab-paintings" data-tab="paintings">Картины</button>
+      <button class="tab" role="tab" id="t-packs" aria-controls="tab-packs" data-tab="packs">Паки</button>
+      <button class="tab" role="tab" id="t-paths" aria-controls="tab-paths" data-tab="paths">Пути</button>
+      <span class="tab-ind" aria-hidden="true"></span>
+    </div>
+    <div class="wallet">
+      <span class="bal" id="bal-coins" title="Монеты — покупка картин, паков и учебных путей"><i class="ic-coin" aria-hidden="true"></i><b>0</b><small>монет</small></span>
+      <span class="bal" id="bal-shards" title="Осколки — дают повторы; ими можно купить конкретную картину"><i class="ic-shard" aria-hidden="true"></i><b>0</b><small>осколков</small></span>
+      <button class="info-btn" id="rar-info" type="button" aria-label="Как устроены редкость и очки стиля" aria-expanded="false">i</button>
+      <div class="pop" id="rar-pop" role="dialog" aria-label="Редкость и очки" hidden></div>
+    </div>
+  </div>
+  <div class="rnote" id="rnote" hidden></div>
+
+  <section class="panel" id="tab-paintings" role="tabpanel" aria-labelledby="t-paintings" hidden></section>
+  <section class="panel" id="tab-packs" role="tabpanel" aria-labelledby="t-packs" hidden>
+    <div class="sec" id="stage-sec">
+      <div class="sec-h"><p class="eyebrow">Сцена открытия</p><h2>Открытие <em>пака</em></h2><p class="sec-d" id="stage-d">Выберите пак ниже — он появится здесь. Нажмите на пак, чтобы открыть.</p></div>
+      <section class="pack-sec" id="pack-sec" aria-label="Открытие пака">
+        <p class="sub pack-sub" id="pack-sub">Пак · 5 картин</p>
+        <div class="pack-stage" id="pack-stage">
+          <div class="pack-holder" id="pack-holder"></div>
+          <div class="pack-cards" id="pack-cards" aria-live="polite"></div>
+          <div class="pack-flash" id="pack-flash" aria-hidden="true"></div>
+        </div>
+        <div class="pack-actions">
+          <button class="pack-btn" id="pack-btn" type="button">Открыть</button>
+        </div>
+      </section>
+      <div class="psum" id="psum" hidden></div>
+    </div>
+    <div id="packs-list"></div>
+  </section>
+  <section class="panel" id="tab-paths" role="tabpanel" aria-labelledby="t-paths" hidden></section>
+
+  <footer class="foot">
+    <span>Heart Gallery · учебный прототип · данные о картинах реальные, цены и редкость — игровые</span>
+    <div><a href="../profile/index.html">Профиль</a><a href="../explore/index.html">Обзор</a><a href="../path/index.html">Путь: кубизм</a></div>
+  </footer>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="scrim" data-close></div>
+  <article class="sheet dsheet" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <button class="x" type="button" data-close aria-label="Закрыть">×</button>
+    <div id="d-body"></div>
+  </article>
+</div>
+<div class="modal" id="psheet" hidden>
+  <div class="scrim" data-pclose></div>
+  <article class="sheet ksheet" role="dialog" aria-modal="true" aria-labelledby="k-title">
+    <button class="x" type="button" data-pclose aria-label="Закрыть">×</button>
+    <div id="k-body"></div>
+  </article>
+</div>
+<div class="celebrate" id="celebrate" hidden></div>
+<div class="page-flash" id="page-flash" aria-hidden="true"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="devp" id="devp" hidden></div>
+<script type="module" src="../../assets/js/core/nav.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

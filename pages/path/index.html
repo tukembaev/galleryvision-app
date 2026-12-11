@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кубизм — учебный путь · Heart Gallery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill-rule='evenodd' d='M0 0H512V512H0ZM113 113V399H399V113Z'/%3E%3Cpath fill='%23d4342a' d='M256 372 L150 268 A58 58 0 0 1 256 186 A58 58 0 0 1 362 268 Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="map-page">
+<div id="hdr"></div>
+<main id="main">
+  <section class="hero">
+    <div class="hero-txt rise">
+      <p class="eyebrow">Учебный путь · <span id="h-count"></span></p>
+      <h1 class="serif">Кубизм</h1>
+      <p class="lead">От первого знакомства до уверенного понимания направления.</p>
+      <div class="hero-links" id="hero-links"></div>
+    </div>
+    <aside class="next-card scard rise" id="next-card" style="animation-delay:.08s" aria-label="Следующий шаг"></aside>
+  </section>
+  <div class="layout">
+    <nav class="rail" id="rail" aria-label="Разделы маршрута"></nav>
+    <div class="sections" id="sections"></div>
+  </div>
+</main>
+<div class="pop" id="pop" role="dialog" aria-modal="false" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

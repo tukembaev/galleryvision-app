@@ -1,0 +1,21 @@
+/* Меню разделов (core/nav.js). Правила перенесены 1:1 из pages/arena/style.css (.pm, .cmdk, kbd, .pm-pop).
+   Подключать после tokens.css и ДО css страницы. Селекторы кнопки и kbd привязаны к .pm, чтобы не менять поисковые .cmdk/kbd на других страницах. */
+@keyframes pmpop{0%{opacity:0;transform:translateY(-6px)}}
+.pm{position:relative}
+.pm .cmdk{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 5px 0 10px;border:1px solid var(--border);border-radius:999px;color:var(--text-muted);font-size:12px;min-width:170px;background:var(--bg-raised);transition:border-color .15s,color .15s;font-family:inherit;line-height:inherit;cursor:pointer}
+.pm .cmdk:hover,.pm .cmdk[aria-expanded=true]{border-color:var(--border-strong);color:var(--text)}
+.pm kbd{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:var(--font-mono);font-size:9px;color:var(--text-dim);background:#fff}
+.pm-pop{position:absolute;left:50%;top:calc(100% + 8px);width:min(19rem,92vw);transform:translateX(-50%);padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--bg);box-shadow:0 18px 40px -18px #0004;animation:pmpop .25s var(--ease-out-soft);display:grid;z-index:70;text-align:left;font-weight:400;letter-spacing:normal;text-transform:none}
+.pm-pop[hidden]{display:none}
+.pm-pop a{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;transition:background .15s;color:var(--text);text-decoration:none}
+.pm-pop a:hover{background:var(--bg-hover)}
+.pm-pop a.cur{background:var(--bg-soft)}
+.pm-pop b{font-size:13px;font-weight:500}
+.pm-pop small{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}
+/* Размещение на страницах без своего блока меню (единственное визуальное добавление шага 7) */
+.pm-left{display:flex;align-items:center;gap:12px;min-width:0}
+.pm-float{position:fixed;top:10px;right:16px;z-index:60}
+.pm-float .pm-pop{left:auto;right:0;transform:none}
+/* Ссылка на страницу автора внутри текста: выглядит как окружающий текст, подчёркивание — при наведении */
+a.alink{color:inherit;text-decoration:none}
+a.alink:hover,a.alink:focus-visible{text-decoration:underline;text-underline-offset:3px}

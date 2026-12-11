@@ -1,0 +1,84 @@
+/* Patchbay для «Сопоставления» (вкладка «Тренировка»). Перенос стилей ImportPatchbay (Tailwind) на токены и шрифты Арены.
+   Всё ограничено .pb; основной цвет (оригинальный --primary) = var(--text), как у кнопок и выбранных элементов Арены. */
+.pb{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:14px;overflow:hidden;width:100%;box-shadow:0 1px 2px rgba(9,9,11,.04)}
+.pb .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@keyframes pb-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pb-seat{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
+.pb-draw{animation:pb-draw 260ms var(--ease-out-soft)}
+.pb-seat{animation:pb-seat 200ms var(--ease-out-soft)}
+
+/* файл-чип и кнопки сверху */
+.pb-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.pb-file{display:flex;align-items:center;gap:10px;min-width:0}
+.pb-badge{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);font:500 10px var(--font-mono);color:var(--text)}
+.pb-ft{min-width:0;display:block}
+.pb-name{display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-sub{display:block;font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.pb-tools{display:flex;gap:8px;flex-wrap:wrap}
+.pb-pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--border-strong);border-radius:999px;background:var(--bg);color:var(--text);font:500 13px var(--font-sans);transition:background-color .15s,border-color .15s,transform .15s}
+.pb-pill:hover:not(:disabled){background:var(--bg-hover)}
+.pb-pill:active:not(:disabled){transform:scale(.98)}
+.pb-pill:disabled{opacity:.5;pointer-events:none}
+.pb-pill svg{width:14px;height:14px}
+.pb-pill.dev{border-style:dashed;border-color:var(--challenge);color:var(--challenge)}
+
+/* доска */
+.pb-bd{padding:16px 16px 4px}
+.pb-heads{display:flex;align-items:center;margin-bottom:8px;font:500 11px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.pb-heads>span:first-child,.pb-heads>span:last-child{flex:1;min-width:0}
+.pb-gsp,.pb-gutter{flex:none;width:clamp(52px,20%,var(--pb-g,96px))}
+.pb-board{display:flex;align-items:flex-start}
+.pb-list{display:flex;flex-direction:column;flex:1;min-width:0;gap:8px}
+.pb-list li{display:block}
+.pb-gutter{overflow:visible}
+.pb-cable{stroke:var(--text)}
+.pb-cable.ok{stroke:var(--ok)}
+.pb-cable.bad{stroke:var(--challenge)}
+.pb-loose{stroke:var(--text)}
+
+/* гнёзда-строки */
+.pb-jack{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:100%;border:1px solid var(--border);border-radius:12px;background:var(--bg);text-align:left;transition:border-color .15s,background-color .15s,box-shadow .15s}
+.pb-c{padding:0 20px 0 12px}
+.pb-f{padding:0 12px 0 20px}
+.pb-jack:hover{border-color:color-mix(in oklab,var(--text) 25%,transparent)}
+.pb-jack:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in oklab,var(--text) 25%,transparent)}
+.pb-jack.is-patched{border-color:color-mix(in oklab,var(--text) 40%,transparent)}
+.pb-c.is-held{border-color:var(--text);background:color-mix(in oklab,var(--text) 6%,var(--bg))}
+.pb-f.is-cand{border-color:var(--text);box-shadow:0 0 0 3px color-mix(in oklab,var(--text) 14%,transparent)}
+.pb-jack.is-ok{border-color:var(--ok);background:color-mix(in oklab,var(--ok) 8%,#fff)}
+.pb-jack.is-bad{border-color:var(--challenge);background:color-mix(in oklab,var(--challenge) 6%,#fff)}
+.pb-body{flex:1;min-width:0;display:block}
+.pb-main{display:flex;align-items:center;gap:10px;min-width:0;font-size:13px;font-weight:500}
+.pb-main .mt-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;font-weight:500;line-height:1.3}
+.pb-c .pic{width:38px;height:48px;object-fit:cover;border-radius:5px;flex:none}
+.pb-note{display:block;margin-top:2px;font-size:11px;line-height:1.25;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-c .pb-note{color:var(--challenge)}
+.pb-f .pb-note{font-family:var(--font-mono);font-size:10.5px}
+.pb-flag{flex:none;border:1px solid var(--border);border-radius:999px;padding:1px 8px;font:500 10px var(--font-sans);background:var(--bg)}
+.pb-flag.ok{color:var(--ok);border-color:var(--ok)}
+.pb-flag.bad{color:var(--challenge);border-color:var(--challenge)}
+
+/* гнёзда-«джеки»: центр точно на краю желоба */
+.pb-plug{position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border:2px solid var(--border-strong);border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.pb-c .pb-plug{right:-7px}
+.pb-f .pb-plug{left:-7px}
+.pb-plug i{display:none;width:6px;height:6px;border-radius:50%;background:var(--text)}
+.pb-jack.is-patched .pb-plug,.pb-c.is-held .pb-plug,.pb-f.is-cand .pb-plug{border-color:var(--text)}
+.pb-jack.is-patched .pb-plug i,.pb-c.is-held .pb-plug i{display:block}
+.pb-jack.is-ok .pb-plug{border-color:var(--ok)}.pb-jack.is-ok .pb-plug i{background:var(--ok)}
+.pb-jack.is-bad .pb-plug{border-color:var(--challenge)}.pb-jack.is-bad .pb-plug i{background:var(--challenge)}
+
+/* сводка и подтверждение */
+.pb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 16px;border-top:1px solid var(--border)}
+.pb-verdict{margin:0;min-width:0;font-size:12px;color:var(--text-muted)}
+.pb-count{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.pb-dot{margin:0 6px}
+.pb-confirm{display:inline-flex;align-items:center;height:40px;padding:0 20px;border:1px solid var(--text);border-radius:999px;background:var(--text);color:#fafafa;font:500 13px var(--font-sans);transition:background-color .15s,transform .15s,opacity .15s}
+.pb-confirm:hover:not(.is-blocked){transform:translateY(-1px)}
+.pb-confirm:active:not(.is-blocked){transform:scale(.98)}
+.pb-confirm.is-blocked{background:var(--bg-soft);border-color:var(--border);color:var(--text);cursor:not-allowed}
+.pb-confirm:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in oklab,var(--text) 25%,transparent)}
+.pb.is-done .pb-jack{cursor:default}
+.pb-hint{margin:0 0 12px}
+
+@media (prefers-reduced-motion:reduce){.pb-draw,.pb-seat{animation:none}.pb *{transition:none!important}}

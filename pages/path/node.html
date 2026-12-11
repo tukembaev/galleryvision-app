@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Урок · Кубизм · Heart Gallery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill-rule='evenodd' d='M0 0H512V512H0ZM113 113V399H399V113Z'/%3E%3Cpath fill='%23d4342a' d='M256 372 L150 268 A58 58 0 0 1 256 186 A58 58 0 0 1 362 268 Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="node.css">
+</head>
+<body class="node-page">
+<div id="hdr"></div>
+<main id="main" class="lesson">
+  <div class="lbar" id="lbar">
+    <a class="lx" href="index.html" id="lx" aria-label="Выйти к карте пути"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+    <div class="lprog" role="progressbar" aria-label="Прогресс урока" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="lprog"><i></i></div>
+    <span class="lcount mono" id="lcount"></span>
+    <span id="ltype"></span>
+  </div>
+  <div class="stage" id="stage"></div>
+</main>
+<footer class="lfoot" id="foot">
+  <div class="lfoot-in">
+    <div class="fb" id="fb" aria-live="assertive"></div>
+    <div class="facts" id="facts"></div>
+  </div>
+</footer>
+<div class="modal" id="exit-modal" hidden>
+  <div class="modal-card scard" role="alertdialog" aria-modal="true" aria-labelledby="em-t" aria-describedby="em-d">
+    <h2 class="serif" id="em-t">Выйти из урока?</h2>
+    <p class="muted" id="em-d">Прогресс этого урока не сохранится.</p>
+    <div class="modal-act"><button class="btn ghost" type="button" id="em-stay">Остаться</button><a class="btn" href="index.html" id="em-exit">Выйти</a></div>
+  </div>
+</div>
+<script type="module" src="node.js"></script>
+</body>
+</html>

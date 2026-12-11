@@ -1,0 +1,588 @@
+/* Токены и раскладка — по heypcb.ai/store (Tailwind-классы перенесены в обычный CSS) */
+:root{
+  --logo-tile:#0a0a0b; --logo-die:#f4f4f2;
+  --display:"Instrument Serif",Georgia,"Times New Roman",serif; --sans:"Geist",system-ui,-apple-system,sans-serif;
+  --paper:#f3e9d8; --red:#c8392b; --frame:#5a3d26;
+}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;overscroll-behavior:none}
+a{color:inherit;text-decoration:none}
+@keyframes hero-rise{0%{opacity:0;transform:translateY(16px)}}
+@keyframes hero-slide{0%{transform:translateY(16px)}}
+.hero-rise{animation:hero-rise 1s var(--ease-out-soft) backwards}
+.hero-slide{animation:hero-slide 1s var(--ease-out-soft) backwards}
+
+/* main: relative mx-auto flex min-h-dvh w-full max-w-[64rem] flex-col px-4 pb-10 pt-4 sm:px-8 sm:pt-5 */
+.store{position:relative;margin:0 auto;display:flex;min-height:100dvh;width:100%;max-width:64rem;flex-direction:column;padding:1rem 1rem 2.5rem}
+/* header: flex flex-col items-center pb-6 pt-1 text-center sm:pb-7 */
+.head{display:flex;flex-direction:column;align-items:center;padding:.25rem 0 1.5rem;text-align:center}
+.logo{display:block}.logo svg{display:block;width:1.75rem;height:1.75rem}
+.logo .tile{fill:var(--logo-tile)}.logo .die{fill:var(--logo-tile)}
+.head h1{margin-top:.75rem;font:400 1.75rem/1.1 var(--display);letter-spacing:-.005em}
+.sub{margin-top:.375rem;font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--text-dim)}
+.head > div{margin-top:1.25rem}
+.ranges{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:1.75rem;row-gap:.5rem}
+.ranges a{white-space:nowrap;font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--text-dim);
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:transparent;transition:color .3s,text-decoration-color .3s}
+.ranges a:hover{color:var(--text);text-decoration-color:var(--border-strong)}
+.ranges a.on{color:var(--text);text-decoration-color:var(--text)}
+
+/* section[data-store-front]: 5 карточек (мобильный 3+2, десктоп 5 в ряд) */
+.front-wrap{display:flex;flex:0 0 auto;flex-direction:column}
+.front{position:relative;display:flex;min-height:clamp(27rem,64dvh,40rem);flex:1;--gap:clamp(.65rem,3cqw,1.25rem);--row-gap:1.25rem;--words:3.75rem}
+.stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1rem 0 1.5rem;container-type:size;overflow:visible}
+.rows{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%;column-gap:var(--gap);row-gap:var(--row-gap);
+  --cols:3;--rows:2;--small:.96;
+  --tile:min(calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - var(--rows) * var(--words) - (var(--rows) - 1) * var(--row-gap)) / var(--rows) * 0.8 * var(--small)), 15rem)}
+.tile{position:relative;display:block;width:var(--tile);min-width:0;cursor:pointer}
+.tile:focus-visible{outline:2px solid var(--text-muted);outline-offset:4px}
+/* data-store-turntable: relative aspect-[0.8] w-full cursor-grab touch-pan-y select-none */
+.turn{position:relative;isolation:isolate;aspect-ratio:.8;width:100%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:visible}
+.turn[data-hand="held"]{cursor:grabbing}
+.turn .still{pointer-events:none;position:absolute;inset:0;z-index:3;width:100%;height:100%;object-fit:contain;transition:opacity 250ms ease-out;opacity:1}
+.turn[data-state="3d"] .still{opacity:0}
+.turn canvas{display:block;position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
+
+/* Ореолы и лучи за карточкой (.turn::before / ::after) */
+.turn::before,.turn::after{content:"";position:absolute;pointer-events:none;z-index:0;opacity:0;transition:opacity .35s ease,filter .35s ease}
+.tile[data-rarity="rare"] .turn::before{
+  inset:-15%;border-radius:50%;opacity:1;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 16%, transparent) 0%, color-mix(in srgb, var(--rarity) 7%, transparent) 48%, transparent 74%);
+  filter:blur(10px);
+}
+.tile[data-rarity="rare"]:hover .turn::before{
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 25%, transparent) 0%, color-mix(in srgb, var(--rarity) 11%, transparent) 50%, transparent 75%);
+}
+
+@keyframes halo-breath{0%,100%{opacity:.78;transform:scale(.97)}50%{opacity:1.05;transform:scale(1.04)}}
+@keyframes halo-pulse-m{0%,100%{opacity:.72;transform:scale(.95)}50%{opacity:1;transform:scale(1.07)}}
+@keyframes halo-pulse-l{0%,100%{opacity:.82;transform:scale(.96)}50%{opacity:1;transform:scale(1.09)}}
+@keyframes rays-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+.tile[data-rarity="superrare"] .turn::before{
+  inset:-18%;border-radius:50%;opacity:.9;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 24%, transparent) 0%, color-mix(in srgb, var(--rarity) 10%, transparent) 50%, transparent 76%);
+  filter:blur(12px);
+  animation:halo-breath 6s ease-in-out infinite;
+}
+.tile[data-rarity="superrare"]:hover .turn::before{filter:blur(12px) brightness(1.18)}
+
+.tile[data-rarity="mythic"] .turn::before{
+  inset:-22%;border-radius:50%;opacity:.92;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 34%, transparent) 0%, color-mix(in srgb, var(--rarity) 15%, transparent) 50%, transparent 76%);
+  filter:blur(15px);
+  animation:halo-pulse-m 4s ease-in-out infinite;
+}
+.tile[data-rarity="mythic"]:hover .turn::before{filter:blur(15px) brightness(1.22)}
+
+.tile[data-rarity="legendary"] .turn::before{
+  inset:-26%;border-radius:50%;opacity:.96;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 44%, transparent) 0%, color-mix(in srgb, var(--rarity) 20%, transparent) 48%, transparent 76%);
+  filter:blur(16px);
+  animation:halo-pulse-l 3s ease-in-out infinite;
+}
+.tile[data-rarity="legendary"] .turn::after{
+  inset:-32%;border-radius:50%;opacity:.38;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rarity) 65%, #fff) 0deg 8deg, transparent 8deg 24deg);
+  -webkit-mask-image:radial-gradient(circle at center, rgba(0,0,0,.9) 18%, rgba(0,0,0,.4) 48%, transparent 72%);
+  mask-image:radial-gradient(circle at center, rgba(0,0,0,.9) 18%, rgba(0,0,0,.4) 48%, transparent 72%);
+  animation:rays-spin 20s linear infinite;
+}
+.tile[data-rarity="legendary"]:hover .turn::before{filter:blur(16px) brightness(1.28)}
+.tile[data-rarity="legendary"]:hover .turn::after{opacity:.62}
+
+/* Редкость: цвет подписи */
+.tile[data-rarity] .cap h2 span{color:var(--cap-color,var(--rarity))}
+.tile[data-rarity] .cap p{color:var(--cap-color,var(--rarity));opacity:.85}
+.cap{position:relative;z-index:2;padding:.5rem .25rem 0;text-align:center}
+.cap h2{font:400 .92rem/1.2 var(--display)}
+.cap h2 span{text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:1px;text-underline-offset:4px;transition:text-decoration-color .3s}
+.tile:hover .cap h2 span{text-decoration-color:var(--border-strong)}
+.cap p{margin-top:.375rem;font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--text-dim)}
+
+/* ---------- Секция пака ---------- */
+.pack-sec{
+  position:relative;
+  border-top:1px solid var(--border);
+  padding:2.25rem 0 2.75rem;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.pack-sub{margin-top:0;text-align:center}
+.pack-stage{
+  position:relative;
+  width:100%;
+  min-height:clamp(22rem, 48dvh, 30rem);
+  margin-top:1.5rem;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:visible;
+}
+.pack-stage.shaking{animation:stage-shake .36s cubic-bezier(.36,.07,.19,.97)}
+.pack-stage.shaking-hard{animation:stage-shake-hard .52s cubic-bezier(.36,.07,.19,.97)}
+@keyframes stage-shake{
+  0%,100%{transform:translate3d(0,0,0)}
+  20%{transform:translate3d(-4px,2px,0)}
+  40%{transform:translate3d(4px,-2px,0)}
+  60%{transform:translate3d(-3px,1px,0)}
+  80%{transform:translate3d(2px,-1px,0)}
+}
+@keyframes stage-shake-hard{
+  0%,100%{transform:translate3d(0,0,0)}
+  15%{transform:translate3d(-8px,4px,0)}
+  30%{transform:translate3d(8px,-5px,0)}
+  45%{transform:translate3d(-7px,3px,0)}
+  60%{transform:translate3d(6px,-3px,0)}
+  75%{transform:translate3d(-4px,2px,0)}
+  90%{transform:translate3d(2px,-1px,0)}
+}
+
+.pack-holder{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:2;
+  transition:opacity .45s ease,transform .55s var(--ease-out-soft);
+}
+.pack-holder.leaving{opacity:0;transform:translateY(38px) scale(.86);pointer-events:none}
+.pack-holder.hidden-pack{opacity:0;pointer-events:none;visibility:hidden;position:absolute}
+.pack-holder.drop-in{animation:pack-drop .62s cubic-bezier(.22,1.22,.36,1) both}
+@keyframes pack-drop{
+  0%{opacity:0;transform:translateY(-44px) scale(.92)}
+  65%{opacity:1;transform:translateY(6px) scale(1.02)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+
+.pack-tile{
+  --pack-w:clamp(10.5rem, 24vw, 13.75rem);
+  width:var(--pack-w);
+  cursor:pointer;
+}
+.pack-tile .turn::before{
+  inset:-20%;border-radius:50%;opacity:1;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--pack-halo, #c4a478) 20%, transparent) 0%, color-mix(in srgb, var(--pack-halo, #c4a478) 8%, transparent) 52%, transparent 76%);
+  filter:blur(14px);
+  transition:opacity .3s ease,transform .3s ease,background .18s linear;
+}
+.pack-tile:hover .turn::before{
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--pack-halo, #c4a478) 32%, transparent) 0%, color-mix(in srgb, var(--pack-halo, #c4a478) 14%, transparent) 52%, transparent 76%);
+}
+.pack-tile.charging .turn::before{
+  inset:-30%;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--pack-halo, #f5c542) 55%, #fff) 0%, color-mix(in srgb, var(--pack-halo, #f5c542) 26%, transparent) 50%, transparent 76%);
+  filter:blur(18px);
+}
+.pack-tile .cap h2{font-size:1.05rem}
+
+.pack-flash{
+  position:absolute;
+  left:50%;top:44%;
+  width:24rem;height:24rem;
+  transform:translate(-50%,-50%) scale(.1);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:12;
+  opacity:0;
+  background:radial-gradient(circle, rgba(255,253,242,.95) 0%, rgba(245,197,66,.65) 35%, rgba(245,197,66,.15) 62%, transparent 74%);
+}
+.pack-flash.boom{animation:pack-boom .52s var(--ease-out-expo) forwards}
+@keyframes pack-boom{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.15)}
+  22%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}
+}
+
+.pack-actions{margin-top:1.75rem;display:flex;justify-content:center}
+.pack-btn{
+  border:0;border-radius:8px;background:var(--text);color:#fafafa;
+  padding:.82rem 2.25rem;min-width:11rem;
+  font:500 14px/1 var(--sans);cursor:pointer;
+  transition:transform .2s var(--ease-out-soft),opacity .2s ease,background .2s ease;
+}
+.pack-btn:hover:not(:disabled){transform:translateY(-1px);background:#18181b}
+.pack-btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+.pack-btn:disabled{opacity:.55;cursor:default}
+
+/* ---------- Карточки из пака (DOM + CSS 3D) ---------- */
+.pack-cards{
+  position:relative;
+  z-index:4;
+  width:100%;
+  display:none;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  --gap:clamp(.65rem,3cqw,1.25rem);
+  --row-gap:1.25rem;
+  --cols:3;
+  --card-w:min(calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)), 11.75rem);
+  column-gap:var(--gap);
+  row-gap:var(--row-gap);
+  padding:.75rem 0;
+}
+.pack-cards.active{display:flex}
+.pack-cards.dismissing .pcard-wrap{
+  transition:transform .32s ease-in,opacity .28s ease-in;
+  transform:translateY(42px) scale(.88) !important;
+  opacity:0 !important;
+}
+
+.pcard-wrap{
+  position:relative;
+  width:var(--card-w);
+  perspective:1100px;
+  will-change:transform,opacity;
+}
+.pcard-wrap.floating{
+  animation:card-float 3.8s ease-in-out infinite;
+  animation-delay:var(--float-delay, 0s);
+}
+@keyframes card-float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-3px)}
+}
+
+.pcard{
+  position:relative;
+  display:block;
+  width:100%;
+  aspect-ratio:63/88;
+  padding:0;
+  border:0;
+  background:none;
+  cursor:pointer;
+  perspective:1100px;
+  transform-style:preserve-3d;
+  transition:transform .4s ease-out;
+  transform:translateY(0) scale(1) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  -webkit-tap-highlight-color:transparent;
+}
+.pcard:focus-visible{outline:2px solid var(--text-muted);outline-offset:6px;border-radius:10px}
+.pcard.is-flipped{cursor:default}
+
+/* Hover по закрытой карточке: мягкий свет цвета её редкости */
+.pcard:not(.is-flipped):hover,
+.pcard:not(.is-flipped):active{
+  transform:translateY(-8px) scale(1.04) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+.pcard:not(.is-flipped)::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:5% / 3.6%;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .4s ease-out;
+  box-shadow:0 0 24px color-mix(in srgb, var(--hover-glow) 60%, transparent),
+             0 0 60px color-mix(in srgb, var(--hover-glow) 52%, transparent);
+}
+.pcard:not(.is-flipped):hover::before,
+.pcard:not(.is-flipped):active::before{
+  opacity:1;
+}
+
+/* Постоянный ореол и лучи после переворота */
+.pcard-halo,.pcard-rays{
+  position:absolute;
+  pointer-events:none;
+  z-index:0;
+  opacity:0;
+  transition:opacity .6s ease;
+}
+.pcard.is-flipped[data-rarity="rare"] .pcard-halo{
+  inset:-16%;border-radius:50%;opacity:1;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 20%, transparent) 0%, color-mix(in srgb, var(--rarity) 8%, transparent) 48%, transparent 74%);
+  filter:blur(10px);
+}
+.pcard.is-flipped[data-rarity="superrare"] .pcard-halo{
+  inset:-20%;border-radius:50%;opacity:.92;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 28%, transparent) 0%, color-mix(in srgb, var(--rarity) 12%, transparent) 50%, transparent 75%);
+  filter:blur(12px);
+  animation:halo-breath 6s ease-in-out infinite;
+}
+.pcard.is-flipped[data-rarity="mythic"] .pcard-halo{
+  inset:-24%;border-radius:50%;opacity:.95;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 38%, transparent) 0%, color-mix(in srgb, var(--rarity) 16%, transparent) 50%, transparent 76%);
+  filter:blur(14px);
+  animation:halo-pulse-m 4s ease-in-out infinite;
+}
+.pcard.is-flipped[data-rarity="legendary"] .pcard-halo{
+  inset:-28%;border-radius:50%;opacity:1;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 48%, transparent) 0%, color-mix(in srgb, var(--rarity) 22%, transparent) 48%, transparent 76%);
+  filter:blur(16px);
+  animation:halo-pulse-l 3s ease-in-out infinite;
+}
+.pcard.is-flipped[data-rarity="legendary"] .pcard-rays{
+  inset:-34%;border-radius:50%;opacity:.45;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rarity) 70%, #fff) 0deg 8deg, transparent 8deg 24deg);
+  -webkit-mask-image:radial-gradient(circle at center, rgba(0,0,0,.9) 18%, rgba(0,0,0,.4) 48%, transparent 72%);
+  mask-image:radial-gradient(circle at center, rgba(0,0,0,.9) 18%, rgba(0,0,0,.4) 48%, transparent 72%);
+  animation:rays-spin 20s linear infinite;
+}
+.pcard.is-flipped[data-rarity="legendary"]:hover .pcard-rays{opacity:.7}
+
+.pcard-inner{
+  position:relative;
+  z-index:2;
+  width:100%;
+  height:100%;
+  transform-style:preserve-3d;
+  border-radius:5% / 3.6%;
+  box-shadow:0 12px 28px -12px rgba(0,0,0,.28);
+}
+.pcard.is-flipped .pcard-inner{
+  animation:card-flip var(--flip-dur, .8s) cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes card-flip{
+  0%{transform:rotateY(0deg) scale(1)}
+  48%{transform:rotateY(96deg) scale(1.08)}
+  100%{transform:rotateY(180deg) scale(1)}
+}
+
+.pcard-face{
+  position:absolute;
+  inset:0;
+  border-radius:5% / 3.6%;
+  overflow:hidden;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+.pcard-face img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.pcard-back{transform:rotateY(0deg)}
+.pcard-front{transform:rotateY(180deg)}
+
+/* Фольга и блик на открытой карточке (в CSS-версии, картина остаётся читаемой) */
+.pcard-foil,.pcard-sheen{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+}
+.pcard-foil{
+  opacity:0;
+  transition:opacity .45s ease;
+  /* Ослабляем фольгу на области картины (12.7%..87.3% по X, 23.3%..76.7% по Y) */
+}
+.pcard.is-flipped[data-rarity="mythic"] .pcard-foil{
+  opacity:.72;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.35) 0%, transparent 55%),
+    linear-gradient(calc(115deg + (var(--mx-n, 0) * 50deg)),
+      rgba(168,85,247,.38) 0%, rgba(56,189,248,.34) 24%, rgba(244,114,182,.34) 48%, rgba(192,132,252,.38) 72%, rgba(99,102,241,.36) 100%);
+  mix-blend-mode:color-dodge;
+  -webkit-mask-image:linear-gradient(#000,#000), linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,.86));
+  -webkit-mask-position:0 0, 12.7% 23.3%;
+  -webkit-mask-size:100% 100%, 74.6% 53.4%;
+  -webkit-mask-repeat:no-repeat;
+  -webkit-mask-composite:destination-out;
+  mask-image:linear-gradient(#000,#000), linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,.86));
+  mask-position:0 0, 12.7% 23.3%;
+  mask-size:100% 100%, 74.6% 53.4%;
+  mask-repeat:no-repeat;
+  mask-composite:subtract;
+}
+.pcard.is-flipped[data-rarity="legendary"] .pcard-foil{
+  opacity:.85;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,248,210,.55) 0%, transparent 55%),
+    linear-gradient(calc(120deg + (var(--mx-n, 0) * 60deg)),
+      rgba(245,197,66,.46) 0%, rgba(255,244,184,.52) 22%, rgba(251,146,60,.36) 44%, rgba(168,85,247,.22) 62%, rgba(245,197,66,.48) 82%, rgba(255,247,204,.5) 100%);
+  mix-blend-mode:overlay;
+  -webkit-mask-image:linear-gradient(#000,#000), linear-gradient(rgba(0,0,0,.85),rgba(0,0,0,.85));
+  -webkit-mask-position:0 0, 12.7% 23.3%;
+  -webkit-mask-size:100% 100%, 74.6% 53.4%;
+  -webkit-mask-repeat:no-repeat;
+  -webkit-mask-composite:destination-out;
+  mask-image:linear-gradient(#000,#000), linear-gradient(rgba(0,0,0,.85),rgba(0,0,0,.85));
+  mask-position:0 0, 12.7% 23.3%;
+  mask-size:100% 100%, 74.6% 53.4%;
+  mask-repeat:no-repeat;
+  mask-composite:subtract;
+}
+
+.pcard-sheen{overflow:hidden}
+.pcard-sheen::after{
+  content:"";
+  position:absolute;
+  top:-40%;left:-120%;
+  width:55%;height:180%;
+  transform:rotate(24deg);
+  background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,.55) 50%, transparent 100%);
+  mix-blend-mode:screen;
+  opacity:0;
+}
+.pcard.is-flipped[data-sheen] .pcard-sheen::after{
+  animation:sheen-sweep var(--sheen-dur, 8s) ease-in-out infinite;
+}
+@keyframes sheen-sweep{
+  0%,76%{left:-120%;opacity:0}
+  82%{opacity:.78}
+  96%{left:155%;opacity:.65}
+  100%{left:155%;opacity:0}
+}
+
+/* Постоянные CSS-частицы на открытых mythic / legendary карточках */
+.pcard-ambient{
+  position:absolute;
+  inset:-14%;
+  pointer-events:none;
+  z-index:3;
+  overflow:visible;
+}
+.pcard-dot{
+  position:absolute;
+  border-radius:50%;
+  left:var(--x);
+  bottom:var(--y);
+  width:var(--sz);
+  height:var(--sz);
+  background:var(--dot-bg);
+  opacity:0;
+  animation:dot-rise var(--dur) ease-out infinite;
+  animation-delay:var(--del);
+}
+@keyframes dot-rise{
+  0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}
+  20%{opacity:var(--op, .8)}
+  80%{opacity:calc(var(--op, .8) * .5)}
+  100%{opacity:0;transform:translate3d(var(--dx, 0px), -48px, 0) scale(1.15)}
+}
+
+/* Эффекты раскрытия (вспышка, кольцо, облако, искры) */
+.pcard-fx{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:10;
+  overflow:visible;
+}
+.fx-cloud{
+  position:absolute;inset:-18%;border-radius:50%;
+  background:radial-gradient(circle, rgba(243,233,216,.85) 0%, rgba(196,166,128,.35) 45%, transparent 72%);
+  animation:fx-cloud .65s ease-out forwards;
+}
+@keyframes fx-cloud{
+  0%{opacity:0;transform:scale(.4)}
+  30%{opacity:.9;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.45)}
+}
+.fx-ring{
+  position:absolute;left:50%;top:50%;width:100%;aspect-ratio:1;
+  border-radius:50%;
+  border:2px solid var(--fx-color);
+  box-shadow:0 0 18px var(--fx-color), inset 0 0 12px var(--fx-color);
+  transform:translate(-50%,-50%) scale(.35);
+  animation:fx-ring .75s var(--ease-out-expo) forwards;
+}
+@keyframes fx-ring{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(.35)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.85)}
+}
+.fx-flash{
+  position:absolute;inset:-30%;border-radius:50%;
+  background:radial-gradient(circle, #fff 0%, var(--fx-color) 42%, transparent 72%);
+  animation:fx-flash .6s ease-out forwards;
+}
+@keyframes fx-flash{
+  0%{opacity:0;transform:scale(.3)}
+  25%{opacity:.95;transform:scale(1.15)}
+  100%{opacity:0;transform:scale(1.8)}
+}
+.fx-glint{
+  position:absolute;
+  width:18px;height:18px;
+  left:var(--gx);top:var(--gy);
+  background:radial-gradient(circle, #fff 0%, var(--fx-color) 45%, transparent 70%);
+  transform:translate(-50%,-50%) scale(0);
+  animation:fx-glint .65s ease-out var(--gd, 0s) forwards;
+}
+@keyframes fx-glint{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(0deg)}
+  40%{opacity:1;transform:translate(-50%,-50%) scale(1.2) rotate(45deg)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(90deg)}
+}
+.fx-spark{
+  position:absolute;left:50%;top:50%;
+  width:var(--s);height:var(--s);border-radius:50%;
+  background:var(--c);
+  box-shadow:0 0 8px var(--c);
+  animation:fx-spark var(--t) cubic-bezier(.15,.85,.3,1) var(--d, 0s) forwards;
+}
+@keyframes fx-spark{
+  0%{opacity:1;transform:translate(-50%,-50%) translate3d(0,0,0) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) translate3d(var(--tx),var(--ty),0) scale(.2)}
+}
+
+/* Вспышка на всю страницу при раскрытии legendary (<= 30% непрозрачности) */
+.page-flash{
+  position:fixed;inset:0;z-index:85;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 60%, rgba(255,250,230,.95) 0%, rgba(245,197,66,.85) 55%, rgba(245,197,66,.35) 100%);
+}
+.page-flash.active{animation:page-gold-flash .52s ease-out forwards}
+@keyframes page-gold-flash{
+  0%{opacity:0}
+  20%{opacity:.28}
+  100%{opacity:0}
+}
+
+/* footer: flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-t pt-5 text-ui-xs text-dim */
+.foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:2rem;row-gap:.75rem;border-top:1px solid var(--border);padding-top:1.25rem;font-size:10px;color:var(--text-dim)}
+.foot div{display:flex;gap:1rem}.foot a{transition:color .2s}.foot a:hover{color:var(--text)}
+
+@media (min-width:40rem){
+  .store{padding:1.25rem 2rem 2.5rem}
+  .head{padding-bottom:1.75rem}
+  .head h1{font-size:1.95rem}
+  .head > div{margin-top:1.5rem}
+  .front{min-height:clamp(22rem,62dvh,36rem);--gap:clamp(.75rem,2.2cqw,2rem);--words:4.25rem}
+  .stage{padding:1.25rem 0 2.5rem}
+  .rows{--cols:5;--rows:1;--small:.94}
+  .cap h2{font-size:1.02rem}
+  .pack-cards{--cols:5;--gap:clamp(.75rem,2.2cqw,2rem);--card-w:min(calc((100% - 4 * var(--gap)) / 5), 11.75rem)}
+}
+@media (max-height:32rem){
+  .front{min-height:auto;padding:1.5rem 0}
+  .stage{position:static;width:100%;container-type:inline-size}
+}
+
+/* Модалка «Подробнее» */
+.modal[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:1rem}
+.scrim{position:absolute;inset:0;background:color-mix(in oklab,var(--bg) 55%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fade .25s ease-out}
+@keyframes fade{0%{opacity:0}}
+@keyframes pop{0%{opacity:0;transform:translateY(12px) scale(.97)}}
+.sheet{position:relative;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:2rem;max-width:860px;width:100%;max-height:calc(100dvh - 2rem);overflow:auto;
+  background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:1.75rem;box-shadow:0 30px 60px -30px #0005;animation:pop .45s var(--ease-out-expo)}
+.x{position:absolute;top:.75rem;right:.75rem;width:2rem;height:2rem;border:1px solid var(--border);border-radius:99px;background:var(--bg);font-size:18px;line-height:1;cursor:pointer;color:var(--text-muted)}
+.x:hover{color:var(--text)}
+.m-art img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:10px;box-shadow:0 14px 30px -14px #0006}
+.m-eyebrow{font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--text-dim)}
+.m-body h2{margin-top:.5rem;font:400 clamp(2rem,4vw,2.75rem)/1.02 var(--display);letter-spacing:-.02em}
+.m-body h2 em{font-style:italic}
+.m-facts{margin-top:1.25rem;border-top:1px solid var(--border)}
+.m-facts div{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--border);font-size:13px}
+.m-facts dt{color:var(--text-dim)}.m-facts dd{text-align:right;font-family:var(--mono);font-size:12px}
+.m-text{margin-top:1rem;color:var(--text-muted);font-size:14px;line-height:1.6}
+.m-row{margin-top:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.m-tag{font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--red)}
+.m-btn{border:0;border-radius:8px;background:var(--text);color:#fafafa;padding:.6rem 1rem;font:500 13px var(--sans);cursor:pointer}
+@media (max-width:40rem){.sheet{grid-template-columns:1fr;gap:1.25rem;padding:1.25rem}.m-art img{max-width:220px;margin:0 auto}}
+
+@media (prefers-reduced-motion:reduce){
+  .hero-rise,.hero-slide,.sheet,.scrim,
+  .tile .turn::before,.tile .turn::after,
+  .pcard-halo,.pcard-rays,.pcard-wrap.floating,
+  .pcard-sheen::after,.pcard-dot,
+  .pack-stage.shaking,.pack-stage.shaking-hard,
+  .pack-flash.boom,.pack-holder.drop-in,.page-flash.active{
+    animation:none !important;
+  }
+  .tile[data-rarity="legendary"] .turn::after,
+  .pcard.is-flipped[data-rarity="legendary"] .pcard-rays,
+  .pcard-ambient{display:none !important}
+  .pcard.is-flipped .pcard-inner{transform:rotateY(180deg)}
+}

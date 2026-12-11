@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Коллекция · Кубизм · Heart Gallery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill-rule='evenodd' d='M0 0H512V512H0ZM113 113V399H399V113Z'/%3E%3Cpath fill='%23d4342a' d='M256 372 L150 268 A58 58 0 0 1 256 186 A58 58 0 0 1 362 268 Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="collection.css">
+</head>
+<body class="coll-page">
+<div id="hdr"></div>
+<main id="main" class="cl-main">
+  <header class="cl-head rise">
+    <div><p class="eyebrow">Изученные картины</p><h1 class="serif">Коллекция</h1></div>
+    <div class="cl-stats" id="cl-stats"></div>
+  </header>
+  <div class="toolbar rise" id="toolbar" style="animation-delay:.06s"></div>
+  <div id="grid-wrap"></div>
+</main>
+<div class="drawer" id="drawer" hidden>
+  <div class="dr-card" role="dialog" aria-modal="true" aria-labelledby="dr-t" id="dr-card"></div>
+</div>
+<script type="module" src="collection.js"></script>
+</body>
+</html>
