@@ -1,0 +1,77 @@
+/* Универсальная модалка картины «Подробнее» (шаг 8): стили 1:1 из модалки магазина (pages/store/assets/store.css → .dsheet
+   и assets/css/cards.css → .modal/.sheet/.x), собраны под корнем .pmod, чтобы не конфликтовать со стилями страниц. */
+.pmod{--pm-display:"Instrument Serif",Georgia,"Times New Roman",serif;--pm-sans:"Geist",system-ui,-apple-system,sans-serif;--pm-mono:var(--mono,"Geist Mono",ui-monospace,monospace);
+  position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:1rem;color:var(--text);font-family:var(--pm-sans);text-align:left}
+.pmod[hidden]{display:none}
+.pmod *,.pmod *::before,.pmod *::after{box-sizing:border-box}
+.pmod :where(h2,h5,p,dl,dd,figure){margin:0}
+.pmod button{font:inherit;color:inherit}
+.pmod :focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:6px}
+.pmod-scrim{position:absolute;inset:0;background:color-mix(in oklab,var(--bg) 55%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:pm-fade .25s ease-out}
+@keyframes pm-fade{0%{opacity:0}}
+@keyframes pm-pop{0%{opacity:0;transform:translateY(12px) scale(.97)}}
+.pmod-sheet{position:relative;display:block;max-width:960px;width:100%;max-height:calc(100dvh - 2rem);overflow:auto;
+  background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:1.5rem;box-shadow:0 30px 60px -30px #0005;animation:pm-pop .45s var(--ease-out-expo)}
+.pmod-x{position:absolute;top:.75rem;right:.75rem;z-index:2;width:2rem;height:2rem;border:1px solid var(--border);border-radius:99px;background:var(--bg);font-size:18px;line-height:1;cursor:pointer;color:var(--text-muted)}
+.pmod-x:hover{color:var(--text)}
+
+.pmod .eyebrow{font:400 10px var(--pm-mono);text-transform:uppercase;letter-spacing:.16em;color:var(--text-dim)}
+.pmod .muted{color:var(--text-dim)}
+.pmod .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pmod .ic-coin,.pmod .ic-shard{display:inline-block;width:14px;height:14px;flex:none}
+.pmod .ic-coin{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#e6b437 45%,#a87412);box-shadow:inset 0 0 0 1.5px #a8741266}
+.pmod .ic-shard{background:linear-gradient(135deg,#c9b6ff,#7c5cd6 55%,#4b33a1);clip-path:polygon(50% 0,100% 38%,78% 100%,22% 100%,0 38%)}
+.pmod .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:1px solid var(--text);border-radius:999px;background:var(--text);color:#fafafa;padding:.6rem 1.05rem;font:500 13px var(--pm-sans);cursor:pointer;white-space:nowrap;text-decoration:none;transition:transform .2s var(--ease-out-soft),opacity .2s,background .2s}
+.pmod .btn:hover{transform:translateY(-1px)}
+.pmod .btn:active{transform:translateY(0) scale(.98)}
+.pmod .btn.ghost{background:var(--bg);color:var(--text);border-color:var(--border-strong)}
+.pmod .btn.ghost:hover{background:var(--bg-hover)}
+.pmod .btn.sm{padding:.42rem .8rem;font-size:12px}
+.pmod .btn[disabled],.pmod .btn[aria-disabled="true"]{opacity:.42;cursor:not-allowed;transform:none}
+.pmod .btn .ic-coin,.pmod .btn .ic-shard{width:12px;height:12px}
+.pmod .btn s{opacity:.6;font-weight:400}
+.pmod .chip{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .55rem;border:1px solid var(--border);border-radius:999px;font:400 10px var(--pm-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);white-space:nowrap}
+.pmod .rdot{width:8px;height:8px;border-radius:50%;background:var(--rc,#8a7a66);flex:none;box-shadow:0 0 0 2px color-mix(in oklab,var(--rc,#8a7a66) 22%,transparent)}
+.pmod .rlab{color:var(--rc)}
+.pmod .price{display:inline-flex;align-items:center;gap:.3rem;font:500 12px var(--pm-mono);font-variant-numeric:tabular-nums}
+
+/* .dsheet — 1:1 из магазина */
+.pmod .dgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:2rem}
+.pmod .dart{position:relative}
+.pmod .dart img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:10px;box-shadow:0 18px 34px -16px #0007;background:var(--bg-soft)}
+.pmod .dart .gennote{margin-top:.6rem;font:400 10px/1.4 var(--pm-mono);color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em}
+.pmod .pm-noimg{display:grid;place-items:center;aspect-ratio:63/88;border-radius:10px;padding:1.5rem;text-align:center;background:linear-gradient(160deg,var(--bg-soft),var(--bg-hover));font:400 1.4rem/1.15 var(--pm-display);color:var(--text-muted)}
+.pmod h2{margin-top:.45rem;font:400 clamp(1.8rem,3.6vw,2.6rem)/1.04 var(--pm-display);letter-spacing:-.015em;padding-right:2rem}
+.pmod dl{margin-top:1rem;border-top:1px solid var(--border)}
+.pmod dl div{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--border);font-size:13px}
+.pmod dt{color:var(--text-dim);flex:none}
+.pmod dd{text-align:right;font-size:13px;margin:0}
+.pmod .pm-alink{color:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}
+.pmod .pm-alink:hover{text-decoration-color:var(--text)}
+.pmod .dtx{margin-top:1rem;display:grid;gap:.75rem}
+.pmod .dtx h5{font:400 10px var(--pm-mono);text-transform:uppercase;letter-spacing:.14em;color:var(--text-dim);margin-bottom:.2rem}
+.pmod .dtx p{font-size:14px;line-height:1.55;color:var(--text-muted)}
+.pmod .dact{margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.pmod .dact .note{flex-basis:100%;font-size:12px;color:var(--text-dim)}
+.pmod .owned-box{display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem;border-radius:10px;background:color-mix(in oklab,var(--ok) 9%,var(--bg));color:var(--text);font-size:13px;flex-basis:100%}
+
+/* Новое: ряд аватарок друзей (под «Очки стиля») */
+.pmod .pm-friends{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--border);font-size:13px}
+.pmod .pm-fl{color:var(--text-dim)}
+.pmod .pm-avas{display:inline-flex;flex-direction:row-reverse}
+.pmod .pm-ava{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;margin-left:-6px;background:var(--c);color:#fff;font:600 11px var(--pm-sans);border:2px solid var(--bg);box-shadow:0 2px 6px -3px #0006}
+.pmod .pm-ava:last-child{margin-left:0}
+
+/* Тосты для страниц без своего контейнера #toasts */
+.pm-toasts{position:fixed;left:50%;bottom:1.25rem;z-index:130;transform:translateX(-50%);display:grid;gap:.5rem;justify-items:center;pointer-events:none;width:min(26rem,calc(100vw - 2rem))}
+.pm-toasts .toast{pointer-events:auto;display:flex;align-items:center;gap:.6rem;padding:.65rem 1rem;border-radius:12px;background:var(--text);color:#fafafa;font-size:13px;box-shadow:0 18px 34px -16px #0008;animation:pm-toast-in .45s var(--ease-out-expo) backwards}
+.pm-toasts .toast.out{animation:pm-toast-out .3s ease-in forwards}
+@keyframes pm-toast-in{0%{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes pm-toast-out{to{opacity:0;transform:translateY(8px)}}
+
+@media (max-width:40rem){
+  .pmod-sheet{padding:1.1rem}
+  .pmod .dgrid{grid-template-columns:minmax(0,1fr);gap:1.1rem}
+  .pmod .dart{max-width:13rem;margin:0 auto}
+}
+@media (prefers-reduced-motion:reduce){.pmod-sheet,.pmod-scrim{animation:none}}

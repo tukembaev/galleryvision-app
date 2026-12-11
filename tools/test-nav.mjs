@@ -14,7 +14,7 @@ eq(Nav.NAV_ITEMS.map((i) => i.name), ["Главная", "Учебный путь
 for (const i of Nav.NAV_ITEMS) ok(fs.existsSync(new URL("../" + L.PAGES[i.key], import.meta.url)), "меню: страница существует " + i.key);
 const html = Nav.navHTML("arena");
 ok((html.match(/class="cur"/g) || []).length === 1 && /class="cur" aria-current="page" href="[^"]*pages\/arena\/index.html"/.test(html), "меню: подсвечен ровно один пункт — текущий");
-ok(/<div class="pm"><button class="cmdk" id="proj-btn"/.test(html) && /<nav class="pm-pop" id="proj-menu" hidden aria-label="Разделы Heart Gallery">/.test(html) && /<b>Арена<\/b><small>Битвы и испытания<\/small>/.test(html), "меню: разметка как в Arena (.pm / .cmdk / .pm-pop, <b> + <small>)");
+ok(/<div class="pm"><button class="cmdk" id="proj-btn"/.test(html) && /<nav class="pm-pop" id="proj-menu" hidden aria-label="Разделы Heart Gallery">/.test(html) && /<b>Арена<\/b><small>Испытания и тренировка<\/small>/.test(html), "меню: разметка как в Arena (.pm / .cmdk / .pm-pop, <b> + <small>)");
 const css = src("assets/css/nav.css");
 for (const rule of [".pm-pop a:hover{background:var(--bg-hover)}", ".pm-pop a.cur{background:var(--bg-soft)}", ".pm-pop b{font-size:13px;font-weight:500}"]) ok(css.includes(rule), "nav.css: правило 1:1 " + rule);
 for (const p of ["arena", "author", "deep", "leaderboard"]) { const s = src("pages/" + p + "/style.css"); ok(!/\.pm-pop|^\.pm\{|^\.cmdk\{/m.test(s), p + ": своя копия CSS меню удалена"); ok(src("pages/" + p + "/index.html").includes('data-navmenu="' + p + '"'), p + ": меню из core/nav.js"); }
@@ -24,7 +24,7 @@ ok(src("index.html").includes('data-navmenu="home"') && src("pages/path/assets/u
 /* 2. Автор */
 ok(L.authorHref("vangogh").endsWith("pages/author/index.html?artist=vangogh"), "authorHref: формат pages/author/index.html?artist=<id>");
 ok(/q\.get\("artist"\)/.test(src("pages/author/main.js")), "Author читает параметр artist");
-for (const f of ["pages/world/main.js", "pages/deep/main.js", "pages/path/node.js"]) ok(src(f).includes("authorHref("), "ссылка на Автора: " + f);
+for (const f of ["assets/js/painting-modal.js", "pages/deep/main.js", "pages/path/node.js"]) ok(src(f).includes("authorHref("), "ссылка на Автора: " + f); // World: ссылка на автора — в общей модалке картины (шаг 8)
 const { ARTISTS: CAT } = await import(core + "../catalog/artists.js"); const { ARTISTS: PA } = await import("../pages/path/assets/data.js");
 const ids = new Set(CAT.map((a) => a.id)); eq(Object.keys(PA).filter((k) => !ids.has(k)), [], "Path: все художники узлов есть в каталоге (id для ?artist=)");
 ok(ids.has("vangogh") && ids.has("hokusai"), "Deep: vangogh и hokusai есть в каталоге");
@@ -34,7 +34,7 @@ globalThis.localStorage = new FakeStorage(); const St = await import(core + "sta
 eq([St.userName(), St.userLetter()], ["lilrain", "L"], "user: lilrain / L");
 St.setUserName("Ариф"); eq([St.userName(), St.userLetter()], ["Ариф", "А"], "user: буква берётся от имени"); St.setUserName("lilrain");
 ok(!/Ариф Тукембаев/.test(src("pages/world/index.html")) && src("pages/world/index.html").includes('title="lilrain">L<'), "World: хардкод «А» / «Ариф Тукембаев» убран");
-for (const f of ["pages/arena/assets/data.js", "pages/arena/assets/home.js", "pages/arena/assets/battles.js", "pages/arena/assets/trials.js", "pages/deep/assets/community.js", "pages/leaderboard/assets/data.js", "pages/leaderboard/assets/views.js"]) ok(!/["']lilrain["']/.test(src(f)), "имя из state: " + f);
+for (const f of ["pages/arena/assets/data.js", "pages/arena/assets/home.js", "pages/arena/assets/trials.js", "pages/deep/assets/community.js", "pages/leaderboard/assets/data.js", "pages/leaderboard/main.js"]) ok(!/["']lilrain["']/.test(src(f)), "имя из state: " + f);
 ok(src("assets/js/core/header.js").includes("fillUser"), "header.js: аватар из state");
 
 /* 4. ссылки */
@@ -56,6 +56,25 @@ for (const f of ["pages/profile/main.js", "pages/explore/main.js", "pages/store/
   globalThis.location = { search: "?dev=1" }; Dev.isDev(); const c1 = s.coins; SS.dev("coins"); eq(s.coins, c1 + 1000, "Store dev(): с ?dev=1 +1000 монет"); PS.devUnlock(true); ok(s.pathProgress.unlockAll && PS.status(PD.NODES[5]) === "available", "Path devUnlock: с ?dev=1 работает"); PS.devUnlock(false);
 }
 ok(src("pages/path/assets/ui.js").includes('export { isDev }') && !/function isDev/.test(src("pages/path/assets/ui.js")), "Path: isDev из core/dev.js");
+
+/* 6. шаг 8: без битв, общий компонент карточки, общая модалка картины */
+{
+  const exists = (p) => fs.existsSync(new URL("../" + p, import.meta.url));
+  ok(!exists("pages/arena/assets/battles.js") && !/battles|Битв|битв/.test(src("pages/arena/main.js") + src("pages/arena/index.html") + src("hub.html") + src("assets/js/core/nav.js")), "шаг 8: битвы убраны (arena, hub, меню)");
+  ok(!exists("pages/store/assets/cards.js") && !exists("pages/profile/assets/cards.js") && src("pages/store/main.js").includes("../../assets/js/cards.js") && src("pages/profile/main.js").includes("../../assets/js/cards.js"), "шаг 8: один общий assets/js/cards.js для Store и Profile");
+  const cards = src("assets/js/cards.js"), build = cards.slice(cards.indexOf("export async function buildCard"), cards.indexOf("const stills = new Map()"));
+  ok(!/HEART/.test(build), "шаг 8: на карточке нет HEART / HEART GALLERY");
+  const C = await import("../assets/js/catalog/index.js"), keys = C.MOVEMENTS.map((m) => m.key);
+  const fontsBlock = cards.slice(cards.indexOf("export const TITLE_FONTS = {"), cards.indexOf("const DEFAULT_TITLE_FONT"));
+  ok(keys.length === 20 && keys.every((k) => new RegExp("\\b" + k + ": \\{ fam: ").test(fontsBlock)), "шаг 8: у каждого из 20 направлений свой шрифт названия");
+  const fams = [...fontsBlock.matchAll(/fam: "([^"]+)"/g)].map((m) => m[1]);
+  ok(new Set(fams).size === fams.length, "шаг 8: шрифты названий не повторяются");
+  for (const p of ["store", "profile"]) ok(src("pages/" + p + "/index.html").includes("family=Ruslan+Display"), "шаг 8: шрифты названий подключены: " + p);
+  for (const p of ["store", "profile", "explore", "author", "world", "deep"]) { ok(src("pages/" + p + "/index.html").includes("assets/css/painting-modal.css"), "шаг 8: стили модалки: " + p); ok(src("pages/" + p + "/main.js").includes("assets/js/painting-modal.js"), "шаг 8: модалка картины: " + p); }
+  ok(!/id="panel"/.test(src("pages/explore/index.html")) && !exists("pages/author/assets/panel.js") && !/renderDetail/.test(src("pages/world/main.js")), "шаг 8: боковые панели и страница картины убраны");
+  ok(!/id="modal"/.test(src("pages/store/index.html") + src("pages/profile/index.html")), "шаг 8: свои модалки Store / Profile заменены общей");
+  ok(!/rays-spin|halo-pulse/.test(src("assets/css/cards.css")) && !/particles: \{/.test(cards), "шаг 8: без лучей и частиц у эпических / легендарных");
+}
 
 console.log((fail ? "FAILED: " : "OK: ") + pass + " passed, " + fail + " failed");
 if (fail) process.exit(1);

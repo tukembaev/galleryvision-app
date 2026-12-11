@@ -7,7 +7,7 @@ import { PAGES, pageHref } from "./links.js";
 export const NAV_ITEMS = [
   { key: "home", name: "Главная", sub: "Heart Gallery" },
   { key: "path", name: "Учебный путь", sub: "Изучайте картины" },
-  { key: "arena", name: "Арена", sub: "Битвы и испытания" },
+  { key: "arena", name: "Арена", sub: "Испытания и тренировка" },
   { key: "deep", name: "Глубокое изучение", sub: "История одной картины" },
   { key: "author", name: "Автор", sub: "Музей художника" },
   { key: "world", name: "Галерея мира", sub: "Лента коллекций" },

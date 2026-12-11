@@ -6,7 +6,8 @@ import { storyHTML, initStory } from "./assets/story.js";
 import { baseCanvas } from "../../assets/js/core/scene-art.js";
 import * as cm from "./assets/community.js";
 import { subscribe, markStudied } from "../../assets/js/core/state.js";
-import { resolveId } from "../../assets/js/catalog/index.js";
+import { resolveId, imageUrl, BY_ID as CATALOG } from "../../assets/js/catalog/index.js";
+import { openPainting, findPaintingId } from "../../assets/js/painting-modal.js";
 import { levelOf, levelProgress } from "../../assets/js/core/economy.js";
 import { grant as grantReward } from "../../assets/js/core/rewards.js";
 import { bindHeader } from "../../assets/js/core/header.js";
@@ -127,7 +128,8 @@ applyMode(mode, false);
 app.addEventListener("click", (e) => {
   const t = (s) => e.target.closest(s);
   let n;
-  if ((n = t("[data-more]"))) { const c = n.closest(".dcard"); const o = c.classList.toggle("open"); n.firstChild.textContent = o ? "Свернуть " : "Подробнее "; }
+  if ((n = t("[data-work]"))) openWork(n); // до [data-mode]: он стоит на общем контейнере
+  else if ((n = t("[data-more]"))) { const c = n.closest(".dcard"); const o = c.classList.toggle("open"); n.firstChild.textContent = o ? "Свернуть " : "Подробнее "; }
   else if ((n = t("[data-myth]"))) n.classList.toggle("flip");
   else if ((n = t("[data-flt] button"))) { $$("[data-flt] button").forEach((b) => b.classList.toggle("on", b === n)); const f = n.dataset.f; $$(".mcol").forEach((c) => c.classList.toggle("dim", f !== "all" && c.dataset.k !== f)); }
   else if ((n = t("[data-nt] button"))) { $$("[data-nt] button").forEach((b) => b.classList.toggle("on", b === n)); $$("[data-ntb] .nt").forEach((f) => f.classList.toggle("on", f.dataset.v === n.dataset.v)); }
@@ -136,6 +138,14 @@ app.addEventListener("click", (e) => {
   else if ((n = t("[data-addin]"))) cm.openForm(artId, n.dataset.addin, (it) => { if (mode !== "community") applyMode("community"); else drawCm(); const c = $("#ch-" + it.ch + " .cm-sec"); c && c.scrollIntoView({ behavior: "smooth", block: "center" }); });
   else if ((n = t("[data-mode]"))) applyMode(n.dataset.mode);
 });
+// шаг 8: «Связанные работы этого периода» открывают общую модалку «Подробнее»; работа из каталога — с покупкой и крафтом
+function openWork(n) {
+  const id = findPaintingId(n.dataset.work), im = n.querySelector("img"), mock = im && im.src && !im.src.startsWith("data:,") ? im.src : "";
+  const author = CATALOG.get(P.pid || (artId === "wave" ? "great-wave" : "starry-night"));
+  if (id) openPainting(id, { img: imageUrl(id) || mock || undefined });
+  else openPainting({ title: n.dataset.work, year: n.dataset.wy, museum: n.dataset.wm, artistName: author ? author.artistName : "", movement: author ? author.movement : null, img: mock }, { img: mock });
+}
+app.addEventListener("keydown", (e) => { const n = e.target.closest && e.target.closest("[data-work]"); if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openWork(n); } });
 app.addEventListener("mouseover", (e) => {
   const li = e.target.closest(".mk-l li"), mk = e.target.closest(".mk"), nn = e.target.closest(".net-n");
   const id = (li && li.dataset.m) || (mk && mk.dataset.m); $$("[data-map] [data-m]").forEach((n) => n.classList.toggle("hl", !!id && n.dataset.m === id));

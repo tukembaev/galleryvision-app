@@ -2,7 +2,7 @@ import ARENA from "../../../assets/js/catalog/sources/arena.js";
 import { userName } from "../../../assets/js/core/state.js";
 const YOU = userName(); // имя пользователя — state.user
 // Heart Gallery · Арена — мок-данные. Факты о картинах реальные (название, автор, год, музей); очки, рейтинги, друзья — вымышленные.
-export const ME = { name: YOU, level: 14, rating: 1284, wins: 46, losses: 21, acc: 78, streak: 5, played: 67, best: "Башня: этаж 3 · 8/10", ratingHist: [1190, 1204, 1198, 1226, 1241, 1233, 1259, 1271, 1262, 1284] };
+export const ME = { name: YOU, level: 14, rating: 1284, acc: 78, trials: 23, best: "Башня: этаж 3 · 8/10", ratingHist: [1190, 1204, 1198, 1226, 1241, 1233, 1259, 1271, 1262, 1284] };
 export const TITLES = [
   { n: "Новичок искусства", lvl: 1 }, { n: "Знаток живописи", lvl: 10 }, { n: "Искусствовед", lvl: 20 }, { n: "Хранитель музея", lvl: 35 }, { n: "Великий коллекционер", lvl: 50 },
 ];
@@ -38,13 +38,13 @@ export const LEVELS = [
 
 /* ---------- Друзья ---------- */
 export const FRIENDS = [
-  { id: "anna", name: "Анна К.", handle: "anna_k", level: 22, wins: 81, rating: 1412, last: "сейчас в сети", online: true, open: true, color: "#a0522d", know: [62, 90, 51, 70] },
-  { id: "timur", name: "Тимур Б.", handle: "timur_b", level: 17, wins: 55, rating: 1337, last: "сейчас в сети", online: true, open: true, color: "#2f5fa8", know: [78, 66, 58, 74] },
-  { id: "aigerim", name: "Айгерим Н.", handle: "aigerim", level: 26, wins: 112, rating: 1521, last: "был 12 минут назад", online: false, open: false, color: "#7c5cd6", know: [91, 80, 77, 88] },
-  { id: "marat", name: "Марат С.", handle: "marat_s", level: 11, wins: 24, rating: 1148, last: "был сегодня", online: false, open: true, color: "#2fa36b", know: [48, 55, 39, 60] },
-  { id: "daniil", name: "Даниил Р.", handle: "dan_r", level: 19, wins: 63, rating: 1295, last: "сейчас в сети", online: true, open: false, color: "#c2412d", know: [70, 74, 62, 66] },
-  { id: "leya", name: "Лея М.", handle: "leya_m", level: 14, wins: 38, rating: 1260, last: "был вчера", online: false, open: true, color: "#d38fa0", know: [83, 49, 71, 80] },
-  { id: "oleg", name: "Олег В.", handle: "oleg_v", level: 8, wins: 12, rating: 1076, last: "был 3 дня назад", online: false, open: true, color: "#8c7b5a", know: [40, 35, 44, 52] },
+  { id: "anna", name: "Анна К.", handle: "anna_k", level: 22, rating: 1412, last: "сейчас в сети", online: true, open: true, color: "#a0522d", know: [62, 90, 51, 70] },
+  { id: "timur", name: "Тимур Б.", handle: "timur_b", level: 17, rating: 1337, last: "сейчас в сети", online: true, open: true, color: "#2f5fa8", know: [78, 66, 58, 74] },
+  { id: "aigerim", name: "Айгерим Н.", handle: "aigerim", level: 26, rating: 1521, last: "был 12 минут назад", online: false, open: false, color: "#7c5cd6", know: [91, 80, 77, 88] },
+  { id: "marat", name: "Марат С.", handle: "marat_s", level: 11, rating: 1148, last: "был сегодня", online: false, open: true, color: "#2fa36b", know: [48, 55, 39, 60] },
+  { id: "daniil", name: "Даниил Р.", handle: "dan_r", level: 19, rating: 1295, last: "сейчас в сети", online: true, open: false, color: "#c2412d", know: [70, 74, 62, 66] },
+  { id: "leya", name: "Лея М.", handle: "leya_m", level: 14, rating: 1260, last: "был вчера", online: false, open: true, color: "#d38fa0", know: [83, 49, 71, 80] },
+  { id: "oleg", name: "Олег В.", handle: "oleg_v", level: 8, rating: 1076, last: "был 3 дня назад", online: false, open: true, color: "#8c7b5a", know: [40, 35, 44, 52] },
 ];
 export const FDIR = [
   { id: "sofia", name: "София Т.", handle: "sofia_t", level: 18, note: "Общие друзья: Анна К., Лея М." },
@@ -59,7 +59,6 @@ export const FEED = [
   { who: "aigerim", kind: "legend", text: "получила легендарную карточку «Большая волна в Канагаве»", time: "40 минут назад" },
   { who: "timur", kind: "trial", text: "прошёл сложное испытание «Тайны барокко»", time: "2 часа назад" },
   { who: "daniil", kind: "record", text: "побил свой рекорд в бесконечном испытании: 23 ответа", time: "вчера" },
-  { who: "leya", kind: "online", text: "доступна для битвы", time: "сейчас" },
 ];
 
 /* ---------- Главная ---------- */
@@ -67,14 +66,10 @@ export const EVENTS = [
   { id: "impr", title: "Неделя импрессионизма", desc: "Все вопросы — о Моне, Ренуаре и Дега. Очки недели удваиваются.", end: "ещё 3 дня", part: 1284, prog: 6, max: 10, reward: "Пак «Импрессионизм»", art: "impression-sunrise" },
   { id: "vg", title: "Испытание по картинам Ван Гога", desc: "12 вопросов о цвете, письмах и жизни в Арле.", end: "ещё 5 дней", part: 842, prog: 0, max: 12, reward: "Значок «Жёлтый дом»", art: "starry-night" },
   { id: "g20", title: "Угадай 20 великих произведений", desc: "Одна попытка в день, чем быстрее — тем больше очков.", end: "ещё 9 дней", part: 2310, prog: 11, max: 20, reward: "400 монет", art: "great-wave" },
-  { id: "ren", title: "Турнир знатоков Возрождения", desc: "Сетка на 16 игроков, матчи по 10 вопросов.", end: "старт в субботу", part: 16, prog: 0, max: 4, reward: "Легендарная карточка", art: "renaissance" },
 ];
 export const RECENT = [
-  { kind: "win", title: "Победа над Анной К.", meta: "7 : 5 · +18 к рейтингу", time: "сегодня, 21:40" },
   { kind: "trial", title: "Испытание «Эпоха Возрождения» — этаж 3", meta: "8 из 10 · 40 монет, 1 осколок", time: "сегодня, 19:12" },
-  { kind: "loss", title: "Поражение от Руслана А.", meta: "4 : 6 · −11 к рейтингу", time: "вчера, 23:05" },
   { kind: "record", title: "Новый рекорд: 60 секунд, авторы", meta: "14 верных · прошлый рекорд 11", time: "вчера, 18:30" },
-  { kind: "win", title: "Победа в вызове коллекционера (Тимур Б.)", meta: "520 : 430 очков · +80 опыта", time: "2 дня назад" },
 ];
 const LB_NAMES = ["Aigerim", "Dina_R", "kolya.art", "Anna K.", "marta_v", "Timur B.", "sasha_e", YOU, "Leya M.", "Dan_R", "olga.k", "Marat S."];
 export function leaderboard(tab, mov) {
@@ -98,13 +93,7 @@ export const WEAK = [
   { what: "Кто автор: Возрождение", pct: 52, ids: ["birth-venus", "creation-adam", "school-athens"] }, { what: "Постимпрессионизм", pct: 64, ids: ["cafe-terrace", "starry-night"] },
 ];
 
-/* ---------- Битвы ---------- */
-export const BHIST = [
-  { opp: "Анна К.", mode: "Вызов", me: 7, op: 5, d: 18, t: "сегодня" }, { opp: "Руслан А.", mode: "Рейтинг", me: 4, op: 6, d: -11, t: "вчера" },
-  { opp: "Тимур Б.", mode: "Вызов", me: 520, op: 430, d: 0, t: "2 дня назад", pts: true }, { opp: "kolya.art", mode: "Рейтинг", me: 8, op: 6, d: 14, t: "3 дня назад" }, { opp: "Dina_R", mode: "Рейтинг", me: 6, op: 6, d: 1, t: "4 дня назад" },
-];
-export const TASKS = [["author", "Автор"], ["title", "Название"], ["year", "Год"], ["movement", "Направление"], ["museum", "Музей"]];
-export const FRIEND_SET = [["scream", "year"], ["mona-lisa", "author"], ["sunflowers", "museum"], ["kiss-klimt", "movement"], ["persistence", "title"]];
+/* ---------- Подсказки движка вопросов (режим mode:"hints" в quiz.js) ---------- */
 export const HINTS = [{ l: 1, name: "Уровень 1", how: "Напишите ответ сами", pts: 100 }, { l: 2, name: "Уровень 2", how: "6 вариантов", pts: 60 }, { l: 3, name: "Уровень 3", how: "3 варианта", pts: 30 }];
 
 /* ---------- Испытания ---------- */
@@ -170,8 +159,8 @@ export const COLLECTION = ["great-wave", "starry-night", "pearl-earring", "screa
 
 /* ---------- Экономика ---------- */
 export const ECON = [
-  ["Тренировка", "Опыт", "без риска"], ["Ежедневные задания", "Монеты, опыт", "серия дней"], ["Случайная битва", "Монеты, рейтинг, опыт", "рейтинг — это знания"],
-  ["Битва с другом", "Опыт, достижения", "реванш бесплатно"], ["Обычное испытание", "Монеты, осколки", "вход известен заранее"], ["Сложное испытание", "Пак, картина, осколки", "промежуточные награды"],
+  ["Тренировка", "Опыт", "без риска"], ["Ежедневные задания", "Монеты, опыт", "серия дней"],
+  ["Обычное испытание", "Монеты, осколки", "вход известен заранее"], ["Сложное испытание", "Пак, картина, осколки", "промежуточные награды"],
   ["Башня знаний", "Большая награда", "этаж за этажом"], ["Особые события", "Эксклюзивные награды", "возвращаются позже"],
 ];
-export const LOOP = ["Изучил картину", "Повысил уровень", "Проверил себя", "Победил", "Награда", "Новые картины"];
+export const LOOP = ["Изучил картину", "Повысил уровень", "Проверил себя", "Прошёл испытание", "Награда", "Новые картины"];

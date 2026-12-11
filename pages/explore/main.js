@@ -7,6 +7,7 @@ import { get, update } from "../../assets/js/core/state.js";
 import { bindHeader } from "../../assets/js/core/header.js";
 import { bindLinks } from "../../assets/js/core/links.js";
 import { exposeDev } from "../../assets/js/core/dev.js";
+import { openPainting, closePainting, isPaintingOpen } from "../../assets/js/painting-modal.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
@@ -483,54 +484,18 @@ function press(px, py) {
   if (i >= 0) select(i);
 }
 
-/* ================= панель картины ================= */
-// Кнопка «Добавить в коллекцию» — это «нравится»: общий список likes (World, Profile, Explore; id каталога). Лайк не добавляет карточку в коллекцию (owned).
-const collection = new Set(get().likes);
+/* ================= картина: общая модалка «Подробнее» (шаг 8: боковая панель убрана) ================= */
+// Клик по точке открывает ту же модалку, что в магазине (assets/js/painting-modal.js); кольцо выделения держится, пока модалка открыта.
 function select(i, { flyIn = false } = {}) {
   selected = i; const it = ITEMS[i], p = it.real;
-  $("#p-kind").textContent = p ? "Картина" : "Демо-работа";
-  $("#p-slug").textContent = p ? p.id.toUpperCase() : "DEMO-" + String(it.n).padStart(5, "0");
-  const real = p && imageUrl(p.id); $("#p-img").src = real || paintCanvas(paintObj(it), 640).toDataURL("image/jpeg", 0.88); // настоящее изображение, если есть; точки карты — по-прежнему рисунок $("#p-img").alt = it.title;
-  $("#p-meta").textContent = p
-    ? "Илл. — " + STYLE_NAME[it.style] + " · " + GENRE_NAME[it.genre] + " · " + p.year + (p.size ? " · " + p.size + " см" : "")
-    : "Демо — " + STYLE_NAME[it.style] + " · " + GENRE_NAME[it.genre] + " · " + it.size + " см";
-  $("#p-title").textContent = it.title;
-  $("#p-by").textContent = p ? "автор — " + p.artistName + " (" + p.life + ")" : "заполнитель кластера «" + STYLE_NAME[it.style] + "»";
-  $("#p-desc").textContent = p ? p.desc + " " + p.technique + ". " + p.museum + ", " + p.city + "." : "Демо-работа: в Heart Gallery её нет — такие точки только показывают плотность кластера. Изображение сгенерировано, название и автор отсутствуют.";
-  const link = $("#p-link"); link.hidden = !p; if (p) link.href = "../world/index.html?p=" + encodeURIComponent(p.id);
-  $("#p-answers").innerHTML = ""; $("#p-q").value = "";
-  const cb = $("#p-collect"); cb.hidden = !p; syncCollect();
-  $("#panel").hidden = false; requestAnimationFrame(() => document.body.classList.add("panel-open"));
-  if (flyIn) { setTimeout(() => { resize(); flyTo(L.xs[i], L.ys[i], Math.max(view.k, 0.5), 700); }, 60); }
-  else setTimeout(() => { // карта сдвигается влево вместе со сценой; держим картину в кадре
-    const sx = L.xs[i] * view.k + view.x, sy = L.ys[i] * view.k + view.y;
-    if (sx > W - 40 || sx < 40 || sy < 60 || sy > H - 160) flyTo(L.xs[i], L.ys[i], view.k, 500);
-  }, 480);
+  const img = (p && imageUrl(p.id)) || paintCanvas(paintObj(it), 640).toDataURL("image/jpeg", 0.88);
+  const onClose = () => { if (selected === i) { selected = -1; dirty(); } };
+  if (p) openPainting(p.id, { img, onClose });
+  else openPainting({ demo: true, title: it.title, artistName: "Демо-работа", year: "—", movementName: STYLE_NAME[it.style], img, text: "Демо-работа: в Heart Gallery её нет — такие точки только показывают плотность кластера «" + STYLE_NAME[it.style] + "». Изображение сгенерировано." }, { onClose });
+  if (flyIn) setTimeout(() => { resize(); flyTo(L.xs[i], L.ys[i], Math.max(view.k, 0.5), 700); }, 60);
   dirty();
 }
-function closePanel() { selected = -1; document.body.classList.remove("panel-open"); setTimeout(() => { if (selected < 0) $("#panel").hidden = true; }, 460); dirty(); }
-$("#p-x").addEventListener("click", closePanel);
-function syncCollect() { const it = ITEMS[selected]; if (!it || !it.real) return; const on = collection.has(it.real.id); const b = $("#p-collect"); b.classList.toggle("on", on); b.textContent = on ? "В коллекции ✓" : "Добавить в коллекцию →"; }
-$("#p-collect").addEventListener("click", () => {
-  const it = ITEMS[selected]; if (!it || !it.real) return; const id = it.real.id;
-  if (collection.has(id)) { collection.delete(id); toast("Убрано из коллекции"); } else { collection.add(id); toast("«" + it.title + "» — в коллекции"); }
-  update((s) => { if (collection.has(id)) { if (!s.likes.includes(id)) s.likes.push(id); s.likesAt[id] = Date.now(); } else { s.likes = s.likes.filter((x) => x !== id); delete s.likesAt[id]; } }); syncCollect();
-});
-$("#p-ask").addEventListener("submit", (e) => {
-  e.preventDefault(); const it = ITEMS[selected]; if (!it) return; const q = $("#p-q").value.trim(), p = it.real; const n = norm(q);
-  let a;
-  if (!p) a = "Это демо-работа без реальных данных — спросить о ней нечего. Откройте любую подписанную картину рядом.";
-  else if (/где|музе|хран|увидеть/.test(n)) a = "Картина хранится: " + p.museum + ", " + p.city + ".";
-  else if (/когда|год|век|дата/.test(n)) a = "Датировка: " + p.year + ". Автор — " + p.artistName + " (" + p.life + ").";
-  else if (/техник|как напис|материал|холст|масл/.test(n)) a = "Техника: " + p.technique + (p.size ? ", размер " + p.size + " см." : ".");
-  else if (/стил|направлен|жанр/.test(n)) a = "Стиль — " + STYLE_NAME[p.style] + "; жанры: " + p.genres.map((g) => GENRE_NAME[g].toLowerCase()).join(", ") + ".";
-  else if (/похож|ещё|еще|рядом/.test(n)) { const near = ITEMS.filter((x) => x.real && x !== it && x.style === it.style).slice(0, 3).map((x) => "«" + x.title + "»"); a = "Рядом на карте: " + (near.join(", ") || "других подписанных картин нет") + "."; }
-  else a = p.desc;
-  const div = document.createElement("div"); div.className = "p-ans";
-  div.innerHTML = "<b>Гид 1.0 · демо-ответ из карточки картины</b>" + (q ? '<div class="q">' + esc(q) + "</div>" : "") + esc(a);
-  $("#p-answers").appendChild(div); $("#p-q").value = ""; div.scrollIntoView({ block: "nearest", behavior: "smooth" });
-});
-$("#p-q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#p-ask").requestSubmit(); } });
+function closePanel() { if (isPaintingOpen()) closePainting(); selected = -1; dirty(); }
 
 /* ================= «Спросить» — поиск по смыслу (как в «Галерее мира») ================= */
 const norm = (s) => String(s).toLowerCase().replace(/ё/g, "е");
@@ -630,7 +595,7 @@ $("#new-btn").addEventListener("click", () => toast("Подборки появя
 addEventListener("keydown", (e) => {
   const typing = e.target.closest && e.target.closest("input, textarea");
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); askQ.focus(); return; }
-  if (e.key === "Escape") { if (typing) { e.target.blur(); return; } if (selected >= 0) closePanel(); else if (hl.size) clearAsk(); return; }
+  if (e.key === "Escape") { if (typing) { e.target.blur(); return; } if (isPaintingOpen()) return; if (hl.size) clearAsk(); return; }
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
   if (k === "g" || k === "G" || k === "п" || k === "П") { if (!trans) relayout(world, mode === "map" ? "grid" : "map"); }

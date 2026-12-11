@@ -91,6 +91,15 @@ kbd{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var
 
 /* ---------- сетка карточек (карточки в полный размер, обычный грид вниз) ---------- */
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:36px 28px;margin-top:20px}
+/* шаг 8: вкладка «Карточки» — 3–6 в ряд (переключатель «В ряд»), «Недавно из паков» — 5 в ряд */
+.pgrid.cols{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:36px clamp(14px,2.4vw,28px)}
+.pgrid.cols[style*="--cols: 5"],.pgrid.cols[style*="--cols: 6"]{row-gap:28px}
+.pgrid.recent{grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px}
+.pgrid .tile.is-static .cap{display:none}
+.recent-meta,.pc-meta .mono-meta{color:var(--text-muted)}
+.flabel{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);margin-right:2px}
+.txt-btn[disabled]{opacity:.45;cursor:not-allowed}
+.txt-btn[disabled]:hover{color:var(--text-muted)}
 .pgrid .tile{width:100%}
 .pc{position:relative;min-width:0;display:flex;flex-direction:column}
 .pc .vis{position:absolute;z-index:5;top:6px;left:6px;height:20px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--border);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);pointer-events:none}
@@ -126,13 +135,8 @@ kbd{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var
 .showing{margin-top:14px;font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}
 
 /* ---------- список ---------- */
-.plist{margin-top:16px;border-top:1px solid var(--border)}
-.lrow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer}
-.lrow:hover .lt{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)}
-.lrow img{width:56px;height:70px;object-fit:contain;background:transparent}
 .lt{font-size:14px;font-weight:500}
 .la{margin-top:2px;font-size:12px;color:var(--text-muted)}
-.lrow .mono-meta{margin-top:4px}
 .rar{display:inline-flex;align-items:center;gap:5px}
 .rar i{width:7px;height:7px;border-radius:50%;background:var(--rc,#a1a1aa)}
 
@@ -274,7 +278,7 @@ kbd{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var
   .fdiv{display:none}
   .p-rule{margin:14px 0 0}
   .tab{padding:0 8px;font-size:12.5px}
-  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}
+  .pgrid,.pgrid.cols,.pgrid.recent{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}
   .lgrid{grid-template-columns:1fr}
   .acts{grid-template-columns:1fr}
   .scard{padding:18px 14px 14px}

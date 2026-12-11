@@ -1,4 +1,4 @@
-// Движок «показа»: вопросы строятся из мок-набора картин, ответы соперника — сценарий, награды — фиксированные.
+// Движок «показа»: вопросы строятся из мок-набора картин, награды — фиксированные.
 import * as D from "./data.js";
 import { $, $$, el, sleep, shuffle, ic, art, ring, setRing, confetti, countUp, artistAva, fmt } from "./ui.js";
 
@@ -38,11 +38,11 @@ export function stageOpen(html) { const s = stageEl(); $("#stage-in").innerHTML 
 export function stageClose() { const s = stageEl(); s.classList.remove("open"); document.body.classList.remove("noscroll"); setTimeout(() => { s.hidden = true; $("#stage-in").innerHTML = ""; }, 240); }
 
 /**
- * cfg: { title, sub, qs | next(i), n, mode:"std"|"hints", lives, perQ, total, rival:{name,color,script[]}, endless, stageSize, stages[], pts }
+ * cfg: { title, sub, qs | next(i), n, mode:"std"|"hints", lives, perQ, total, endless, stageSize, stages[], pts }
  */
 export async function runQuiz(cfg) {
-  const n = cfg.n || (cfg.qs ? cfg.qs.length : 10), rv = cfg.rival;
-  const res = { correct: 0, total: 0, points: 0, hist: [], rival: 0, ended: "done", lives: cfg.lives ?? 0, maxStreak: 0 };
+  const n = cfg.n || (cfg.qs ? cfg.qs.length : 10);
+  const res = { correct: 0, total: 0, points: 0, hist: [], ended: "done", lives: cfg.lives ?? 0, maxStreak: 0 };
   let streak = 0, exit = false, totalLeft = cfg.total || 0, totalTimer;
   stageOpen(`
   <div class="qz">
@@ -56,7 +56,6 @@ export async function runQuiz(cfg) {
         <div class="qz-score"><b id="qz-pts">0</b><small>${cfg.mode === "hints" ? "очков" : cfg.endless || cfg.total ? "верно" : "очков"}</small></div>
       </div>
     </header>
-    ${rv ? `<div class="qz-vs"><div class="vs-p"><span class="ava" style="--c:#09090b">Я</span><b id="vs-me">0</b></div><div class="vs-bar"><i id="vs-bar-me"></i><i id="vs-bar-rv"></i></div><div class="vs-p r"><b id="vs-rv">0</b><span class="ava" style="--c:${rv.color}">${rv.name[0]}</span><small id="vs-st">думает…</small></div></div>` : ""}
     <div class="qz-prog" id="qz-prog"></div>
     <div class="qz-body" id="qz-body"></div>
   </div>`);
@@ -67,22 +66,18 @@ export async function runQuiz(cfg) {
   drawLives();
   if (cfg.total) { setRing("qz-total", 1, cfg.total + "с"); totalTimer = setInterval(() => { totalLeft -= 0.1; setRing("qz-total", Math.max(0, totalLeft / cfg.total), Math.ceil(Math.max(0, totalLeft)) + "с"); if (totalLeft <= 0) { exit = true; res.ended = "time"; root.dispatchEvent(new Event("qz-stop")); } }, 100); }
   const stopped = new Promise((r) => root.addEventListener("qz-stop", r, { once: true }));
-  const rivalPlay = (i) => { if (!rv) return; const ok = rv.script[i % rv.script.length]; const st = $("#vs-st"); if (st) st.textContent = "думает…"; return setTimeout(() => { if (!$("#vs-rv")) return; if (ok) res.rival++; if (st) st.textContent = ok ? "ответил верно" : "ошибся"; const v = $("#vs-rv"); countUp(v, res.rival, 400, res.rival - (ok ? 1 : 0)); syncBars(); }, 1400 + ((i * 677) % 2200)); };
-  const syncBars = () => { const a = $("#vs-bar-me"), b = $("#vs-bar-rv"); if (a) a.style.width = (res.correct / n) * 50 + "%"; if (b) b.style.width = (res.rival / n) * 50 + "%"; const m = $("#vs-me"); if (m) m.textContent = res.correct; };
 
   for (let i = 0; i < n && !exit; i++) {
     const q = cfg.qs ? cfg.qs[i] : cfg.next(i); drawProg(i); res.total++;
     if (cfg.endless && i && i % 5 === 0) { const s = $("#qz-sub"); if (s) s.textContent = "Сложность " + (1 + i / 5); }
-    const rt = rivalPlay(i);
     const out = await askOne(q, i, cfg, stopped, () => exit);
-    clearTimeout(rt); if (!out.answered) { res.total--; break; }
+    if (!out.answered) { res.total--; break; }
     const ok = out.ok; if (ok) { res.correct++; streak++; res.maxStreak = Math.max(res.maxStreak, streak); } else { streak = 0; if (cfg.lives) { res.lives--; drawLives(); } }
-    addPts(out.pts); res.hist.push({ q, ok, pts: out.pts, hint: out.hint, ms: out.ms }); drawProg(i + 1); syncBars();
-    if (rv) { await sleep(300); }
+    addPts(out.pts); res.hist.push({ q, ok, pts: out.pts, hint: out.hint, ms: out.ms }); drawProg(i + 1);
     if (cfg.lives && res.lives <= 0) { res.ended = "lives"; break; }
     if (cfg.stages) { let acc = 0; for (let s = 0; s < cfg.stages.length; s++) { acc += cfg.stages[s].n; if (i + 1 === acc && i + 1 < n) { if (!(await stageBreak(cfg.stages, s, res))) { res.ended = "stage"; exit = true; } } } }
   }
-  clearInterval(totalTimer); if (rv) { const w = n - res.hist.length; if (w > 0 && res.ended !== "done") for (let k = 0; k < w; k++) res.rival += rv.script[(res.hist.length + k) % rv.script.length] ? 1 : 0; }
+  clearInterval(totalTimer);
   return res;
 }
 async function stageBreak(stages, s, res) {

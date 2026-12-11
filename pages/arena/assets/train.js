@@ -151,7 +151,7 @@ function focus(box, pre) {
 function mistakes(box) {
   const list = [...D.MISTAKES];
   const draw = () => {
-    box.innerHTML = head("Повторение ошибок") + (list.length ? `<p class="muted">Картины, в которых вы ошибались недавно. Без риска, награда — только опыт.</p><div class="mis">${list.map((m, k) => `<div class="mi" style="animation-delay:${k * 50}ms">${pic(m.id)}<div><b>${D.BY[m.id].title}</b><span>${m.note}</span></div>${kBadge(m.id)}</div>`).join("")}</div><div class="g-f"><button class="btn" data-rep>Повторить ошибки (${list.length})</button></div>` : `<div class="g-done"><span class="res-seal">${ic("check", 22)}</span><b>Ошибок не осталось</b><span class="muted">Новые ошибки появятся после битв и испытаний.</span></div>`);
+    box.innerHTML = head("Повторение ошибок") + (list.length ? `<p class="muted">Картины, в которых вы ошибались недавно. Без риска, награда — только опыт.</p><div class="mis">${list.map((m, k) => `<div class="mi" style="animation-delay:${k * 50}ms">${pic(m.id)}<div><b>${D.BY[m.id].title}</b><span>${m.note}</span></div>${kBadge(m.id)}</div>`).join("")}</div><div class="g-f"><button class="btn" data-rep>Повторить ошибки (${list.length})</button></div>` : `<div class="g-done"><span class="res-seal">${ic("check", 22)}</span><b>Ошибок не осталось</b><span class="muted">Новые ошибки появятся после испытаний.</span></div>`);
   };
   draw();
   box.onclick = async (e) => { if (!e.target.closest("[data-rep]")) return; const ids = list.map((m) => m.id); const r = await quickRun({ title: "Повторение ошибок", sub: "Без риска · только опыт", n: ids.length * 2, kinds: ["year", "museum", "movement", "author"], ids, rewards: { xp: 40 }, again: false });

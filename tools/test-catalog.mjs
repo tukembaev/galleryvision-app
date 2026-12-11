@@ -69,7 +69,7 @@ ok(S.WORKS.every((w) => MOVEMENT[w.mov] && w.rarity && w.avail), "store works: c
 const Pa = await imp("pages/path/assets/data.js"), Pid = new Set(Pa.PAINTINGS.map((p) => p.id));
 ok(Pa.SECTIONS.every((s) => s.pool.every((id) => Pid.has(id))), "path RAW pools resolve: " + Pa.SECTIONS.flatMap((s) => s.pool).filter((id) => !Pid.has(id)));
 const Ar = await imp("pages/arena/assets/data.js"), Aid = new Set(Ar.P.map((p) => p.id));
-const arenaRefs = [...Object.keys(Ar.KNOW), ...Ar.COLLECTION, ...Ar.RIDDLE.qs, Ar.RIDDLE.art, ...Ar.WEAK.flatMap((w) => w.ids || []), ...Ar.FRIEND_SET.map((x) => x[0]), ...Ar.MISTAKES.map((m) => m.id).filter(Boolean),
+const arenaRefs = [...Object.keys(Ar.KNOW), ...Ar.COLLECTION, ...Ar.RIDDLE.qs, Ar.RIDDLE.art, ...Ar.WEAK.flatMap((w) => w.ids || []), ...Ar.MISTAKES.map((m) => m.id).filter(Boolean),
   ...Ar.EVENTS.map((e) => e.art).filter((a) => a && a !== "renaissance"), ...Ar.ORDERS.flatMap((o) => o.ids || [])];
 ok(arenaRefs.length > 30 && arenaRefs.every((id) => Aid.has(id)), "arena local refs resolve (" + arenaRefs.length + "): " + arenaRefs.filter((id) => !Aid.has(id)));
 const Au = await imp("pages/author/assets/data.js"), Uid = new Set(Au.WORKS.map((w) => w.id));

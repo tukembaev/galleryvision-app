@@ -1,5 +1,7 @@
 // Heart Gallery — магазин: вкладки «Картины / Паки / Пути», общая экономика (монеты, осколки, очки стиля).
-import { buildCard, getStill, makeTile, releaseTiles, openPackFlow, makePackFrontCanvas, loadImg, fontsReady } from "./assets/cards.js";
+import { buildCard, getStill, makeTile, releaseTiles, openPackFlow, makePackFrontCanvas, loadImg, fontsReady } from "../../assets/js/cards.js";
+import { openPainting, closePainting, isPaintingOpen } from "../../assets/js/painting-modal.js";
+import { CRAFT } from "../../assets/js/core/economy.js";
 import * as D from "./assets/data.js";
 import { S, save, reset, owns, ptsOf, pathOpen, pathReady, pathSoon, pathSince, ownedIn, totalIn, buyWork, buyPack, unlockPath, effOdds, guaranteeOk, stats, checkAch, dev } from "./assets/state.js";
 import { genArt, monogram } from "../../assets/js/core/gen.js";
@@ -150,8 +152,6 @@ addEventListener("keydown", (e) => {
   if (!$("#celebrate").hidden) { closeCelebrate(); return; }
   if (!$("#psheet").hidden) closeSheet("psheet");
 });
-// #modal закрывается обработчиком из cards.js; вернём фокус
-new MutationObserver(() => { if ($("#modal").hidden && $$(".modal").every((x) => x.hidden)) { document.body.style.overflow = ""; if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); } }).observe($("#modal"), { attributes: true, attributeFilter: ["hidden"] });
 
 /* ---------- Карточка работы и подробности ---------- */
 const GENITIVE = { medieval: "средневекового искусства", renaissance: "Возрождения", baroque: "барокко", rococo: "рококо", neoclassicism: "неоклассицизма", romanticism: "романтизма", realism: "реализма",
@@ -188,31 +188,26 @@ function buyButtons(w, compact) {
   return h;
 }
 
+// Модалка «Подробнее» — общий модуль assets/js/painting-modal.js (разметка и стили 1:1 из прежней модалки магазина).
+// Магазин передаёт свои цены (скидки ротации), доступность, паки и свою логику покупки.
 function openDetail(id) {
-  const w = D.BY_ID[id]; if (!w) return;
-  const mv = D.MOVE[w.mov], own = S.owned[w.id], av = availOf(w), of = offerOf(w);
-  const ptsLine = own ? "Уже получены" : mv.noPath ? "+" + w.pts + " · вне учебных путей" : "+" + w.pts + " " + ptsWord(w.pts) + " · " + mv.name;
-  let act = "";
-  if (own) act = '<div class="owned-box">' + ICON.check.replace("<svg", '<svg width="18" height="18" style="color:var(--ok)"') + "<span><b>В вашей коллекции</b> · экземпляров: " + own.n + "</span></div>" +
-    '<p class="note">Если картина выпадет снова, повтор автоматически превратится в ' + D.RAR[w.rarity].dup + " осколков.</p>";
-  else if (av === "soon") act = '<p class="note">Пока недоступна. Работа вернётся в магазин в одной из ближайших ротаций — она не исчезает навсегда.</p>';
-  else {
-    act = buyButtons(w);
-    if (av === "pack") {
-      const ps = packsFor(w).slice(0, 3);
-      act += '<p class="note">За монеты — только в паках' + (ps.length ? ":" : ".") + "</p>" + ps.map((p) => '<button type="button" class="btn ghost sm" data-pack="' + p.id + '">Пак «' + esc(p.name) + "»</button>").join("");
-    }
-    act += '<p class="note">' + (of.label ? esc(of.label) + ". " : "") + "Новая картина даст +" + w.pts + " " + ptsWord(w.pts) + " стиля" + (mv.noPath ? "." : " в направление «" + esc(mv.name) + "».") + "</p>";
-  }
-  $("#d-body").innerHTML = '<div class="dgrid"><div class="dart"><img id="d-img" src="' + imgOf(w) + '" alt="' + esc(w.title) + '">' +
-    (w.real ? "" : '<p class="gennote">Иллюстрация-заглушка: оригинал защищён авторским правом</p>') + "</div><div>" +
-    '<p class="eyebrow">' + esc(mv.name) + " · " + esc(w.epoch) + '</p><h2 id="d-title">' + esc(w.title) + "</h2><dl>" +
-    [["Художник", esc(w.artist) + ' <span class="muted">(' + esc(w.life) + ")</span>"], ["Год", esc(w.year)], ["Где хранится", esc(w.museum)], ["Направление", esc(mv.name)], ["Страна", esc(w.country)],
-      ["Редкость", rlab(w.rarity)], ["Очки стиля", ptsLine]].map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("") + "</dl>" +
-    '<div class="dtx"><div><h5>Короткая история</h5><p>' + esc(w.story) + "</p></div><div><h5>Почему знаменита</h5><p>" + esc(w.why) + "</p></div><div><h5>Интересный факт</h5><p>" + esc(w.fact) + "</p></div></div>" +
-    '<div class="dact">' + act + "</div></div></div>";
-  if ($("#modal").hidden) openSheet("modal");
-  getStill(cardOf(w)).then((s) => { const im = $("#d-img"); if (im && $("#d-title") && $("#d-title").textContent === w.title) im.src = s; });
+  const w = D.BY_ID[id]; if (!w) { openPainting(id); return; }
+  const of = offerOf(w);
+  openPainting(id, {
+    img: imgOf(w), still: getStill(cardOf(w)), price: { coins: of.coins, old: of.old, label: of.label }, shardPrice: w.shardPrice, avail: availOf(w), packs: packsFor(w),
+    onBuy: (pid, cur) => { doBuy(pid, cur); return false; },
+    onCraft: (pid) => { doCraft(pid); return false; },
+    onPack: (pid) => openPackSheet(pid),
+  });
+}
+
+function doCraft(id) {
+  const w = D.BY_ID[id]; const cost = CRAFT[w.rarity];
+  if (S.shards < cost) { toast("Не хватает " + fmt(cost - S.shards) + " осколков для крафта · осколки дают повторы из паков"); return; }
+  const r = buyWork(id, "shards", cost); if (!r.ok) { toast(esc(r.err)); return; }
+  toast(ICON.check.replace("<svg", '<svg width="16" height="16" style="color:#86efac"') + " Скрафчено: «" + esc(w.title) + "» · +" + w.pts + " " + ptsWord(w.pts));
+  achToasts(checkAch());
+  renderWallet(); if (isPaintingOpen()) openDetail(id); render(curTab);
 }
 
 function doBuy(id, cur) {
@@ -224,7 +219,7 @@ function doBuy(id, cur) {
   toast(ICON.check.replace("<svg", '<svg width="16" height="16" style="color:#86efac"') + " «" + esc(w.title) + "» в коллекции · +" + w.pts + " " + ptsWord(w.pts) + " · " + esc(D.MOVE[w.mov].short));
   if (!before && pathReady(w.mov)) setTimeout(() => toast("Требование выполнено: можно открыть путь «" + esc(D.MOVE[w.mov].name) + "»", 3600), 700);
   achToasts(checkAch());
-  renderWallet(); if (!$("#modal").hidden) openDetail(id); render(curTab);
+  renderWallet(); if (isPaintingOpen()) openDetail(id); render(curTab);
 }
 
 /* ---------- Вкладка «Картины» ---------- */
@@ -420,7 +415,7 @@ async function startPack(id) {
   if (!DEV && !D.seasonOn(p)) { toast("Этот пак вернётся: " + esc(p.season.toLowerCase())); return; }
   if (S.coins < p.price) { toast("Не хватает " + fmt(p.price - S.coins) + " монет для пака «" + esc(p.name) + "»"); return; }
   const r = buyPack(id); if (!r.ok) { toast(esc(r.err)); return; }
-  closeSheet("psheet"); $("#modal").hidden = true; renderWallet();
+  closeSheet("psheet"); closePainting(); renderWallet();
   if (curTab !== "packs") showTab("packs");
   stageId = id; lastRun = { id, results: r.results, ach: r.ach };
   $("#psum").hidden = true; clearStage(); const btn = freshBtn(); btn.textContent = "Готовим пак…"; btn.disabled = true;
@@ -557,8 +552,8 @@ document.addEventListener("click", (e) => {
   if (t.closest(".tile") && !ds.open) return;
   if (ds.buy) { e.preventDefault(); doBuy(ds.id, ds.buy); return; }
   if (ds.open) { e.preventDefault(); if (!$("#psheet").hidden) closeSheet("psheet"); openDetail(ds.open); return; }
-  if (ds.pack) { $("#modal").hidden = true; openPackSheet(ds.pack); return; }
-  if (ds.psheet) { $("#modal").hidden = true; openPackSheet(ds.psheet); return; }
+  if (ds.pack) { closePainting(); openPackSheet(ds.pack); return; }
+  if (ds.psheet) { closePainting(); openPackSheet(ds.psheet); return; }
   if (ds.buypack) { startPack(ds.buypack); return; }
   if (ds.theme || ds.artist || ds.movcat) {
     Object.assign(F, { q: "", mov: "", artist: "", epoch: "", rarity: "", theme: "", country: "", price: "", have: "", limit: 24 });

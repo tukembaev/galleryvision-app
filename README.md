@@ -26,6 +26,9 @@
     assets/
       css/tokens.css      общие CSS-переменные :root (подключаются ПЕРЕД стилями страницы)
       css/cards.css       стили карточек и паков (profile, store)
+      css/painting-modal.css  стили общей модалки картины «Подробнее» (1:1 из модалки магазина)
+      js/cards.js         общий компонент карточки (store, profile): постеры, 3D-вертушка, паки, шрифты названий по направлениям
+      js/painting-modal.js    общая модалка картины: openPainting(id | данные) — покупка за монеты / осколки, крафт, «Глубокое изучение», друзья
       css/landing.css     стили лендинга
       js/landing.js       скрипт лендинга
       js/core/gen.js          генератор мок-картин и монограмм (arena, author, deep, leaderboard, store)
@@ -58,11 +61,14 @@
     tools/test-catalog.mjs юнит-тест каталога: node tools/test-catalog.mjs
     tools/test-economy.mjs юнит-тест экономики и наград: node tools/test-economy.mjs
     tools/link-graph.mjs  граф ссылок: любая страница → любая ≤ 2 кликов, битых нет
-    tools/test-nav.mjs    юнит-тест меню, ссылок и dev-режима
+    tools/test-nav.mjs    юнит-тест меню, ссылок, dev-режима и проверок шага 8 (без битв, общая карточка, общая модалка)
     tools/build-images.mjs карта изображений: запускать после добавления assets/img/<id>.webp
 
 В папках страниц осталось только своё: main.js, style.css, свои данные и модули. Общие модули импортируются из ../../assets/js/... Строки-пути к картинкам в данных («../../assets/img/…») браузер резолвит от документа: все страницы лежат на одной глубине pages/<имя>/.
 Порядок CSS на странице: Google Fonts → assets/css/tokens.css → CSS страницы (локальные значения переменных перекрывают общие).
+
+Шаг 8: клик по любой картине (Store, Profile, Explore, Author, World, Deep; в коллекции Path — «Подробнее о картине») открывает одну модалку из assets/js/painting-modal.js. В Explore и Author больше нет боковой панели, в World нет отдельной страницы картины (?p=<id> открывает модалку).
+В Author во вкладке «Древо» три вида: Хронодерево, Вертикальное (растёт при прокрутке внутри контейнера), Лента времени; ?tree=vertical|timeline|chrono.
 
 ## Состояние пользователя
 

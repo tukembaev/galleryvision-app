@@ -8,9 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<!-- Шрифты названий карточек по направлениям (assets/js/cards.js → TITLE_FONTS) -->
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&amp;family=Cormorant+SC:wght@700&amp;family=Playfair+Display+SC:wght@900&amp;family=Marck+Script&amp;family=Forum&amp;family=Prata&amp;family=PT+Serif:wght@700&amp;family=Amatic+SC:wght@700&amp;family=Underdog&amp;family=Cormorant+Unicase:wght@700&amp;family=Poiret+One&amp;family=Kurale&amp;family=Rubik+Wet+Paint&amp;family=Rubik+Dirt&amp;family=Rubik+Mono+One&amp;family=Russo+One&amp;family=Unbounded:wght@800&amp;family=Rubik+Puddles&amp;family=Lobster&amp;family=Yuji+Syuku&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/tokens.css">
 <link rel="stylesheet" href="../../assets/css/cards.css">
 <link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="../../assets/css/painting-modal.css">
 <link rel="stylesheet" href="assets/store.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/"}}</script>
 </head>
@@ -68,13 +71,6 @@
   </footer>
 </main>
 
-<div class="modal" id="modal" hidden>
-  <div class="scrim" data-close></div>
-  <article class="sheet dsheet" role="dialog" aria-modal="true" aria-labelledby="d-title">
-    <button class="x" type="button" data-close aria-label="Закрыть">×</button>
-    <div id="d-body"></div>
-  </article>
-</div>
 <div class="modal" id="psheet" hidden>
   <div class="scrim" data-pclose></div>
   <article class="sheet ksheet" role="dialog" aria-modal="true" aria-labelledby="k-title">

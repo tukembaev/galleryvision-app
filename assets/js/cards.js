@@ -1,9 +1,56 @@
-// Heart Gallery — карточки. Перенесено из присланных файлов (магазин Heart Gallery): редкости, постеры-текстуры,
-// three.js-вертушка с drag/инерцией, модалка подробностей, открытие пака с переворотом карточек.
+// Heart Gallery — общий компонент карточки (шаг 8: один файл для Store, Profile и всех остальных страниц; был в двух копиях
+// pages/store/assets/cards.js и pages/profile/assets/cards.js). Редкости, постеры-текстуры, three.js-вертушка с drag/инерцией,
+// открытие пака с переворотом карточек. Модалка «Подробнее» — отдельный общий модуль assets/js/painting-modal.js.
+// Шаг 8: на лицевой и оборотной стороне больше нет «HEART» / «HEART GALLERY»; шрифт названия картины зависит от направления
+// (TITLE_FONTS, Google Fonts с кириллицей — ссылка TITLE_FONTS_HREF подключается на страницах с карточками);
+// у эпических и легендарных карточек вместо лучей и частиц — мягкое свечение.
 // Heart Gallery — магазин. Вращающиеся карточки повторяют StoreTurntable с heypcb.ai/store
 // (three.js r185, камера-«вертушка» вокруг объекта, общий часовой старт, drag + инерция + возврат к автоповороту).
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { BY_ID as CATALOG, resolveId, movementKey } from "./catalog/index.js";
+
+/* ---------- Шрифт названия по направлению (20 направлений каталога) ---------- */
+// fam — семейство Google Fonts (все с кириллицей), w — начертание, upper — писать ли верхним регистром
+export const TITLE_FONTS = {
+  medieval: { fam: "Ruslan Display", w: 400, upper: true },
+  renaissance: { fam: "Cormorant SC", w: 700, upper: true },
+  baroque: { fam: "Playfair Display SC", w: 900, upper: true },
+  rococo: { fam: "Marck Script", w: 400, upper: false },
+  classicism: { fam: "Forum", w: 400, upper: true },
+  romanticism: { fam: "Prata", w: 400, upper: true },
+  realism: { fam: "PT Serif", w: 700, upper: true },
+  impressionism: { fam: "Amatic SC", w: 700, upper: true },
+  postimpressionism: { fam: "Underdog", w: 400, upper: true },
+  symbolism: { fam: "Cormorant Unicase", w: 700, upper: true },
+  modern: { fam: "Poiret One", w: 400, upper: true },
+  japonism: { fam: "Kurale", w: 400, upper: true },
+  fauvism: { fam: "Rubik Wet Paint", w: 400, upper: true },
+  expressionism: { fam: "Rubik Dirt", w: 400, upper: true },
+  cubism: { fam: "Rubik Mono One", w: 400, upper: true },
+  futurism: { fam: "Russo One", w: 400, upper: true },
+  abstractionism: { fam: "Unbounded", w: 800, upper: true },
+  surrealism: { fam: "Rubik Puddles", w: 400, upper: true },
+  popart: { fam: "Lobster", w: 400, upper: false },
+  ukiyoe: { fam: "Yuji Syuku", w: 400, upper: true },
+};
+const DEFAULT_TITLE_FONT = { fam: "Montserrat", w: 800, upper: true };
+// Одна ссылка на все шрифты названий (её же вставляют страницы с карточками в <head>)
+export const TITLE_FONTS_HREF = "https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Cormorant+SC:wght@700&family=Playfair+Display+SC:wght@900&family=Marck+Script&family=Forum&family=Prata&family=PT+Serif:wght@700&family=Amatic+SC:wght@700&family=Underdog&family=Cormorant+Unicase:wght@700&family=Poiret+One&family=Kurale&family=Rubik+Wet+Paint&family=Rubik+Dirt&family=Rubik+Mono+One&family=Russo+One&family=Unbounded:wght@800&family=Rubik+Puddles&family=Lobster&family=Yuji+Syuku&display=swap";
+const STORE_MOV = { postimp: "postimpressionism", abstract: "abstractionism", neoclassicism: "classicism" };
+/** Ключ направления карточки: c.mov (Store) / c.movement, иначе — из каталога по id */
+export function cardMovement(c) {
+  const raw = c.mov || c.movement; const k = raw ? (STORE_MOV[raw] || movementKey(raw) || raw) : null;
+  if (k && TITLE_FONTS[k]) return k;
+  const p = CATALOG.get(resolveId(c.id) || c.id); return p ? p.movement : null;
+}
+export const titleFontOf = (c) => TITLE_FONTS[cardMovement(c)] || DEFAULT_TITLE_FONT;
+const fontJobs = new Map();
+function loadTitleFont(f) {
+  const spec = f.w + " 40px '" + f.fam + "'";
+  if (!fontJobs.has(spec)) fontJobs.set(spec, Promise.race([document.fonts.load(spec, "АБВабв ABCabc"), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}));
+  return fontJobs.get(spec);
+}
 
 /* ---------- Данные и единый конфиг редкостей ---------- */
 const RARITY = {
@@ -33,7 +80,7 @@ const RARITY = {
     borderWidth: 2.0, borderStyle: "gradient-ornament",
     edgeColor: 0x9333ea, edgeMetalness: 0.7, edgeRoughness: 0.35,
     foil: "holo", sheenPeriod: 5,
-    particles: { type: "smoke", count: 16, color: "#c084fc", size: 0.024, speed: 0.012 },
+    particles: null, // шаг 8: без плавающих частиц — только мягкое свечение
     rays: false,
     flipDur: 0.8, reveal: { kind: "mythic", burst: 20, shake: "shaking", pageFlash: false, vibrate: [25, 30, 45] },
   },
@@ -42,8 +89,8 @@ const RARITY = {
     borderWidth: 2.2, borderStyle: "gold-ornament",
     edgeColor: 0xf5c542, edgeMetalness: 1.0, edgeRoughness: 0.25,
     foil: "gold-holo", sheenPeriod: 3.5,
-    particles: { type: "sparks", count: 40, color: "#ffe07d", size: 0.0085, speed: 0.036 },
-    rays: true,
+    particles: null, // шаг 8: без искр и вращающихся лучей — только мягкое свечение
+    rays: false,
     flipDur: 1.3, reveal: { kind: "legendary", burst: 50, shake: "shaking-hard", pageFlash: true, vibrate: [40, 30, 80, 30, 120] },
   },
 };
@@ -159,7 +206,7 @@ function drawCornerBrackets(g, x, y, w, h, len, lw, style, ornate) {
   g.restore();
 }
 
-function poster({ heading, img, focusY, vertical, red, redSmall, lines, rarityColor }) {
+function poster({ heading, img, focusY, vertical, red, redSmall, lines, rarityColor, headFont }) {
   const rarity = typeof rarityColor === "object" && rarityColor !== null ? rarityColor : (rarityColor ? { color: rarityColor, borderStyle: "glow" } : RARITY.common);
   const rc = rarity.color;
   const style = rarity.borderStyle || "plain";
@@ -219,13 +266,14 @@ function poster({ heading, img, focusY, vertical, red, redSmall, lines, rarityCo
   const pad = 6 * MM;
   // заголовок: жирный гротеск, верхний регистр, слева сверху
   g.fillStyle = "#111"; g.textBaseline = "alphabetic";
-  let fs = 5.4 * MM; g.font = "800 " + fs + "px Montserrat";
+  const hf = headFont || DEFAULT_TITLE_FONT, hfam = "'" + hf.fam + "', Montserrat";
+  let fs = 5.4 * MM; g.font = hf.w + " " + fs + "px " + hfam;
   let ls = wrap(g, heading, 42 * MM);
-  while (ls.length > 2 && fs > 3.4 * MM) { fs -= 0.2 * MM; g.font = "800 " + fs + "px Montserrat"; ls = wrap(g, heading, 42 * MM); }
+  while (ls.length > 2 && fs > 3.4 * MM) { fs -= 0.2 * MM; g.font = hf.w + " " + fs + "px " + hfam; ls = wrap(g, heading, 42 * MM); }
   ls.forEach((l, k) => g.fillText(l, pad, pad + fs * 0.85 + k * fs * 0.98));
   // вертикальные мелкие знаки справа сверху
   g.font = "600 " + 2.1 * MM + "px 'Noto Serif JP', Montserrat"; g.textAlign = "center";
-  [...vertical].forEach((ch, k) => g.fillText(ch, CW - pad - 1.2 * MM, pad + 2 * MM + k * 2.5 * MM));
+  [...(vertical || "")].forEach((ch, k) => g.fillText(ch, CW - pad - 1.2 * MM, pad + 2 * MM + k * 2.5 * MM));
   g.textAlign = "left";
   // картина — квадрат, чуть уменьшенный, по центру
   const S = 47 * MM, ix = (CW - S) / 2, iy = 20.5 * MM;
@@ -863,27 +911,12 @@ function turntable(el, frontCanvas, backCanvas, onClick, opts = {}) {
 }
 
 
-/* ---------- Модалка ---------- */
-const modal = document.getElementById("modal");
-function openModal(c, still) {
-  document.getElementById("m-img").src = still; document.getElementById("m-img").alt = c.title;
-  document.getElementById("m-eyebrow").textContent = c.artist + " · " + c.year;
-  document.getElementById("m-title").textContent = c.title;
-  const rows = [["Художник", c.artist + " (" + c.life + ")"], ["Год", c.year], ["Техника", c.technique], ["Размер", c.size], ["Где хранится", c.museum]];
-  document.getElementById("m-facts").innerHTML = rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("");
-  document.getElementById("m-text").textContent = c.text;
-  modal.hidden = false; document.body.style.overflow = "hidden"; modal.querySelector(".x").focus();
-}
-const closeModal = () => { modal.hidden = true; document.body.style.overflow = ""; };
-modal.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeModal(); });
-addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeModal(); });
-
 /* ======================================================================
    Ниже — обвязка для магазина и профиля Heart Gallery. Логика карточек выше
    перенесена из присланных файлов без изменений, кроме метода dispose() у turntable
    (освобождает WebGL-контекст, чтобы в сетке могло быть много карточек).
    ====================================================================== */
-export { RARITY, RARITY_ORDER, REDUCED_MOTION, poster, turntable, makeCard, makePack, loadImg, openModal, closeModal, makePackFrontCanvas };
+export { RARITY, RARITY_ORDER, REDUCED_MOTION, poster, turntable, makeCard, makePack, loadImg, makePackFrontCanvas };
 
 export const fontsReady = Promise.all([
   "800 40px Montserrat", "700 40px Montserrat", "600 40px 'Noto Serif JP'", "italic 400 40px 'Instrument Serif'",
@@ -891,14 +924,16 @@ export const fontsReady = Promise.all([
 
 // То же, что сборка built в исходном файле: лицевая сторона — картина, оборот — портрет художника
 export async function buildCard(c) {
-  await fontsReady;
+  const hf = titleFontOf(c);
+  await Promise.all([fontsReady, loadTitleFont(hf)]);
   const [img, por] = await Promise.all([loadImg(c.img), loadImg(c.portrait)]);
   const rarity = RARITY[c.rarity];
-  const front = poster({ heading: c.title.toUpperCase(), img, focusY: 0.5, vertical: c.id === "great-wave" ? "富嶽三十六景" : "HEART",
-    redSmall: c.native, red: c.year, lines: [c.artistUp, c.technique.toUpperCase(), "HEART GALLERY"],
+  // шаг 8: без вертикальной надписи бренда справа сверху и подписи бренда справа снизу; шрифт названия — по направлению
+  const front = poster({ heading: hf.upper ? c.title.toUpperCase() : c.title, headFont: hf, img, focusY: 0.5, vertical: c.id === "great-wave" ? "富嶽三十六景" : "",
+    redSmall: c.native, red: c.year, lines: [c.artistUp, c.technique.toUpperCase()],
     rarityColor: rarity });
   const back = poster({ heading: c.artistUp, img: por, focusY: c.portraitPos, vertical: c.side,
-    redSmall: c.portraitCap, red: c.life, lines: ["ХУДОЖНИК", c.side === "葛飾北斎" ? "ЯПОНИЯ" : c.side, "HEART GALLERY"],
+    redSmall: c.portraitCap, red: c.life, lines: ["ХУДОЖНИК", c.side === "葛飾北斎" ? "ЯПОНИЯ" : c.side],
     rarityColor: rarity });
   const still = front.toDataURL("image/webp", 0.85);
   stills.set(c.id, still);
@@ -914,7 +949,8 @@ export function getStill(c) {
 }
 
 // Плитка карточки — та же разметка, что в магазине (a.tile > .turn > img.still + .cap)
-export function makeTile(c, { index = 0, animate = true, onOpen } = {}) {
+// still: true — статичная плитка (только картинка лицевой стороны, без 3D-вращения): профиль, «Недавно из паков»
+export function makeTile(c, { index = 0, animate = true, onOpen, still: isStatic = false } = {}) {
   const rarity = RARITY[c.rarity];
   const a = document.createElement("a"); a.className = "tile"; a.href = "#" + c.id; a.draggable = false; a.dataset.storeTile = c.id;
   a.dataset.rarity = c.rarity;
@@ -923,11 +959,12 @@ export function makeTile(c, { index = 0, animate = true, onOpen } = {}) {
   const d1 = animate ? 120 + 75 * index : 0, d2 = animate ? 220 + 75 * index : 0;
   a.innerHTML = '<div class="hero-slide" style="animation-delay:' + d1 + 'ms"><div class="turn" data-state="loading"><img class="still" alt="" draggable="false"></div></div>' +
     '<div class="hero-rise cap" style="animation-delay:' + d2 + 'ms"><h2><span>' + c.titleHtml + '</span></h2><p>' + c.short + '</p></div>';
-  const open = onOpen || ((cc, still) => openModal(cc, still));
-  a.addEventListener("click", (e) => { e.preventDefault(); if (!e.target.closest(".turn")) open(c, stills.get(c.id)); });
+  const open = onOpen || (() => {});
+  if (isStatic) { a.classList.add("is-static"); a.querySelector(".turn").dataset.state = "still"; }
+  a.addEventListener("click", (e) => { e.preventDefault(); if (isStatic || !e.target.closest(".turn")) open(c, stills.get(c.id)); });
   a.__card = c; a.__open = open;
   getStill(c).then((s) => { const im = a.querySelector(".still"); if (im) im.src = s; });
-  pool.observe(a);
+  if (!isStatic) pool.observe(a);
   return a;
 }
 
@@ -957,7 +994,7 @@ export function liveCount() { return [...live.values()].filter((v) => v !== "pen
 /* ---------- Секция пака: перенесено из файлов карточек, обёрнуто в функцию (магазин: вкладка «Паки») ----------
    Отличия: 5 выпавших карточек и название пака приходят параметрами, кнопка после открытия — «В коллекцию»
    (закрывает оверлей) вместо «Ещё пак». */
-export function openPackFlow(built, { packName = "Шедевры", subtitle = "", sub = "", line = "", results = null, doneLabel = "Итоги", onDone = () => {}, onAllFlipped = () => {}, beforeOpen = null } = {}) {
+export function openPackFlow(built, { packName = "Шедевры", subtitle = "", sub = "", line = "", results = null, doneLabel = "Итоги", onDone = () => {}, onAllFlipped = () => {}, beforeOpen = null, shuffleCards = false } = {}) {
   const tryOpen = () => { if (beforeOpen && !beforeOpen()) return; openPack(); };
   let flippedN = 0;
   const cardBackUrl = makeCardBackCanvas().toDataURL("image/webp", 0.85);
@@ -1255,7 +1292,7 @@ export function openPackFlow(built, { packName = "Шедевры", subtitle = ""
     packBtn.disabled = true;
     packBtn.textContent = "Открываем…";
 
-    const shuffled = built.slice();
+    const shuffled = shuffleCards ? built.slice().sort(() => Math.random() - 0.5) : built.slice();
     const packRect = packTile.getBoundingClientRect();
 
     if (REDUCED_MOTION) {

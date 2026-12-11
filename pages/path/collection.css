@@ -44,6 +44,8 @@
 .dr-body{padding:20px 22px 40px;display:flex;flex-direction:column;gap:8px}
 .dr-body h2{font-size:36px;line-height:1.02}
 .dr-story{font-size:14px;margin:4px 0 8px}
+.dr-more{align-self:flex-start;margin:-2px 0 8px;font-size:13px;color:var(--text);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:4px}
+.dr-more:hover{text-decoration-color:var(--text)}
 .dr-lvl{display:grid;grid-template-columns:1.3fr 1fr 1fr;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
 .dr-lvl>div{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .dr-lvl>div+div{border-left:1px solid var(--border)}

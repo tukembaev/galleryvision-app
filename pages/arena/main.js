@@ -2,12 +2,11 @@
 import { $, $$, renderBal, pillTabs, modal, ic } from "./assets/ui.js";
 import * as home from "./assets/home.js";
 import * as friends from "./assets/friends.js";
-import * as battles from "./assets/battles.js";
 import * as trials from "./assets/trials.js";
 import * as train from "./assets/train.js";
 import { bindHeader } from "../../assets/js/core/header.js";
 
-const TABS = { home, friends, battles, trials, train }; const ORDER = Object.keys(TABS);
+const TABS = { home, friends, trials, train }; const ORDER = Object.keys(TABS);
 const view = $("#view"); let cur = null;
 const params = () => Object.fromEntries(new URLSearchParams(location.search));
 const tabOf = () => (ORDER.includes(params().tab) ? params().tab : "home");

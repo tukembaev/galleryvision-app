@@ -8,9 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<!-- Шрифты названий карточек по направлениям (assets/js/cards.js → TITLE_FONTS) -->
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&amp;family=Cormorant+SC:wght@700&amp;family=Playfair+Display+SC:wght@900&amp;family=Marck+Script&amp;family=Forum&amp;family=Prata&amp;family=PT+Serif:wght@700&amp;family=Amatic+SC:wght@700&amp;family=Underdog&amp;family=Cormorant+Unicase:wght@700&amp;family=Poiret+One&amp;family=Kurale&amp;family=Rubik+Wet+Paint&amp;family=Rubik+Dirt&amp;family=Rubik+Mono+One&amp;family=Russo+One&amp;family=Unbounded:wght@800&amp;family=Rubik+Puddles&amp;family=Lobster&amp;family=Yuji+Syuku&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/tokens.css">
 <link rel="stylesheet" href="../../assets/css/cards.css">
 <link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="../../assets/css/painting-modal.css">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill-rule='evenodd' d='M0 0H512V512H0ZM113 113V399H399V113Z'/%3E%3Cpath d='M256 372 L150 268 A58 58 0 0 1 256 186 A58 58 0 0 1 362 268 Z'/%3E%3C/svg%3E">
@@ -33,21 +36,7 @@
 <div class="session" id="session"><span class="spinner"></span>Проверяем сессию…</div>
 <main class="profile" id="app" hidden></main>
 
-<!-- Модалка «Подробнее» — разметка из файлов карточек -->
-<div class="modal" id="modal" hidden>
-  <div class="scrim" data-close></div>
-  <article class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
-    <button class="x" data-close aria-label="Закрыть">×</button>
-    <div class="m-art"><img id="m-img" alt=""></div>
-    <div class="m-body">
-      <p class="m-eyebrow" id="m-eyebrow"></p>
-      <h2 id="m-title"></h2>
-      <dl class="m-facts" id="m-facts"></dl>
-      <p class="m-text" id="m-text"></p>
-      <div class="m-row"><span class="m-tag" id="m-tag">В вашей коллекции</span><button class="m-btn" data-close>Закрыть</button></div>
-    </div>
-  </article>
-</div>
+<!-- Модалка «Подробнее» — общий модуль assets/js/painting-modal.js (создаётся при первом открытии) -->
 
 <!-- Оверлей открытия пака — разметка секции пака из файлов карточек -->
 <div class="pack-layer" id="pack-layer" hidden>

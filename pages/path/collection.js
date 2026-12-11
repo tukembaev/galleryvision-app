@@ -3,6 +3,8 @@ import { PAINTINGS, PBY, ARTISTS, PERIODS, NBY } from "./assets/data.js";
 import * as st from "./assets/store.js";
 import { lesson, challenge } from "./assets/quiz.js";
 import { mountHeader, mountDev, esc, ICON, img, plural, fmtDate } from "./assets/ui.js";
+import { resolveId } from "../../assets/js/catalog/index.js";
+import { openPainting } from "../../assets/js/painting-modal.js";
 const $ = (s, r = document) => r.querySelector(s);
 const picker = (n) => (n.type === "challenge" ? challenge(n).pids : lesson(n).pids);
 mountHeader("collection"); mountDev(picker);
@@ -56,13 +58,14 @@ function open(pid) {
   const p = PBY[pid], s = st.S.seen[pid], b = st.S.boxes[pid] || { box: 1, due: Date.now() }; opener = document.activeElement;
   const hist = s.hist.slice().reverse().map((h) => '<li><span class="hd mono">' + new Date(h.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) + '</span><span class="hk ' + (h.ok === false ? "bad" : h.ok ? "ok" : "") + '"></span><span>' + (h.node && NBY[h.node] ? (NBY[h.node].type === "challenge" ? "" : "Урок: ") + esc(NBY[h.node].title) + (h.ok === false ? " · не пройдено" : "") : h.k && h.k.startsWith("review") ? "Повторение" + (h.ok ? " · верно" : " · ошибка") : "Изучение") + "</span></li>").join("");
   const dueTxt = b.due <= Date.now() ? "сегодня" : new Date(b.due).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
-  card.innerHTML = '<button class="dr-x" type="button" id="dr-x" aria-label="Закрыть">' + ICON.close + '</button><div class="dr-pic pic">' + img(pid, 720) + '</div><div class="dr-body"><p class="eyebrow">' + esc(p.mv) + (p.per ? " · " + esc(PERIODS[p.per]) : "") + '</p><h2 class="serif" id="dr-t">' + esc(p.t) + '</h2><p class="muted">' + esc(ARTISTS[p.a].name) + " · " + p.y + " · " + p.size + '</p><p class="dr-story">' + esc(p.story) + "</p>" +
+  card.innerHTML = '<button class="dr-x" type="button" id="dr-x" aria-label="Закрыть">' + ICON.close + '</button><div class="dr-pic pic">' + img(pid, 720) + '</div><div class="dr-body"><p class="eyebrow">' + esc(p.mv) + (p.per ? " · " + esc(PERIODS[p.per]) : "") + '</p><h2 class="serif" id="dr-t">' + esc(p.t) + '</h2><p class="muted">' + esc(ARTISTS[p.a].name) + " · " + p.y + " · " + p.size + '</p><p class="dr-story">' + esc(p.story) + "</p>" + '<button type="button" class="dr-more" data-pm-open="' + esc(pid) + '">Подробнее о картине →</button>' +
     '<div class="dr-lvl"><div><span class="eyebrow">Уровень знания</span><div class="lvl-row">' + dots(b.box) + "<b>" + st.BOX_NAMES[b.box] + '</b></div></div><div><span class="eyebrow">Повторение</span><b>' + dueTxt + '</b></div><div><span class="eyebrow">Впервые</span><b>' + fmtDate(s.first) + "</b></div></div>" +
     '<p class="eyebrow">История изучения</p><ol class="hist">' + hist + "</ol></div>";
   drawer.hidden = false; requestAnimationFrame(() => drawer.classList.add("open")); $("#dr-x").focus();
 }
 function close() { drawer.classList.remove("open"); setTimeout(() => { drawer.hidden = true; }, 250); if (opener) opener.focus(); }
-drawer.addEventListener("click", (e) => { if (e.target === drawer || e.target.closest("#dr-x")) close(); });
-document.addEventListener("keydown", (e) => { if (drawer.hidden) return; if (e.key === "Escape") close(); if (e.key === "Tab") { e.preventDefault(); $("#dr-x").focus(); } });
+drawer.addEventListener("click", (e) => { if (e.target === drawer || e.target.closest("#dr-x")) close();
+  const m = e.target.closest("[data-pm-open]"); if (m) { const cid = resolveId(m.dataset.pmOpen, "path"); const p = PBY[m.dataset.pmOpen]; close(); openPainting(cid || { title: p.t, year: String(p.y), artistName: ARTISTS[p.a].name, text: p.story }); } });
+document.addEventListener("keydown", (e) => { if (drawer.hidden || !drawer.classList.contains("open")) return; if (e.key === "Escape") close(); if (e.key === "Tab") { e.preventDefault(); $("#dr-x").focus(); } });
 $("#grid-wrap").addEventListener("click", (e) => { const c = e.target.closest(".ccard[data-pid]"); if (c) open(c.dataset.pid); });
 stats(); toolbar(); grid(); window.__ready = true;

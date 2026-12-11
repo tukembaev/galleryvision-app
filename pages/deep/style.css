@@ -256,6 +256,9 @@ em{font-style:italic}
 .quote p{font:italic 400 19px/1.35 var(--font-display)}.quote cite{display:block;margin-top:8px;font-style:normal;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim)}
 .works-h{margin:34px 0 12px}.works{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
 .work{animation:rise .6s var(--ease-out-expo) backwards;animation-delay:calc(var(--i)*70ms)}
+.work.is-link{cursor:pointer;transition:border-color .2s,transform .3s var(--ease-out-expo),box-shadow .3s}
+.work.is-link:hover{border-color:var(--border-strong);transform:translateY(-2px);box-shadow:0 14px 28px -20px #0007}
+.work.is-link:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .flt{margin-bottom:18px}.mcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .mcol{display:grid;gap:10px;align-content:start;transition:opacity .45s var(--ease-out-expo)}.mcol.dim{opacity:.22}
 .mcol-h{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text-dim)}

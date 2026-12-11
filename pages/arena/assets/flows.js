@@ -7,7 +7,7 @@ import { gain, toast, state, ic, shuffle } from "./ui.js";
 export async function quickRun(o) {
   if (o.entry) { if (o.entry.energy && state.energy < o.entry.energy) { toast("Не хватает энергии — она восстанавливается со временем"); return null; } if (o.entry.shards && state.shards < o.entry.shards) { toast("Не хватает осколков для входа"); return null; } gain({ shards: -(o.entry.shards || 0), energy: -(o.entry.energy || 0) }); }
   const n = o.n || 10;
-  const cfg = { title: o.title, sub: o.sub, mode: o.mode, lives: o.lives, perQ: o.perQ, total: o.total, endless: o.endless, stages: o.stages, pts: o.pts, n: o.endless ? 60 : n, rival: o.rival, auto: o.auto };
+  const cfg = { title: o.title, sub: o.sub, mode: o.mode, lives: o.lives, perQ: o.perQ, total: o.total, endless: o.endless, stages: o.stages, pts: o.pts, n: o.endless ? 60 : n, auto: o.auto };
   if (o.endless) cfg.next = (i) => buildQs(1, [i % 2 ? "author" : ["title", "year", "movement", "museum", "workOf", "portrait"][Math.min(5, Math.floor(i / 5))]], o.ids)[0];
   else if (o.total) cfg.next = (i) => buildQs(1, o.kinds, o.ids)[0];
   else cfg.qs = o.qs || buildQs(n, o.kinds || ["title", "author", "year"], o.ids);

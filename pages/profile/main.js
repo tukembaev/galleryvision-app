@@ -1,7 +1,8 @@
 // Heart Gallery · Профиль. Табы: Обзор, Карточки, Понравившиеся, Статистика.
 // Состояние — единое состояние приложения (core/state.js, ключ "hg:v3"): кошелёк, энергия, серия, XP, карточки, лайки; своё — в state.profile.
 import { CARDS, META } from "../../assets/js/core/base-cards.js";
-import { RARITY, openModal, buildCard, getStill, makeTile, releaseTiles, openPackFlow } from "./assets/cards.js";
+import { RARITY, buildCard, getStill, makeTile, releaseTiles, openPackFlow } from "../../assets/js/cards.js";
+import { openPainting } from "../../assets/js/painting-modal.js";
 import { get, update, commit, view, subscribe, resetAll, userName } from "../../assets/js/core/state.js";
 import * as E from "../../assets/js/core/economy.js";
 import { grant, spend } from "../../assets/js/core/rewards.js";
@@ -107,7 +108,7 @@ const ALIAS = { boards: "cards", streak: "stats", libraries: "overview", credite
 function route() {
   const p = new URLSearchParams(location.search);
   let tab = p.get("tab") || "overview"; tab = ALIAS[tab] || tab; if (!TABS.some((t) => t.id === tab)) tab = "overview";
-  return { tab, vis: p.get("vis") || "all", sort: p.get("sort") || "new", view: p.get("view") || "grid" };
+  return { tab, vis: p.get("vis") || "all", sort: p.get("sort") || "new", cols: ["3", "4", "5", "6"].includes(p.get("cols")) ? p.get("cols") : "3" };
 }
 let R = route();
 function go(patch, { push = true } = {}) {
@@ -115,7 +116,7 @@ function go(patch, { push = true } = {}) {
   const p = new URLSearchParams({ tab: R.tab });
   if (R.tab === "cards" && R.vis !== "all") p.set("vis", R.vis);
   if ((R.tab === "cards" || R.tab === "liked") && R.sort !== "new") p.set("sort", R.sort);
-  if ((R.tab === "cards" || R.tab === "liked") && R.view !== "grid") p.set("view", R.view);
+  if (R.tab === "cards" && R.cols !== "3") p.set("cols", R.cols);
   const url = "?" + p.toString();
   if (push) history.pushState(null, "", url); else history.replaceState(null, "", url);
   render();
@@ -175,26 +176,25 @@ function render() {
 }
 const rerender = () => { panelAnim = false; render(); };
 
-/* ---------- модалка с пометкой о коллекции ---------- */
-async function openCard(c, still) {
-  openModal(c, still || await getStill(c));
-  const own = S.cards[c.id];
-  $("#m-tag").textContent = own ? "В вашей коллекции" + (own.n > 1 ? " ×" + own.n : "") + " · " + (own.vis === "public" ? "общедоступная" : "приватная") : "Нет в коллекции · крафт за " + CRAFT[c.rarity] + " осколков";
+/* ---------- модалка «Подробнее»: общий модуль assets/js/painting-modal.js (как в магазине) ---------- */
+function openCard(c, still) {
+  openPainting(c.id, { still: still || getStill(c), onChange: () => rerender() });
 }
-const tile = (c, i, animate = true) => makeTile(c, { index: i, animate: animate && panelAnim, onOpen: openCard });
+// still — статичная плитка без 3D-вращения (вкладка «Карточки» и «Недавно из паков»)
+const tile = (c, i, animate = true, still = false) => makeTile(c, { index: i, animate: animate && panelAnim, onOpen: openCard, still });
 
 /* ---------- Обзор ---------- */
 function renderOverview() {
-  const pulls = S.pulls.slice(0, 6);
-  const head = '<div class="sec-head"><h2>Недавно из паков</h2><button class="txt-btn" type="button" data-act="goto-pack">Открыть пак</button></div>';
+  const pulls = S.pulls.slice(0, 5);
+  const head = '<div class="sec-head"><h2>Недавно из паков</h2><button class="txt-btn" type="button" disabled aria-disabled="true" title="Скоро">Посмотреть ещё</button></div>';
   panel.insertAdjacentHTML("beforeend", head);
   if (!pulls.length) panel.insertAdjacentHTML("beforeend", '<p class="empty">Пока пусто — откройте первый пак во вкладке «Статистика».</p>');
   else {
-    const g = document.createElement("div"); g.className = "pgrid";
+    const g = document.createElement("div"); g.className = "pgrid recent";
     pulls.forEach((p, i) => {
-      const c = byId[p.id]; const w = document.createElement("div"); w.className = "pc";
-      w.appendChild(tile(c, i));
-      w.insertAdjacentHTML("beforeend", '<div class="mono-meta recent-meta">' + esc(p.src) + " · " + rel(p.t) + '<br>' + (p.dup ? "повтор → +" + p.dup + " осколков" : '<span style="color:' + rarColor(c.rarity) + '">' + rarLabel(c.rarity) + " · новая</span>") + '</div>');
+      const c = byId[p.id]; if (!c) return; const w = document.createElement("div"); w.className = "pc";
+      w.appendChild(tile(c, i, true, true));
+      w.insertAdjacentHTML("beforeend", '<div class="mono-meta recent-meta">' + esc(p.src) + " · " + rel(p.t) + '<br>' + (p.dup ? "повтор → +" + p.dup + " осколков" : rarLabel(c.rarity) + " · новая") + '</div>');
       g.appendChild(w);
     });
     panel.appendChild(g);
@@ -227,7 +227,7 @@ function filtersHtml(withVis) {
   const b = (k, v, label) => '<button class="fbtn' + (R[k] === v ? " on" : "") + '" type="button" data-f="' + k + '" data-v="' + v + '"' + (R[k] === v ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + '</button>';
   return '<div class="filters">' +
     (withVis ? '<div class="fgroup">' + b("vis", "all", "Все") + b("vis", "public", "Общедоступные") + b("vis", "private", "Приватные") + '</div>' : '<div></div>') +
-    '<div class="fgroup">' + b("sort", "new", "Новые") + b("sort", "liked", "Больше всего лайков") + b("sort", "copies", "Больше всего копий") + '<span class="fdiv"></span>' + b("view", "list", "Список") + b("view", "grid", "Сетка") + '</div></div>';
+    '<div class="fgroup">' + b("sort", "new", "Новые") + b("sort", "liked", "Больше всего лайков") + b("sort", "copies", "Больше всего копий") + (withVis ? '<span class="fdiv"></span><span class="flabel">В ряд</span>' + ["3", "4", "5", "6"].map((n) => b("cols", n, n)).join("") : "") + '</div></div>';
 }
 const heartBtn = (id) => '<button class="heart-btn' + (isLiked(id) ? " on" : "") + '" type="button" data-act="like" data-id="' + id + '" aria-pressed="' + isLiked(id) + '" aria-label="Нравится">' + I.heart + fmt(likesOf(id)) + '</button>';
 
@@ -245,14 +245,13 @@ function renderCards() {
     const items = list.filter((c) => S.cards[c.id].vis === vis);
     panel.insertAdjacentHTML("beforeend", '<div class="group-label">' + label + " · " + items.length + '</div>');
     if (!items.length) { panel.insertAdjacentHTML("beforeend", '<p class="empty">' + (vis === "public" ? "Вы ещё ничего не опубликовали." : "Приватных карточек нет.") + '</p>'); continue; }
-    if (R.view === "list") panel.appendChild(listEl(items, "cards"));
-    else {
-      const g = document.createElement("div"); g.className = "pgrid";
+    {
+      const g = document.createElement("div"); g.className = "pgrid cols"; g.style.setProperty("--cols", R.cols);
       items.forEach((c) => {
         const o = S.cards[c.id]; const w = document.createElement("div"); w.className = "pc"; w.dataset.id = c.id;
-        w.appendChild(tile(c, idx++ % 8));
+        w.appendChild(tile(c, idx++ % 8, true, true));
         w.insertAdjacentHTML("afterbegin", '<span class="vis ' + (o.vis === "public" ? "pub" : "prv") + '"><i></i>' + (o.vis === "public" ? "Общедоступная" : "Приватная") + '</span>' + (o.n > 1 ? '<span class="cnt">×' + o.n + '</span>' : ""));
-        w.insertAdjacentHTML("beforeend", '<div class="pc-meta"><div class="mono-meta"><span style="color:' + rarColor(c.rarity) + '">' + rarLabel(c.rarity) + '</span> · ' + rel(o.t) + '<br>' + fmt(META[c.id].copies) + " копий" + '</div><div class="pc-acts">' + heartBtn(c.id) +
+        w.insertAdjacentHTML("beforeend", '<div class="pc-meta"><div class="mono-meta">' + rarLabel(c.rarity) + ' · ' + rel(o.t) + '<br>' + fmt(META[c.id].copies) + " копий" + '</div><div class="pc-acts">' + heartBtn(c.id) +
           (o.vis === "public" ? '<button class="pub-btn ghost" type="button" data-act="vis" data-id="' + c.id + '">Скрыть</button>' : '<button class="pub-btn" type="button" data-act="vis" data-id="' + c.id + '">Опубликовать</button>') + '</div></div>');
         g.appendChild(w);
       });
@@ -262,27 +261,12 @@ function renderCards() {
   panel.insertAdjacentHTML("beforeend", '<p class="foot-note">Публикация показывает карточку на вашей странице и в «Галерее мира»: другие смогут поставить лайк и сделать копию к себе. Приватные карточки видите только вы — их можно опубликовать в любой момент и снова скрыть.</p>');
 }
 
-function listEl(items, mode) {
-  const ul = document.createElement("div"); ul.className = "plist";
-  items.forEach((c) => {
-    const o = S.cards[c.id]; const row = document.createElement("div"); row.className = "lrow"; row.dataset.id = c.id;
-    row.innerHTML = '<img alt="" loading="lazy">' +
-      '<div><div class="lt">' + esc(c.title) + '</div><div class="la">' + esc(c.artist) + " · " + esc(c.year) + '</div><div class="mono-meta"><span class="rar" style="--rc:' + rarColor(c.rarity) + '"><i></i>' + rarLabel(c.rarity) + '</span> · ' + esc(META[c.id].style) + " · " + fmt(META[c.id].copies) + " копий" + (o ? " · " + (o.vis === "public" ? "общедоступная" : "приватная") + (o.n > 1 ? " · ×" + o.n : "") : " · нет в коллекции") + '</div></div>' +
-      '<div class="pc-acts">' + heartBtn(c.id) + (mode === "cards" ? (o.vis === "public" ? '<button class="pub-btn ghost" type="button" data-act="vis" data-id="' + c.id + '">Скрыть</button>' : '<button class="pub-btn" type="button" data-act="vis" data-id="' + c.id + '">Опубликовать</button>') : "") + '</div>';
-    getStill(c).then((s) => { row.querySelector("img").src = s; });
-    row.addEventListener("click", (e) => { if (!e.target.closest("button")) openCard(c); });
-    ul.appendChild(row);
-  });
-  return ul;
-}
-
 /* ---------- Понравившиеся ---------- */
 function renderLiked() {
   panel.insertAdjacentHTML("beforeend", filtersHtml(false));
   const list = sortCards(S.likes.map((id) => byId[id]).filter(Boolean), R.sort);
   panel.insertAdjacentHTML("beforeend", '<div class="showing">Показано ' + list.length + " из " + S.likes.length + '</div>');
   if (!list.length) { panel.insertAdjacentHTML("beforeend", '<p class="empty">Нажмите на сердце у карточки — и она будет ждать вас здесь.</p>'); return; }
-  if (R.view === "list") { panel.appendChild(listEl(list, "liked")); return; }
   const g = document.createElement("div"); g.className = "lgrid";
   list.forEach((c, i) => {
     const o = S.cards[c.id]; const w = document.createElement("article"); w.className = "lk"; w.dataset.id = c.id;
@@ -373,7 +357,7 @@ function renderStats() {
     '<button class="econ-toggle" type="button" data-act="econ" aria-expanded="' + econOpen + '">Как устроена экономика' + I.chev + '</button></div>' +
     '<div class="econ"' + (econOpen ? "" : " hidden") + ' id="econ">' +
       '<div><b>◎ Монеты</b><p>За квизы, уроки, картину дня и квесты. Тратятся на паки, заморозки и энергию.</p></div>' +
-      '<div><b>◆ Осколки</b><p>Падают из повторов в паках и из наград серии. Нужны для крафта: ' + CRAFT.common + ' обычная · ' + CRAFT.rare + ' редкая · ' + CRAFT.superrare + ' сверхредкая · ' + CRAFT.mythic + ' мифическая · ' + CRAFT.legendary + ' легендарная.</p></div>' +
+      '<div><b>◆ Осколки</b><p>Падают из повторов в паках и из наград серии. Нужны для крафта: ' + CRAFT.common + ' обычная · ' + CRAFT.rare + ' необычная · ' + CRAFT.superrare + ' редкая · ' + CRAFT.mythic + ' эпическая · ' + CRAFT.legendary + ' легендарная.</p></div>' +
       '<div><b>⚡ Энергия</b><p>' + E.energyRuleText() + '. Квиз стоит 1, урок — 2.</p></div>' +
       '<div><b>🔥 Серия</b><p>Каждый день подряд добавляет 10% к монетам, до +50%. Пропуск обнуляет серию, если нет заморозки.</p></div>' +
       '<div><b>★ XP</b><p>За уроки, практику и экзамены. Уровень растёт и никогда не падает; трек XP открывает рамки, титулы, монеты, осколки и паки.</p></div>' +
@@ -411,7 +395,7 @@ async function runPack(name, list, note) {
   layer.hidden = false; document.body.style.overflow = "hidden";
   const built = await Promise.all(list.map((c) => buildCard(c)));
   btn.disabled = false;
-  flow = openPackFlow(built, { packName: name, onDone: closePack });
+  flow = openPackFlow(built, { packName: name, onDone: closePack, doneLabel: "В коллекцию", shuffleCards: true });
   btn.addEventListener("click", () => { if (flow && flow.state() === "opened") $("#pack-note").textContent = ""; });
   const obs = new MutationObserver(() => { if (flow && flow.state() === "opened") { $("#pack-note").textContent = note; obs.disconnect(); } });
   obs.observe(btn, { childList: true, characterData: true, subtree: true });
@@ -440,7 +424,7 @@ function flashAct(id) {
 
 document.addEventListener("click", (e) => {
   const tabA = e.target.closest("[data-tab]");
-  if (tabA) { e.preventDefault(); if (tabA.dataset.tab !== R.tab) go({ tab: tabA.dataset.tab, vis: "all", sort: "new", view: "grid" }); return; }
+  if (tabA) { e.preventDefault(); if (tabA.dataset.tab !== R.tab) go({ tab: tabA.dataset.tab, vis: "all", sort: "new" }); return; }
   const f = e.target.closest("[data-f]");
   if (f) { go({ [f.dataset.f]: f.dataset.v }, { push: false }); return; }
   const a = e.target.closest("[data-act]"); if (!a) return;

@@ -1,9 +1,10 @@
 import { PAINTINGS, ARTISTS, STYLES, GENRES } from "../../assets/js/catalog/data.js";
 import { paint, drawGlobe } from "./assets/art.js";
-import { resolveId } from "../../assets/js/catalog/index.js";
+import { resolveId, imageUrl } from "../../assets/js/catalog/index.js";
+import { openPainting } from "../../assets/js/painting-modal.js";
 import { get, update } from "../../assets/js/core/state.js";
 import { bindHeader } from "../../assets/js/core/header.js";
-import { bindLinks, authorHref } from "../../assets/js/core/links.js";
+import { bindLinks } from "../../assets/js/core/links.js";
 
 /* ============ утилиты ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -153,7 +154,7 @@ const heartBtn = (p, extra = "") => '<button type="button" class="heart ' + extr
 const href = (params) => { const u = new URLSearchParams(params).toString(); return "index.html" + (u ? "?" + u : ""); };
 const pHref = (p) => href({ p: p.id });
 function card(p, { status = true, cls = "card" } = {}) {
-  return '<article role="listitem" class="' + cls + '"><a class="hit" href="' + pHref(p) + '" data-nav aria-label="Открыть «' + esc(p.title) + '»"></a>' +
+  return '<article role="listitem" class="' + cls + '"><a class="hit" href="' + pHref(p) + '" data-pp="' + p.id + '" aria-label="Открыть «' + esc(p.title) + '»"></a>' +
     '<div class="stage"><img class="loading" data-pid="' + p.id + '" alt="" draggable="false"></div>' +
     '<div class="c-body"><div class="c-title" title="' + esc(p.title) + '">' + esc(p.title) + '</div><div class="c-by">' + esc(p.artistName) + "</div>" +
     (status ? '<div class="c-status" title="Атрибуция подтверждена · ' + esc(p.museum) + '">' + I.check + "<span>Атрибуция ✓ · " + esc(p.museum) + "</span></div>" : "") +
@@ -161,7 +162,7 @@ function card(p, { status = true, cls = "card" } = {}) {
 }
 function bcard(p) {
   const extra = p.genres.length - 2;
-  return '<article class="bcard"><a class="hit" style="position:absolute;inset:0;z-index:0" href="' + pHref(p) + '" data-nav aria-label="Открыть «' + esc(p.title) + '»"></a>' +
+  return '<article class="bcard"><a class="hit" style="position:absolute;inset:0;z-index:0" href="' + pHref(p) + '" data-pp="' + p.id + '" aria-label="Открыть «' + esc(p.title) + '»"></a>' +
     '<div class="stage"><img class="loading" data-pid="' + p.id + '" data-px="420" alt="" draggable="false"></div>' +
     '<div class="c-body"><div class="c-title">' + esc(p.title) + '</div><div class="c-by">' + esc(p.artistName) + '<span class="c-date">' + esc(p.year) + "</span></div>" +
     '<div class="c-desc">' + esc(p.desc) + '</div><div class="c-imp">Добавлено ' + new Date(p.added).toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) + " · " + esc(p.museum) + "</div>" +
@@ -272,37 +273,12 @@ function fillList() {
 }
 function setParam(k, v, def) { const u = new URL(location.href); if (v === def || v === "") u.searchParams.delete(k); else u.searchParams.set(k, v); history.replaceState(history.state, "", u); }
 
-/* ============ страница картины (?p=) ============ */
-function renderDetail(id) {
-  const p = BY_ID.get(id);
-  if (!p) { app.innerHTML = '<a class="crumb" href="index.html" data-nav>' + I.back + ' Галерея мира</a><div class="empty">Картина не найдена.</div>'; return; }
-  document.title = p.title + " — " + p.artistName + " · Галерея мира";
-  const main = p.genres[0]; const more = PAINTINGS.filter((q) => q.genres.includes(main) && q.id !== p.id).sort(byLikes);
-  const sim = similar(p).slice(0, 12); const src = "https://ru.wikipedia.org/w/index.php?search=" + encodeURIComponent(p.title + " " + p.artistName);
-  app.innerHTML = '<a class="crumb" href="index.html" data-nav>' + I.back + " Галерея мира</a>" +
-    '<div class="d-top"><div style="min-width:0"><div class="eyebrow">' + esc(STYLE_NAME[p.style]) + " · " + esc(p.year) + " · " + esc(p.city) + "</div><h1>" + esc(p.title) + "</h1>" +
-    '<div class="d-by"><span><a class="alink" href="' + authorHref(p.artist) + '">' + esc(p.artistName) + '</a> <span style="color:var(--text-dim)">(' + esc(p.life) + ')</span></span><a class="d-src" href="' + src + '" target="_blank" rel="noreferrer">ru.wikipedia.org ' + I.ext + "</a></div></div>" + heartBtn(p, "big") + "</div>" +
-    '<p class="d-desc">' + esc(p.desc) + "</p>" +
-    '<div class="d-grid"><div class="preview" title="Наведите, чтобы повесить картину на светлую стену"><img id="d-img" alt="Мок-изображение: ' + esc(p.title) + '"><div class="wall"></div><span class="hint">Мок-превью · наведите — светлая стена</span></div>' +
-    '<aside class="d-side"><button type="button" class="btn-primary" data-act="museum">Открыть в музее ' + I.arrow + "</button>" +
-    '<div class="two"><button type="button" class="btn-out" data-act="hq">' + I.dl + 'Высокое качество <small>JPG</small></button><button type="button" class="btn-out" data-act="txt">' + I.dl + "Описание <small>TXT</small></button></div>" +
-    '<button type="button" class="btn-out" style="width:100%;margin-top:8px" data-act="collect">Собрать в коллекцию ' + I.arrow + "</button>" +
-    '<p class="cap">Картина попадёт в ваш личный музей, а вопросы по ней — в квизы Heart Gallery.</p>' +
-    '<div class="share"><button type="button" data-act="copy">Копировать ссылку</button><span>·</span><button type="button" data-act="x">Поделиться в X</button></div>' +
-    '<div class="hr"></div><dl class="spec"><div><dt>Размер</dt><dd>' + esc(sizeTxt(p)) + "</dd></div><div><dt>Техника</dt><dd>" + esc(p.technique) + "</dd></div><div><dt>Год</dt><dd>" + esc(p.year) + "</dd></div><div><dt>Музей</dt><dd>" + esc(p.museum) + ", " + esc(p.city) + '</dd></div><div><dt>Лицензия</dt><dd><a href="https://ru.wikipedia.org/wiki/Общественное_достояние" target="_blank" rel="noreferrer">' + (isPD(p) ? "Общественное достояние" : "Защищено авторским правом") + '</a></dd></div><div><dt>Стиль</dt><dd><a href="' + href({ shelf: p.style }) + '" data-nav>' + esc(STYLE_NAME[p.style]) + "</a></dd></div></dl>" +
-    '<div class="hr"></div><div class="checks">Атрибуция ✓ · Провенанс ✓</div><p>Сверено с открытыми каталогами музеев и энциклопедий.</p>' +
-    '<div class="tags" style="margin-top:10px">' + [STYLE_NAME[p.style], ...p.genres.map((g) => GENRE[g].name), p.artistName.split(" ").slice(-1)[0]].map((t) => '<span class="tag">' + esc(t) + "</span>").join("") + "</div>" +
-    '<p class="small" style="margin-top:12px">Изображение на этой странице — сгенерированная заглушка, а не репродукция. Описание и данные — реальные.</p>' +
-    '<p class="small">' + (isPD(p) ? "Автор умер более 70 лет назад — произведение находится в общественном достоянии." : "Автор умер менее 70 лет назад — права на изображение принадлежат наследникам или фонду.") + "</p>" +
-    '<p class="small">Нашли ошибку в данных? <a data-link="report" data-act="report">Сообщите нам</a>.</p></aside></div>' +
-    '<section class="filed"><div class="eyebrow">Жанры</div><div class="pills">' + p.genres.map((g) => '<a class="chip" href="' + href({ shelf: g }) + '" data-badge="' + g + '">' + esc(GENRE[g].name) + ' <span class="n">' + fmt(shelfInfo(g).list.length) + "</span></a>").join("") +
-    '<a class="chip" href="' + href({ shelf: p.style }) + '" data-badge="' + p.style + '">' + esc(STYLE_NAME[p.style]) + ' <span class="n">' + fmt(shelfInfo(p.style).list.length) + "</span></a></div></section>" +
-    '<section class="shelf"><div class="shelf-head"><div><h2>Похожие на «' + esc(p.title) + '»</h2><p>Те же жанры, стиль или автор.</p></div></div><div class="grid" role="list">' + sim.map((q) => card(q)).join("") + "</div></section>" +
-    '<section class="shelf"><div class="shelf-head"><div><h2>Ещё в жанре «' + esc(GENRE[main].name) + '»</h2><p>' + esc(GENRE[main].desc) + '</p></div><a class="see-all" href="' + href({ shelf: main }) + '" data-nav>Смотреть все ' + fmt(more.length + 1) + I.arrow + '</a></div><div class="grid" role="list">' + more.slice(0, 12).map((q) => card(q)).join("") + "</div></section>" +
-    '<p class="foot-note">Данные о картине собраны из открытых источников. Изображения — процедурные заглушки прототипа Heart Gallery.</p>';
-  $$(".grid .card", app).forEach((c) => (c.style.width = "auto"));
-  $("#d-img").src = paint(p, 640);
-  bindLinks(toast, app);
+/* ============ картина (?p=): общая модалка «Подробнее» (шаг 8: отдельная страница картины убрана) ============ */
+// Клик по любой картине открывает модалку из assets/js/painting-modal.js; ?p=<id> в адресе — ссылка на открытую модалку.
+function openP(id, { push = true } = {}) {
+  const p = BY_ID.get(id); if (!p) { toast("Картина не найдена"); return; }
+  if (push) setParam("p", id, "");
+  openPainting(id, { img: imageUrl(id) || paint(p, 640), onClose: () => setParam("p", "", "") });
 }
 
 /* ============ роутер ============ */
@@ -310,10 +286,10 @@ function render() {
   closeModal();
   const params = new URLSearchParams(location.search);
   view = null;
-  if (params.get("p")) renderDetail(resolveId(params.get("p")) || params.get("p")); // старые id (starry, pearl…) тоже открываются
-  else if (params.has("q") || params.get("shelf")) renderList(params);
+  if (params.has("q") || params.get("shelf")) renderList(params);
   else renderHome();
   hydrate(app); wireScrollers();
+  if (params.get("p")) openP(resolveId(params.get("p")) || params.get("p"), { push: false }); // старые id (starry, pearl…) тоже открываются
 }
 function navigate(url, { replace = false } = {}) {
   const u = new URL(url, location.href);
@@ -372,7 +348,7 @@ function drawSearch() {
 }
 function submitSearch() {
   const q = $("#m-q").value.trim(); const it = modal.items[modal.sel];
-  if (it && it.type === "p") { closeModal(); navigate(pHref(it.p)); return; }
+  if (it && it.type === "p") { closeModal(); openP(it.p.id); return; }
   const query = it && it.type === "q" ? it.q : q; if (!query) return;
   closeModal(); setTimeout(() => navigate(href({ q: query })), 140);
 }
@@ -401,19 +377,19 @@ document.addEventListener("click", (e) => {
   const badge = e.target.closest("[data-badge]");
   if (badge && !e.metaKey && !e.ctrlKey) { e.preventDefault(); if (badge.classList.contains("active")) return; // повторный клик по активному не снимает выбор
     badge.classList.add("pressing"); setTimeout(() => navigate(badge.getAttribute("href")), 160); return; }
+  const pp = e.target.closest("a[data-pp]"); if (pp && !e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); openP(pp.dataset.pp); return; }
   const nav = e.target.closest("a[data-nav]"); if (nav && !e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); navigate(nav.getAttribute("href")); return; }
   if (e.target.closest("#hero-input")) { openSearch(); return; }
   if (e.target.closest("#cmdk")) { openMini(); return; }
   if (e.target.closest("[data-close]")) { closeModal(); return; }
   const mode = e.target.closest("[data-mode]"); if (mode && modal) { modal.mode = mode.dataset.mode; $$("[data-mode]").forEach((b) => b.classList.toggle("on", b === mode)); drawSearch(); $("#m-q").focus(); return; }
   if (e.target.closest("[data-all]")) { modal.sel = -1; submitSearch(); return; }
-  const it = e.target.closest("[data-i]"); if (it && modal) { modal.sel = +it.dataset.i; if (modal.kind === "search") { const x = modal.items[modal.sel]; if (x.type === "q") { $("#m-q").value = x.q; modal.sel = -1; drawSearch(); $("#m-q").focus(); } else submitSearch(); } else { const p = modal.items[modal.sel].p; closeModal(); navigate(pHref(p)); } return; }
+  const it = e.target.closest("[data-i]"); if (it && modal) { modal.sel = +it.dataset.i; if (modal.kind === "search") { const x = modal.items[modal.sel]; if (x.type === "q") { $("#m-q").value = x.q; modal.sel = -1; drawSearch(); $("#m-q").focus(); } else submitSearch(); } else { const p = modal.items[modal.sel].p; closeModal(); openP(p.id); } return; }
   const sort = e.target.closest("[data-sort]"); if (sort && view) { view.sort = sort.dataset.sort; view.shown = 24; $$("[data-sort]").forEach((b) => { b.classList.toggle("on", b === sort); b.setAttribute("aria-selected", b === sort); }); setParam("sort", view.sort, "liked"); fillList(); return; }
   const tog = e.target.closest("[data-tog]"); if (tog && view) { view.tog = view.tog === tog.dataset.tog ? "" : tog.dataset.tog; view.shown = 24; $$("[data-tog]").forEach((b) => b.classList.toggle("on", b.dataset.tog === view.tog)); setParam("t", view.tog, ""); fillList(); return; }
   const sub = e.target.closest("[data-sub]"); if (sub && view) { view.sub = sub.dataset.sub; view.shown = 24; setParam("f", view.sub, "all"); fillList(); return; }
   if (e.target.closest("#load-more")) { view.shown += 24; fillList(); return; }
   if (e.target.closest("#list-clear")) { const u = new URL(location.href); if (u.searchParams.get("shelf")) u.searchParams.delete("q"); else u.searchParams.set("q", ""); navigate(u.href); setTimeout(() => $("#list-input")?.focus(), 0); return; }
-  const act = e.target.closest("[data-act]"); if (act) { e.preventDefault(); detailAction(act.dataset.act); }
 });
 document.addEventListener("submit", (e) => {
   if (e.target.id === "hero-search") { e.preventDefault(); openSearch(); }
@@ -426,24 +402,12 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
     if (e.key === "ArrowDown") { e.preventDefault(); moveSel(1); return; }
     if (e.key === "ArrowUp") { e.preventDefault(); moveSel(-1); return; }
-    if (e.key === "Enter") { e.preventDefault(); if (modal.kind === "search") submitSearch(); else { const it = modal.items[Math.max(0, modal.sel)]; if (it) { closeModal(); navigate(pHref(it.p)); } } return; }
+    if (e.key === "Enter") { e.preventDefault(); if (modal.kind === "search") submitSearch(); else { const it = modal.items[Math.max(0, modal.sel)]; if (it) { closeModal(); openP(it.p.id); } } return; }
     return;
   }
   if (e.key === "/" && !typing) { e.preventDefault(); const li = $("#list-input"); if (li) { li.focus(); li.select(); } else openSearch(); }
 });
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
-function detailAction(a) {
-  const p = BY_ID.get(new URLSearchParams(location.search).get("p"));
-  if (a === "report") { toast("Спасибо! Форма обратной связи появится в следующей версии."); return; }
-  if (!p) return;
-  if (a === "museum") toast("Открываем «" + p.title + "» в вашем музее Heart Gallery (демо)");
-  if (a === "collect") { if (!isLiked(p.id)) toggleLike(p.id); toast("Добавлено в коллекцию"); }
-  if (a === "copy") { navigator.clipboard?.writeText(location.href).catch(() => {}); toast("Ссылка скопирована"); }
-  if (a === "x") window.open("https://x.com/intent/post?text=" + encodeURIComponent("«" + p.title + "» — " + p.artistName + " · Heart Gallery") + "&url=" + encodeURIComponent(location.href), "_blank", "noopener");
-  if (a === "hq") { const l = document.createElement("a"); l.href = paint(p, 1200); l.download = p.id + "-mock.jpg"; l.click(); }
-  if (a === "txt") { const txt = [p.title, p.artistName + " (" + p.life + ")", p.year, p.technique, sizeTxt(p), p.museum + ", " + p.city, "", p.desc].join("\n");
-    const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); l.download = p.id + ".txt"; l.click(); }
-}
 
 render();
 

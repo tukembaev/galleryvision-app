@@ -1,4 +1,4 @@
-// Вкладка «Главная»: профиль, лестница званий, быстрый старт, события, рейтинг, загадка дня, турниры, марафон, слабые места, экономика.
+// Вкладка «Главная»: профиль, лестница званий, быстрый старт, события, рейтинг, загадка дня, марафон, слабые места, экономика.
 import * as D from "./data.js";
 import { userName, userLetter } from "../../../assets/js/core/state.js";
 
@@ -11,7 +11,7 @@ const spark = (v) => { const mn = Math.min(...v), mx = Math.max(...v), w = 120, 
 
 function profile() {
   const ti = titleIdx(), nx = D.TITLES[ti + 1], t = D.TITLES[ti];
-  const st = [["Уровень", ME("level")], ["Победы / поражения", D.ME.wins + " / " + D.ME.losses], ["Верных ответов", D.ME.acc + "%"], ["Серия побед", D.ME.streak], ["Сыграно битв", D.ME.played], ["Лучшее испытание", D.ME.best]];
+  const st = [["Уровень", ME("level")], ["Верных ответов", D.ME.acc + "%"], ["Пройдено испытаний", D.ME.trials], ["Лучшее испытание", D.ME.best]];
   return `
   <section class="prof hero-rise">
     <div class="prof-l">
@@ -29,7 +29,7 @@ const ladder = () => `<section class="sec"><div class="ladder">${D.TITLES.map((t
 
 const quick = () => `
 <section class="sec"><div class="qs">
-  ${[["random", "swords", "Найти соперника", "Случайная битва на 10 вопросов — рейтинг, монеты, опыт", "battles"], ["friend", "user", "Вызвать друга", "Вызов коллекционера: ваши 5 карточек против его 5", "battles"], ["trial", "tower", "Начать испытание", "Башня знаний, ежедневные и платные испытания", "trials"]].map(([id, i, t, d, tab], k) => `<button class="qcard" data-go="${tab}" data-p="${id}" style="animation-delay:${k * 70}ms"><span class="qc-i">${ic(i, 22)}</span><b>${t}</b><span>${d}</span><em>${ic("arrow", 15)}</em></button>`).join("")}
+  ${[["trial", "tower", "Начать испытание", "Башня знаний, ежедневные и платные испытания", "trials"], ["train", "grid", "Тренировка", "Сопоставление, угадай художника, хронология — без риска", "train"], ["friends", "user", "Друзья", "Сравните знания и посмотрите, что нового у друзей", "friends"]].map(([id, i, t, d, tab], k) => `<button class="qcard" data-go="${tab}" data-p="${id}" style="animation-delay:${k * 70}ms"><span class="qc-i">${ic(i, 22)}</span><b>${t}</b><span>${d}</span><em>${ic("arrow", 15)}</em></button>`).join("")}
 </div></section>`;
 
 const events = () => `
@@ -49,7 +49,7 @@ const board = () => `
   <div class="lb" id="lb"></div>
 </section>`;
 function drawBoard(tab, mov) {
-  const rows = tab === "friends" ? [...D.FRIENDS.map((f) => ({ n: f.name, v: f.rating, me: false, d: (f.wins % 7) - 3 })), { n: userName(), v: D.ME.rating, me: true, d: 2 }].sort((a, b) => b.v - a.v) : D.leaderboard(tab, mov); const top = rows[0].v; const unit = tab === "friends" ? "рейтинг" : "очков";
+  const rows = tab === "friends" ? [...D.FRIENDS.map((f) => ({ n: f.name, v: f.rating, me: false, d: (f.level % 7) - 3 })), { n: userName(), v: D.ME.rating, me: true, d: 2 }].sort((a, b) => b.v - a.v) : D.leaderboard(tab, mov); const top = rows[0].v; const unit = tab === "friends" ? "рейтинг" : "очков";
   $("#lb").innerHTML = rows.map((r, i) => `<div class="lb-r ${r.me ? "me" : ""}" style="animation-delay:${i * 45}ms"><b class="lb-n">${i + 1}</b><span class="ava sm" style="--c:${r.me ? "#09090b" : "#" + ((r.n.charCodeAt(0) * 4099) % 0xcccccc + 0x222222).toString(16).slice(0, 6).padEnd(6, "5")}">${r.n[0]}</span><span class="lb-name">${r.n}${r.me ? " · вы" : ""}</span><span class="lb-bar">${meter((r.v / top) * 100, r.me ? "var(--text)" : "#a1a1aa")}</span><b class="lb-v">${fmt(r.v)} <small>${unit}</small></b><span class="lb-d ${r.d > 0 ? "up" : r.d < 0 ? "dn" : ""}">${r.d > 0 ? "▲" + r.d : r.d < 0 ? "▼" + -r.d : "–"}</span></div>`).join("");
 }
 
@@ -62,20 +62,6 @@ const riddle = () => {
     </div></div>
 </section>`;
 };
-
-function bracket(size, registered) {
-  const rounds = Math.log2(size), names = [userName(), "Anna K.", "Timur B.", "Aigerim", "Dina_R", "kolya.art", "marta_v", "sasha_e", "olga.k", "Dan_R", "Leya M.", "Marat S.", "Oleg V.", "eldar_k", "ruslan", "diana_sh", "sofia_t", "nika.g", "artem_f", "vika", "pasha_l", "bek.a", "zhan", "tima", "alya", "ilya_w", "sam_r", "kira", "yan", "mila", "oscar", "nur"].slice(0, size);
-  const order = []; const seed = (a) => (a.length === 1 ? a : [...seed(a.filter((_, i) => i % 2 === 0)), ...seed(a.filter((_, i) => i % 2))]);
-  let cur = names.map((n, i) => ({ n, i })), cols = [], cr = rounds - 2;
-  for (let r = 0; r < rounds; r++) { const ms = []; for (let i = 0; i < cur.length; i += 2) { const a = cur[i], b = cur[i + 1]; const played = r < cr; ms.push({ a, b, w: r <= cr && !(r === cr && (a.i === 0 || b.i === 0)) ? (a.i < b.i ? a : b) : null, played, mine: r === cr && (a.i === 0 || b.i === 0) }); } cols.push(ms); cur = ms.map((m) => m.w || (m.mine ? { n: "?", i: 99 } : { n: "—", i: 99 })); }
-  const rn = ["1/16 финала", "1/8 финала", "Четвертьфинал", "Полуфинал", "Финал"]; const lbl = (r) => rn[5 - rounds + r];
-  return `<div class="br" style="--cols:${rounds}">${cols.map((ms, r) => `<div class="br-c"><p class="eyebrow">${lbl(r)}</p><div class="br-ms">${ms.map((m) => `<div class="br-m ${m.mine ? "mine" : ""}">${[m.a, m.b].map((p) => `<div class="br-p ${m.w === p ? "w" : m.w ? "l" : ""} ${p.i === 0 ? "me" : ""}"><span>${p.n}</span>${m.w ? `<b>${m.w === p ? 6 + ((p.i * 3) % 3) : 3 + ((p.i * 2) % 3)}</b>` : ""}</div>`).join("")}${m.mine ? `<button class="btn sm" data-br="play">Играть матч</button>` : ""}</div>`).join("")}</div></div>`).join("")}</div>`;
-}
-const tourney = () => `
-<section class="sec">${secH("Турниры", "Сетка <em>плей-офф</em>", "Матч — 5 вопросов, победитель проходит дальше. Места в сетке — по рейтингу.")}
-  <div class="lb-top"><div class="stabs" id="tn-tabs"></div><button class="btn ghost sm" id="tn-reg">Записаться</button></div>
-  <div class="br-wrap" id="br"></div>
-</section>`;
 
 const marathon = () => `
 <section class="sec">${secH("Музейный марафон", "Залы <em>по эпохам</em>", "Проходите залы по порядку — новые картины открываются после каждого.")}
@@ -97,19 +83,14 @@ export function econModal() {
 }
 
 export function render(root, ctx) {
-  root.innerHTML = profile() + ladder() + quick() + events() + riddle() + weak() + board() + recent() + tourney() + marathon() + econ();
+  root.innerHTML = profile() + ladder() + quick() + events() + riddle() + weak() + board() + recent() + marathon() + econ();
   $$("[data-count]", root).forEach((n) => countUp(n, +n.dataset.count, 1200));
   let lbTab = "friends", mov = D.MOVS[0];
   subTabs($("#lb-tabs"), [["friends", "Друзья"], ["week", "Неделя"], ["month", "Месяц"], ["all", "Всё время"], ["mov", "По направлениям"]], lbTab, (s) => { lbTab = s; $("#lb-mov").hidden = s !== "mov"; drawBoard(s, mov); });
   $("#lb-mov").onchange = (e) => { mov = e.target.value; drawBoard("mov", mov); }; drawBoard(lbTab, mov);
-  let size = 8, reg = true; const drawBr = () => { $("#br").innerHTML = bracket(size, reg); $("#tn-reg").textContent = reg ? "Вы в турнире" : "Записаться"; $("#tn-reg").classList.toggle("on", reg); };
-  subTabs($("#tn-tabs"), [["8", "8 игроков"], ["16", "16 игроков"], ["32", "32 игрока"]], "8", (s) => { size = +s; reg = size === 8; drawBr(); }); drawBr();
-  $("#tn-reg").onclick = () => { reg = !reg; toast(reg ? "Вы записаны в турнир — старт в субботу, 19:00" : "Запись отменена"); drawBr(); };
-  const tn = () => quickRun({ title: "Матч турнира · полуфинал", sub: "5 вопросов · против Timur B.", n: 5, kinds: ["author", "year", "title", "movement", "museum"], rival: { name: "Timur B.", color: "#2f5fa8", script: [true, false, true, true, false] }, rewards: { coins: 40, xp: 60 }, rewardText: "Выход в финал" });
   root.onclick = async (e) => {
     const t = e.target;
     const g = t.closest("[data-go]"); if (g) return ctx.go(g.dataset.go, { go: g.dataset.p });
-    if (t.closest("[data-br]")) return tn();
     const ev = t.closest("[data-ev]"); if (ev) { const x = D.EVENTS.find((q) => q.id === ev.dataset.ev); return quickRun({ title: x.title, sub: "Событие · 5 вопросов", n: 5, kinds: x.id === "vg" ? ["title", "year", "museum"] : ["author", "title", "year"], ids: x.id === "impr" ? ["impression-sunrise", "moulin-galette", "persistence", "cafe-terrace"] : x.id === "vg" ? ["starry-night", "sunflowers", "cafe-terrace"] : x.id === "ren" ? ["mona-lisa", "birth-venus", "creation-adam", "last-supper", "school-athens"] : undefined, rewards: { coins: 50, xp: 60 }, rewardText: x.reward }); }
     const rd = t.closest("#rd-go"); if (rd) { const p = D.BY["starry-night"]; const qs = [["author"], ["year"], ["museum"]].map(([k]) => (buildQs(1, [k], ["starry-night"])[0])); const r = await runQuiz({ title: "Загадка дня " + D.RIDDLE.day, sub: "Картина открывается с каждым ответом", qs, auto: 1200 }); stageClose(); if (r.hist.length) { $("#rd-img").classList.remove("blur"); gain({ coins: 25, xp: 30 }); toast("Загадка разгадана — " + r.correct + " из 3"); if (r.correct === 3) confetti(60); } return; }
     const h = t.closest("[data-hall]"); if (h) return quickRun({ title: "Зал «Барокко и золотой век»", sub: "Музейный марафон · 6 вопросов", n: 6, kinds: ["title", "author", "year", "museum"], ids: ["pearl-earring", "night-watch", "meninas", "calling-matthew", "prodigal-son", "judith"], rewards: { coins: 35, xp: 45 }, rewardText: "Открывается следующая картина зала" });

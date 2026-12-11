@@ -3,7 +3,11 @@ import { $, $$, ic, toast, countUp, lsGet, lsSet } from "../../assets/js/core/ui
 import { ARTIST } from "./assets/data.js";
 import { heroHTML, bioHTML, openBio, periodsHTML, worksHTML, initWorks, geoHTML, initGeo, factsHTML, initFacts, extrasHTML, secH } from "./assets/sections.js";
 import { treeHTML, initTree, ORDER } from "./assets/tree.js";
-import { initPanel, openPanel } from "./assets/panel.js";
+import { modesBarHTML, initTreeModes } from "./assets/tree-modes.js";
+import { WORKS } from "./assets/data.js";
+import { thumb } from "./assets/thumbs.js";
+import { imageUrl, BY_ID as CATALOG } from "../../assets/js/catalog/index.js";
+import { openPainting } from "../../assets/js/painting-modal.js";
 import { challengeHTML, initChallenge } from "./assets/challenge.js";
 import { bindHeader } from "../../assets/js/core/header.js";
 
@@ -20,7 +24,7 @@ const app = $("#app");
 app.innerHTML = heroHTML(lsGet(FAV, false)) +
   `<div class="bar" id="bar"><div class="tabs" id="tabs" role="tablist" aria-label="Разделы страницы автора">${TABS.map(([id, n]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="false">${n}</button>`).join("")}<span class="tab-ind" aria-hidden="true"></span></div></div>` +
   bioHTML() +
-  `<section class="sec" id="tree">${secH("Chronotree", "Древо <em>творческой жизни</em>", "Ветви — периоды, узлы — картины. Нажмите на узел, чтобы открыть панель.")}<div class="card0 treec" id="treeroot">${treeHTML()}</div></section>` +
+  `<section class="sec" id="tree">${secH("Chronotree", "Древо <em>творческой жизни</em>", "Ветви — периоды, узлы — картины. Нажмите на картину, чтобы открыть подробности.")}${modesBarHTML()}<div class="card0 treec" id="treeroot">${treeHTML()}</div><div class="card0 vtc" id="vtree" hidden></div><div class="card0 tlc" id="ttl" hidden></div></section>` +
   periodsHTML() + worksHTML() + geoHTML() + factsHTML() + extrasHTML();
 $("#chal").innerHTML = challengeHTML();
 
@@ -32,18 +36,25 @@ $$("[data-cu]").forEach((n) => countUp(n, +n.dataset.cu, 1000));
 const fav = $("#fav");
 fav.onclick = () => { const on = !lsGet(FAV, false); lsSet(FAV, on); fav.classList.toggle("on", on); fav.setAttribute("aria-pressed", on); fav.innerHTML = ic("heart", 14, on) + " <span>" + (on ? "В избранном" : "Добавить в избранное") + "</span>"; toast(on ? "Ван Гог добавлен в избранное" : "Удалён из избранного"); };
 
-/* ---------- древо, панель ---------- */
+/* ---------- древо и общая модалка «Подробнее» (шаг 8: боковая панель произведения убрана) ---------- */
+// Любой клик по картине на странице открывает модалку из assets/js/painting-modal.js (как в магазине)
+function openPanel(id) {
+  const w = WORKS.find((x) => x.id === id); if (!w) return;
+  if (tree && tree.select) tree.select(id);
+  const img = imageUrl(id) || thumb(w);
+  openPainting(CATALOG.has(id) ? id : { title: w.t, year: String(w.y), artistName: ARTIST.name, text: w.note, img }, { img });
+}
 const tree = initTree($("#treeroot"), { open: (id) => openPanel(id) });
+const treeModes = initTreeModes($("#tree"), { open: (id) => openPanel(id) });
 const go = (id, smooth = true) => { const n = $("#" + id); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" }); };
-initPanel({ onSelect: (id) => tree.select(id), onTree: (id) => { go("tree"); setTimeout(() => { tree.focus(id); tree.select(id); }, 450); } });
-$("#study").onclick = () => { go("tree"); setTimeout(() => { tree.focus(ORDER[0].id); openPanel(ORDER[0].id); }, 700); };
+$("#study").onclick = () => { go("tree"); treeModes.set("chrono"); setTimeout(() => { tree.focus(ORDER[0].id); openPanel(ORDER[0].id); }, 700); };
 
 initWorks(app); initGeo(app, openPanel); initFacts(app); initChallenge(app);
 
 app.addEventListener("click", (e) => {
   const t = e.target, w = t.closest(".wk,.pr-w button,.mw button"), b = t.closest("[data-bio]"), tr = t.closest("[data-tree]");
   if (w) openPanel(w.dataset.w); else if (b) openBio(+b.dataset.bio, openPanel);
-  else if (tr) { go("tree"); setTimeout(() => $("#tf-per [data-p=" + tr.dataset.tree + "]").click(), 500); }
+  else if (tr) { go("tree"); treeModes.set("chrono"); setTimeout(() => $("#tf-per [data-p=" + tr.dataset.tree + "]").click(), 500); }
 });
 
 /* ---------- вкладки-пилюли и отслеживание раздела ---------- */
