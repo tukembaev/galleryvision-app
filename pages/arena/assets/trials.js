@@ -1,15 +1,21 @@
-// Вкладка «Испытания»: ежедневные, платные (с прозрачными правилами), башня знаний, бесконечное, на время, особые.
+// Режим «Испытания»: ежедневные (+ загадка дня), башня знаний (+ музейный марафон), платные (с прозрачными правилами), бесконечное, на время, особые (+ события).
 import * as D from "./data.js";
 import { userName } from "../../../assets/js/core/state.js";
 import { $, $$, ic, secH, subTabs, modal, toast, meter, state, gain, pic, art, coin, shard, rw, confetti, shuffle } from "./ui.js";
 import { quickRun, weakExtra } from "./flows.js";
 import { playOrder } from "./train.js";
+import { riddleSection, eventsSection, marathonSection, bindExtras } from "./extras.js";
 import { TRIAL_ENTRY_SHARDS } from "../../../assets/js/core/economy.js";
 // Вход в платные испытания — по правилам core/economy.js (сейчас 0 осколков = бесплатно; p.cost в data.js больше не списывается)
 const entryCost = () => TRIAL_ENTRY_SHARDS;
 const costText = (suffix) => (entryCost() ? shard + " " + entryCost() + suffix : "Бесплатно");
 
 const towers = structuredClone(D.TOWERS); const doneDaily = new Set(D.DAILY.filter((d) => d.done).map((d) => d.id)); let streak = 5; let sel = "works", towerKey = "works";
+/** Сводка для главного экрана Арены: прогресс башни и ежедневных заданий. */
+export function trialsSummary() {
+  const T = towers[towerKey]; const done = T.floors.filter((f) => f[2] === "done").length; const ci = T.floors.findIndex((f) => f[2] === "cur");
+  return { tower: { name: T.name, done, total: T.floors.length, cur: ci >= 0 ? ci + 1 : null, curName: ci >= 0 ? T.floors[ci][0] : "Башня покорена", states: T.floors.map((f) => f[2]) }, daily: { done: doneDaily.size, total: D.DAILY.length }, streak };
+}
 const bolts = () => `<div class="en"><div class="en-c">${Array.from({ length: state.emax }, (_, i) => `<i class="${i < state.energy ? "on" : ""}">${ic("bolt", 11, true)}</i>`).join("")}</div><div><b>Энергия ${state.energy} / ${state.emax}</b><span>+1 каждые 12 минут · нужна для платных испытаний</span></div></div>`;
 
 function daily() {
@@ -53,9 +59,10 @@ const special = () => `<div class="tgrid">${D.SPECIAL.map((s, k) => `<article cl
 let redraw = () => {};
 export function render(root, ctx) {
   root.innerHTML = `${secH("Испытания", "Проверьте <em>себя</em>", "Энергия ограничивает платные испытания — обычные и тренировка всегда доступны.")}<div class="card en-card" id="en"></div><div class="lb-top"><div class="stabs lg" id="tr-tabs"></div></div><div id="tr-body" class="anim"></div>`;
-  const views = { daily, paid, tower, endless, timed, special }; sel = ctx.params.go === "trial" ? "tower" : "daily";
+  const views = { daily: () => daily() + riddleSection(), paid, tower: () => tower() + marathonSection(), endless, timed, special: () => special() + eventsSection() };
+  sel = views[ctx.sub] ? ctx.sub : ctx.params.go === "trial" ? "tower" : "daily"; bindExtras($("#tr-body"));
   redraw = () => { $("#en").innerHTML = bolts(); const b = $("#tr-body"); b.innerHTML = views[sel](); };
-  subTabs($("#tr-tabs"), [["daily", "Ежедневные"], ["paid", "Платные"], ["tower", "Башня знаний"], ["endless", "Бесконечное"], ["timed", "На время"], ["special", "Особые"]], sel, (s) => { sel = s; const b = $("#tr-body"); b.classList.remove("anim"); void b.offsetWidth; b.classList.add("anim"); redraw(); }); redraw();
+  subTabs($("#tr-tabs"), [["daily", "Ежедневные"], ["tower", "Башня знаний"], ["paid", "Платные"], ["endless", "Бесконечное"], ["timed", "На время"], ["special", "Особые и события"]], sel, (s) => { sel = s; ctx.setSub(s); const b = $("#tr-body"); b.classList.remove("anim"); void b.offsetWidth; b.classList.add("anim"); redraw(); }); redraw();
   $("#tr-body").onclick = async (e) => {
     const t = e.target; let x;
     if ((x = t.closest("[data-d]"))) return runDaily(x.dataset.d);

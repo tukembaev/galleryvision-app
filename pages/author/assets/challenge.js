@@ -2,7 +2,7 @@
 import { $, $$, esc, ic, toast, confetti } from "../../../assets/js/core/ui.js";
 import { WORKS, QUIZ } from "./data.js";
 import { thumb } from "./thumbs.js";
-import { secH } from "./sections.js";
+import { secH } from "./sections.js?v=au2";
 
 const W = (id) => WORKS.find((w) => w.id === id);
 const SHUF = [2, 0, 3, 1];
