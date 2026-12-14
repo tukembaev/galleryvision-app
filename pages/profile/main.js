@@ -53,7 +53,7 @@ const bonusPct = (streak) => Math.min(50, Math.max(0, 10 * (streak - 1)));
 // Своё у профиля (подарки, трек XP, пулы, стили) — в state.profile; заполняется стартовым моком при первом запуске.
 function profileSeed() {
   const now = Date.now(); const own = get().owned;
-  const ids = ["pearl-earring", "scream", "starry-night", "great-wave", "birth-venus", "night-watch"].filter((id) => own[id]);
+  const ids = ["met-437879", "met-436819", "met-436535", "met-36491", "met-436918", "met-437394"].filter((id) => own[id]);
   const recent = ids.map((id, i) => ({ id, t: own[id].t, src: i < 5 ? "Пак «Барокко»" : "Ежедневный подарок", dup: i === 1 ? DUP[byId[id].rarity] : 0 }));
   return {
     giftNext: 0,

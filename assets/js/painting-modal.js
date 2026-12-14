@@ -2,8 +2,9 @@
 // вынесены сюда, чтобы любая страница открывала одну и ту же модалку: openPainting(id | данные, опции).
 // Внутри добавлены: «Глубокое изучение» (замок, если карточки нет), покупка за монеты / осколки, «Скрафтить»,
 // ряд аватарок друзей, у которых есть карточка (мок). Данные картины — из единого каталога (+ тексты Store / World / Profile).
-import { BY_ID as CAT, ARTIST, MOVEMENT, imageUrl, resolveId, PAINTINGS } from "./catalog/index.js";
+import { BY_ID as CAT, ARTIST, MOVEMENT, imageUrl, resolveId, PAINTINGS, metImg, IMG_W } from "./catalog/index.js";
 import { PAINTINGS as WORLD } from "./catalog/data.js";
+import { museumPainting, isMuseumId } from "./catalog/museum-lib.js";
 import PROFILE_SRC from "./catalog/sources/profile.js";
 import { get, commit } from "./core/state.js";
 import { spend } from "./core/rewards.js";
@@ -44,11 +45,15 @@ export function friendsWith(id) { const h = hash(id), n = h % 5; const out = [];
 const epochOf = (y) => { const n = parseInt(String(y).match(/\d{3,4}/) || 0, 10) || 0; return !n ? "" : n < 1400 ? "Средние века" : n < 1600 ? "Ренессанс" : n < 1800 ? "XVII–XVIII века" : n < 1900 ? "XIX век" : "XX век"; };
 /** Собрать всё, что известно о картине: id каталога или объект { title, artistName, year, museum, img, ... } */
 export function paintingInfo(ref) {
-  const raw = typeof ref === "object" && ref ? ref : null;
+  let raw = typeof ref === "object" && ref ? ref : null;
+  // музейная картина из манифеста (id met-…): данных каталога нет — показываем метаданные музея и его изображение
+  const mid = raw ? (isMuseumId(raw.id) ? raw.id : null) : (isMuseumId(ref) ? ref : null);
+  const mp = mid ? museumPainting(mid) : null;
+  if (mp) raw = { ...(raw || {}), id: mp.id, museumId: true, title: mp.title, artistName: mp.artistName, year: mp.year, museum: mp.museum, movement: mp.movement, text: (raw && raw.text) || mp.desc, img: (raw && raw.img) || mp.img, rarity: mp.rarity };
   const id = raw ? (raw.demo ? null : raw.id && CAT.has(raw.id) ? raw.id : findPaintingId(raw.title)) : resolveId(ref) || (CAT.has(ref) ? ref : null);
   const p = id ? CAT.get(id) : null, s = id ? STORE_BY[id] : null, pr = id ? PROF_BY[id] : null, wd = id ? WORLD_BY[id] : null;
   const a = p ? ARTIST[p.artist] : null, mvKey = p ? p.movement : raw && raw.movement || null, mv = mvKey ? MOVEMENT[mvKey] : null;
-  const rarity = (s && s.rarity) || (pr && RAR[pr.rarity] && pr.rarity) || "common";
+  const rarity = (s && s.rarity) || (pr && RAR[pr.rarity] && pr.rarity) || (raw && raw.museumId && raw.rarity) || "common";
   const title = (p && p.title) || (raw && raw.title) || "Картина";
   return {
     id, known: !!p, title, rarity,
@@ -59,7 +64,7 @@ export function paintingInfo(ref) {
     epoch: (s && s.epoch) || epochOf((p && p.year) || (raw && raw.year)), storeMov: s ? s.mov : null, avail: s ? s.avail : null,
     story: (s && (s.story || s.text)) || (pr && pr.text) || (wd && wd.desc) || (raw && raw.text) || "",
     why: (s && s.why) || "", fact: (s && s.fact) || "",
-    img: (raw && raw.img) || (id && imageUrl(id)) || (pr && pr.img) || "", real: !!(id && imageUrl(id)) || !!(s && s.real),
+    img: (raw && raw.img) || (id && imageUrl(id)) || (pr && pr.img) || "", real: !!(id && imageUrl(id)) || !!(s && s.real) || !!(raw && raw.museumId),
     deep: p && p.src && p.src.deep ? p.src.deep : null,
   };
 }
@@ -137,14 +142,17 @@ function render() {
   }
   const rows = [["Художник", (info.artistId ? '<a class="pm-alink" href="' + authorHref(info.artistId) + '">' + esc(info.artist) + "</a>" : esc(info.artist)) + (info.life ? ' <span class="muted">(' + esc(info.life) + ")</span>" : "")], ["Год", esc(info.year || "—")], ["Где хранится", esc(info.museum)], ["Направление", esc(mvName)], ["Страна", esc(info.country)], ["Редкость", rlab(info.rarity)], ["Очки стиля", ptsLine]];
   const txt = [["Короткая история", info.story], ["Почему знаменита", info.why], ["Интересный факт", info.fact]].filter((t) => t[1]);
-  const img = o.img || info.img;
-  root.querySelector(".pmod-body").innerHTML = '<div class="dgrid"><div class="dart">' + (img ? '<img id="pm-img" src="' + esc(img) + '" alt="' + esc(info.title) + '">' : '<div class="pm-noimg" id="pm-img-box"><span>' + esc(info.title) + "</span></div>") +
+  const img0 = o.img || info.img;
+  const img = img0 ? metImg(img0, IMG_W.large) : img0; // модалка: wsrv.nl, 960 px
+  root.querySelector(".pmod-body").innerHTML = '<div class="dgrid"><div class="dart">' + (img ? '<img id="pm-img" src="' + esc(img) + '" alt="' + esc(info.title) + '" decoding="async">' : '<div class="pm-noimg" id="pm-img-box"><span>' + esc(info.title) + "</span></div>") +
     (info.real || !img ? "" : '<p class="gennote">Иллюстрация-заглушка: оригинал защищён авторским правом</p>') + "</div><div>" +
     '<p class="eyebrow">' + esc(mvName) + (info.epoch ? " · " + esc(info.epoch) : "") + '</p><h2 id="pm-title">' + esc(info.title) + "</h2><dl>" +
     rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("") + "</dl>" +
     '<div class="pm-friends"><span class="pm-fl">' + (fr.length ? "Есть у друзей" : "У друзей пока нет") + '</span><span class="pm-avas">' + fr.map(([n, c]) => '<span class="pm-ava" style="--c:' + c + '" title="' + esc(n) + '">' + esc(n.charAt(0)) + "</span>").join("") + "</span></div>" +
     (txt.length ? '<div class="dtx">' + txt.map(([h, t]) => "<div><h5>" + h + "</h5><p>" + esc(t) + "</p></div>").join("") + "</div>" : "") +
     '<div class="dact">' + act + "</div></div></div>";
+  // внешняя музейная картинка не загрузилась (офлайн) — показываем запасное изображение страницы или подпись вместо битой картинки
+  { const im = root.querySelector("img#pm-img"); if (im) im.onerror = () => { im.onerror = null; const fb = o.fallbackImg; if (fb && im.src !== fb) im.src = fb; else { const d = document.createElement("div"); d.className = "pm-noimg"; d.innerHTML = "<span>" + esc(info.title) + "</span>"; im.replaceWith(d); } }; }
   if (o.still) Promise.resolve(o.still).then((src) => { const im = root.querySelector("#pm-img"); if (im && src && cur && cur.info.title === info.title) im.src = src; }).catch(() => {});
 }
 function onClick(e) {

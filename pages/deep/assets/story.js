@@ -2,6 +2,7 @@
 // Отличия от оригинала: число этапов не фиксировано (6–7), прогресс скролла считается локально (без CDN-библиотеки),
 // шоты строятся кодом из базовой картины, а содержание — о том, ЧТО изображено и какие реальные места/объекты за этим стоят.
 import { $, $$, esc } from "./ui.js";
+import { imageUrl, metImg, IMG_W } from "../../../assets/js/catalog/index.js";
 import { layerShots } from "../../../assets/js/core/scene-art.js";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -39,7 +40,10 @@ export async function initStory(P, { onDone } = {}) {
   const panelEl = $("#panels"), zoomToggle = $("#zoomToggle"), labels = L.map((l) => l.lb);
   let current = -1, done = false;
   // картинки шотов: базовая картина + затемнение с вырезом области слоя
-  layerShots(P.id, L.map((l) => l.r)).then((urls) => urls.forEach((u, i) => { shots[i].src = u; }));
+  // шоты строятся из настоящего музейного изображения (P.img): затемнение с вырезом области слоя; без canvas/CORS — само изображение
+  const src = P.img ? metImg(P.img, IMG_W.large) : imageUrl(P.pid, IMG_W.large);
+  shots.forEach((sh) => { sh.src = src; });
+  layerShots(src, L.map((l) => l.r)).then((urls) => urls.forEach((u, i) => { if (u) shots[i].src = u; })).catch(() => {});
 
   const isZoomable = (shot) => { if (shot.dataset.zoom === "off") return false; const [, , w, h] = shot.dataset.region.split(" ").map(Number); return w * h <= ZOOM_MAX_AREA; };
   function focusVars(shot) {

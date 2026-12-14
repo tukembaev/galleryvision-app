@@ -1,3 +1,4 @@
+import { metImg, IMG_W } from "../catalog/museum-lib.js";
 // Иллюстрации в коде: сцены-заглушки (фото, карты, документы) и разбор картины на слои. Никаких скачанных картин.
 const cache = new Map();
 function rng(seed) { let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -6,35 +7,20 @@ const lg = (g, h, stops) => { const l = g.createLinearGradient(0, 0, 0, h); stop
 const grain = (g, w, h, r, n = 900) => { for (let i = 0; i < n; i++) { g.fillStyle = r() > 0.5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.06)"; g.fillRect(r() * w, r() * h, 2, 2); } };
 const poly = (g, pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = fill; g.fill(); };
 
-/* ---- «Большая волна»: условная гравюра в коде (ландшафт 3:2) ---- */
-export const WAVE_RATIO = 1.5, STARRY_RATIO = 760 / 607;
-export function paintWave(g, W, H) {
-  g.fillStyle = lg(g, H, [[0, "#e9d9b2"], [0.5, "#f1e6c6"], [1, "#d7c595"]]); g.fillRect(0, 0, W, H);
-  g.fillStyle = "#c9b27a"; for (let i = 0; i < 6; i++) g.fillRect(0, H * (0.05 + i * 0.05), W, 2);
-  g.fillStyle = "#f6efdc"; g.fillRect(W * 0.03, H * 0.04, W * 0.22, H * 0.2); g.strokeStyle = "#8a6a3a"; g.lineWidth = 2; g.strokeRect(W * 0.03, H * 0.04, W * 0.22, H * 0.2);
-  g.fillStyle = "#2c3e6b"; for (let i = 0; i < 6; i++) g.fillRect(W * 0.05, H * (0.075 + i * 0.024), W * (0.1 + (i % 3) * 0.03), 3); g.fillStyle = "#c8392b"; g.fillRect(W * 0.2, H * 0.19, 14, 14);
-  poly(g, [[W * 0.5, H * 0.64], [W * 0.585, H * 0.5], [W * 0.67, H * 0.64]], "#5b7ea9"); poly(g, [[W * 0.555, H * 0.545], [W * 0.585, H * 0.5], [W * 0.615, H * 0.545], [W * 0.585, H * 0.56]], "#f6efdc");
-  g.fillStyle = "#1f3f73"; g.fillRect(0, H * 0.63, W, H); g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 2;
-  for (let i = 0; i < 12; i++) { g.beginPath(); const y = H * (0.66 + i * 0.03); g.moveTo(0, y); for (let x = 0; x <= W; x += 60) g.quadraticCurveTo(x + 30, y - 9, x + 60, y); g.stroke(); }
-  g.fillStyle = "#17315f"; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.58); g.bezierCurveTo(W * 0.08, H * 0.3, W * 0.22, H * 0.1, W * 0.4, H * 0.12); g.bezierCurveTo(W * 0.52, H * 0.14, W * 0.58, H * 0.28, W * 0.5, H * 0.38); g.bezierCurveTo(W * 0.46, H * 0.28, W * 0.36, H * 0.26, W * 0.3, H * 0.4); g.bezierCurveTo(W * 0.24, H * 0.55, W * 0.34, H * 0.72, W * 0.46, H * 0.82); g.lineTo(W * 0.5, H); g.fill();
-  g.fillStyle = "#f6efdc"; const r = rng("wave"); for (let i = 0; i < 90; i++) { const t = r(); g.beginPath(); g.arc(W * (0.26 + t * 0.3), H * (0.1 + Math.sin(t * 3.1) * 0.1 + r() * 0.06), 2 + r() * 7, 0, 7); g.fill(); }
-  g.strokeStyle = "#f6efdc"; g.lineWidth = 5; g.lineCap = "round"; for (let i = 0; i < 9; i++) { const x = W * (0.3 + i * 0.03), y = H * (0.18 + (i % 3) * 0.015); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 16, y + 30, x + 6, y + 56); g.stroke(); }
-  g.fillStyle = "#8a6a3a"; [[0.07, 0.74], [0.58, 0.74], [0.76, 0.66]].forEach(([x, y], i) => { poly(g, [[W * x, H * y], [W * (x + 0.2), H * y], [W * (x + 0.16), H * (y + 0.035)], [W * (x + 0.03), H * (y + 0.035)]], "#8a6a3a"); g.fillStyle = "#e9d9b2"; for (let k = 0; k < 5; k++) g.fillRect(W * (x + 0.03 + k * 0.03), H * (y - 0.03), 8, 20); });
-}
-/* регионы слоёв — доли картины [x, y, w, h] (для «Волны» совпадают с отрисовкой выше) */
-export function baseCanvas(id, W) {
-  const H = Math.round(W / (id === "wave" ? WAVE_RATIO : STARRY_RATIO)); const [c, g] = mk(W, H);
-  if (id === "wave") { paintWave(g, W, H); return Promise.resolve(c); }
-  return new Promise((ok) => { const im = new Image(); im.onload = () => { g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, W, H); ok(c); }; im.onerror = () => { g.fillStyle = "#1c2f63"; g.fillRect(0, 0, W, H); ok(c); }; im.src = "../../assets/img/starry-night.webp"; });
-}
-export async function layerShots(id, regions, W = 1024) {
-  const base = await baseCanvas(id, W); const H = base.height; const out = [];
+// Шоты разбора: настоящее музейное изображение (src — ссылка на images.metmuseum.org) + затемнение с вырезом области слоя.
+export async function layerShots(src, regions, W = 1024) {
+  src = metImg(src, IMG_W.large); // через wsrv.nl: Met часто не отдаёт CORS
+  const base = await new Promise((ok) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  if (!base) return regions.map(() => null);
+  const H = Math.round(W * base.naturalHeight / base.naturalWidth); const out = [];
   regions.forEach((rg, i) => {
-    const [c, g] = mk(W, H); g.drawImage(base, 0, 0);
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    g.drawImage(base, 0, 0, W, H);
     if (i > 0) { const [x, y, w, h] = rg.map((v, k) => v * (k % 2 ? H : W)); g.save(); g.fillStyle = "rgba(9,9,11,.62)"; g.beginPath(); g.rect(0, 0, W, H); g.roundRect(x, y, w, h, 14); g.fill("evenodd"); g.restore();
       g.strokeStyle = "#fff"; g.lineWidth = 3; g.setLineDash([10, 8]); g.beginPath(); g.roundRect(x, y, w, h, 14); g.stroke(); g.setLineDash([]);
       g.fillStyle = "#fafafa"; g.beginPath(); g.roundRect(x + 10, y + 10, 50, 28, 14); g.fill(); g.fillStyle = "#09090b"; g.font = "500 15px 'Geist Mono',monospace"; g.textAlign = "center"; g.fillText("0" + (i + 1), x + 35, y + 30); }
-    out.push(c.toDataURL("image/webp", 0.82));
+    let url = null; try { url = c.toDataURL("image/webp", 0.82); } catch (e) { url = null; }
+    out.push(url);
   });
   return out;
 }

@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { BY_ID as CATALOG, resolveId, movementKey } from "./catalog/index.js";
+import { metImg, IMG_W } from "./catalog/museum-lib.js";
 
 /* ---------- Шрифт названия по направлению (20 направлений каталога) ---------- */
 // fam — семейство Google Fonts (все с кириллицей), w — начертание, upper — писать ли верхним регистром
@@ -137,6 +138,8 @@ const loadImg = (src) => new Promise((res) => {
   const i = new Image();
   i.onload = () => res(i);
   i.onerror = () => res(makePlaceholderImg());
+  src = metImg(src, IMG_W.card); // Met — через wsrv.nl (отдаёт CORS *); при ошибке — нейтральная заглушка
+  if (/^https?:/.test(src)) i.crossOrigin = "anonymous"; // внешние музейные изображения (CORS *): иначе canvas «пачкается» и getImageData падает
   i.src = src;
 });
 

@@ -1,4 +1,4 @@
-// СГЕНЕРИРОВАНО tools/build-images.mjs — не править руками.
-// IMAGES — канонические id картин, у которых есть assets/img/<id>.webp; PORTRAITS — портреты художников (assets/img/<id художника>.webp).
-export const IMAGES = new Set(["arnolfini","birth-venus","black-square","cafe-terrace","creation-adam","fighting-temeraire","garden-delights","grande-jatte","great-wave","haulers","hunters-snow","impression-sunrise","kiss-klimt","liberty","meninas","milkmaid","mona-lisa","morning-pine","moulin-galette","night-watch","ninth-wave","pearl-earring","raft-medusa","scream","starry-night","sunflowers","third-may","wanderer-fog"]);
-export const PORTRAITS = new Set(["aivazovsky","bosch","botticelli","bruegel","delacroix","friedrich","gericault","goya","hokusai","klimt","leonardo","malevich","michelangelo","monet","munch","rembrandt","renoir","repin","seurat","shishkin","turner","vaneyck","vangogh","velazquez","vermeer"]);
+// Локальных изображений картин больше нет: все картины — внешние ссылки Метрополитен-музея (museum.js).
+// PORTRAITS пуст: портреты художников на обороте карточек — монограммы.
+export const IMAGES = new Set();
+export const PORTRAITS = new Set();

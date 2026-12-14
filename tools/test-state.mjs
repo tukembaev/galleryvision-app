@@ -30,9 +30,9 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   eq(s.level, Ec.levelOf(1130), "defaults: level from XP"); eq(s.level, 7, "defaults: level 7 for 1130 XP (порог 7-го уровня — 1050)");
   ok(ls.getItem(St.KEY) !== null, "defaults: written under hg:v3");
   const common = St.PROFILE_START_OWNED.filter((id) => St.STORE_START_OWNED.includes(id)).length;
-  eq(Object.keys(s.owned).length, 18 + 23 - common, "defaults: owned union size");
-  eq(s.owned["impression-sunrise"].n, 3, "defaults: copies = max"); ok(!s.owned.sunrise && !s.owned.pearl && !!s.owned["pearl-earring"], "defaults: canonical ids only"); ok(s.owned.waterlilies.vis === "private", "defaults: vis for store-only cards");
-  eq(s.likes.length, 10, "defaults: likes profile 6 ∪ world 6 (great-wave и kiss-klimt теперь один id)"); ok(s.likes.includes("mona-lisa") && s.saved === undefined, "defaults: likes canonical, no saved");
+  eq(Object.keys(s.owned).length, 17 + 19 - common, "defaults: owned union size");
+  eq(s.owned["met-436947"].n, 3, "defaults: copies = max"); ok(!s.owned.sunrise && !s.owned.pearl && !!s.owned["met-437879"], "defaults: canonical ids only"); ok(s.owned["met-437430"].vis === "private", "defaults: vis for store-only cards");
+  eq(s.likes.length, 9, "defaults: likes profile 6 ∪ world 6 (great-wave и kiss-klimt теперь один id)"); ok(s.likes.includes("met-459080") && s.saved === undefined, "defaults: likes canonical, no saved");
   eq([s.meta.migratedFrom.length, s.store, s.profile], [0, null, null], "defaults: nothing migrated, page parts seeded lazily");
 }
 /* 2. update / subscribe / view / storage-событие */
@@ -81,17 +81,17 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   const ls = new FakeStorage(old); const s = St._setup({ storage: ls, win: null, now: NOW });
   eq([s.coins, s.shards, s.xp, s.streak, s.freezes], [2000, 99, 1500, 4, 1], "migration: profile wallet is primary");
   eq(s.energy, 7, "migration: energy regenerated from energyAt (5 + 2 за 61 мин)");
-  eq(s.owned["pearl-earring"], { n: 3, vis: "public", t: 10 }, "migration: owned merge (max copies, earliest time, profile visibility)");
-  ok(!!s.owned.guernica && !!s.owned["kiss-klimt"] && Object.keys(s.owned).length === 3, "migration: owned union profile ∪ store, canonical ids");
-  eq(s.likes, ["mona-lisa", "kiss-klimt", "great-wave", "nighthawks", "starry-night"], "migration: likes = profile ∪ world ∪ explore (canonical, dedup)"); eq(s.likesAt["great-wave"], 3, "migration: like time kept");
-  eq([s.saved, s.likesAt["starry-night"]], [undefined, NOW], "migration: explore button → likes, saved removed");
-  eq(s.profile.pulls[0].id, "pearl-earring", "migration: profile pulls → canonical");
-  eq([Object.keys(s.pathProgress.done), s.pathProgress.boxes.musicians.box, s.pathProgress.legacy], [["s01n01"], 2, { xp: 55, coins: 130 }], "migration: path progress (painting keys canonical: threemus → musicians)");
-  eq([s.lastDay, s.studied.musicians], ["2026-12-10", 7], "migration: lastDay and studied from path");
+  eq(s.owned["met-437879"], { n: 3, vis: "public", t: 10 }, "migration: owned merge (max copies, earliest time, profile visibility)");
+  ok(!!s.owned["met-435868"] && !!s.owned["met-436819"] && Object.keys(s.owned).length === 3, "migration: owned union profile ∪ store, canonical ids");
+  eq(s.likes, ["met-459080", "met-436819", "met-36491", "nighthawks", "met-436535"], "migration: likes = profile ∪ world ∪ explore (canonical, dedup)"); eq(s.likesAt["met-36491"], 3, "migration: like time kept");
+  eq([s.saved, s.likesAt["met-436535"]], [undefined, NOW], "migration: explore button → likes, saved removed");
+  eq(s.profile.pulls[0].id, "met-437879", "migration: profile pulls → canonical");
+  eq([Object.keys(s.pathProgress.done), s.pathProgress.boxes["met-435874"].box, s.pathProgress.legacy], [["s01n01"], 2, { xp: 55, coins: 130 }], "migration: path progress (painting keys canonical: threemus → musicians)");
+  eq([s.lastDay, s.studied["met-435874"]], ["2026-12-10", 7], "migration: lastDay and studied from path");
   eq([s.store.packs, s.store.pts.cubism, s.store.pts.postimpressionism, !!s.store.paths.abstractionism, s.store.achInit], [4, 40, 12, true, true], "migration: store part (movement keys postimp/abstract → canonical)");
   eq([s.profile.claimed, s.profile.styles.length], [[150], 1], "migration: profile part");
   eq([s.deep.read.wave.ch.length, s.deep.mine.length, s.deep.votes.waveb1, s.deep.mode], [2, 1, true, "community"], "migration: deep");
-  eq([s.author.fav.vangogh, s.author.add["starry-night"]], [true, 1], "migration: author (works by canonical id)");
+  eq([s.author.fav.vangogh, s.author.add["met-436535"]], [true, 1], "migration: author (works by canonical id)");
   for (const [k, v] of Object.entries(old)) ok(ls.getItem(k) === v, "migration: old key kept unchanged: " + k);
   ok(s.meta.migratedFrom.length === Object.keys(old).length + 1 && s.meta.migratedFrom.includes("schema-3-ids"), "migration: migratedFrom lists all " + Object.keys(old).length + " keys + schema-3-ids");
   // повторный запуск — миграция не повторяется
@@ -111,18 +111,18 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   v3.author.add = { selfear: 1 };
   const ls = new FakeStorage({ [St.KEY]: JSON.stringify(v3) }); const s = St._setup({ storage: ls, win: null, now: NOW });
   eq(s.v, 4, "v3→v4: schema bumped");
-  eq(Object.keys(s.owned).sort(), ["musicians", "pearl-earring", "raft-medusa"], "v3→v4: owned (store medusa = «Плот „Медузы“» → raft-medusa)");
-  eq(s.likes, ["mona-lisa", "raft-medusa", "starry-night", "great-wave", "kiss-klimt"], "v3→v4: likes (profile medusa → raft-medusa; explore saved merged)");
-  eq([s.likesAt["starry-night"], s.likesAt["kiss-klimt"], s.saved], [5, NOW, undefined], "v3→v4: like times kept, saved removed");
-  eq(s.studied, { musicians: 5, "leger-city": 6 }, "v3→v4: studied (path city = Леже → leger-city)");
-  eq([Object.keys(s.pathProgress.seen), Object.keys(s.pathProgress.boxes)], [["leger-city"], ["leger-city"]], "v3→v4: path seen/boxes");
+  eq(Object.keys(s.owned).sort(), ["medusa", "met-435844", "met-437879"], "v3→v4: owned → Met ids (неизвестный medusa остаётся как есть)");
+  eq(s.likes, ["met-459080", "medusa", "met-436535", "met-36491", "met-436819"], "v3→v4: likes → Met ids; explore saved merged");
+  eq([s.likesAt["met-436535"], s.likesAt["met-436819"], s.saved], [5, NOW, undefined], "v3→v4: like times kept, saved removed");
+  eq(s.studied, { "met-435874": 5, city: 6 }, "v3→v4: studied (path city = Леже → leger-city)");
+  eq([Object.keys(s.pathProgress.seen), Object.keys(s.pathProgress.boxes)], [["city"], ["city"]], "v3→v4: path seen/boxes");
   eq(s.store.pts, { postimpressionism: 5, abstractionism: 2, classicism: 1 }, "v3→v4: store movement keys");
-  eq(s.author.add, { ear: 1 }, "v3→v4: author selfear → ear");
+  eq(s.author.add, { "met-436532": 1 }, "v3→v4: author selfear → ear");
   eq(JSON.parse(ls.getItem(St.KEY)).v, 4, "v3→v4: written back as schema 4");
   // лайк картины World с id medusa (Караваджо) остаётся medusa
   const w3 = St.defaults(NOW); w3.v = 3; w3.likes = ["medusa"]; w3.likesAt = { medusa: 9 };
   const s2 = St._setup({ storage: new FakeStorage({ [St.KEY]: JSON.stringify(w3) }), win: null, now: NOW });
-  eq(s2.likes, ["medusa"], "v3→v4: world like medusa (Караваджо) stays medusa");
+  eq(s2.likes, ["medusa"], "v3→v4: неизвестный старый id остаётся как есть");
   // markStudied
   ok(St.markStudied(["starry-night"], 77) && s2.studied["starry-night"] === 77 && !St.markStudied("starry-night", 88), "markStudied: once, canonical id");
 }

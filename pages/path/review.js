@@ -9,7 +9,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const picker = (n) => (n.type === "challenge" ? challenge(n).pids : lesson(n).pids);
 mountHeader("review"); mountDev(picker);
 const DEV = isDev(); const view = $("#view");
-const LIMIT = 10; const FMT_NAMES = { recall: "Вспомните название", pick: "Найдите картину", picasso: "Найдите Пикассо", period: "Назовите период", known: "Знакомая или новая?" };
+const LIMIT = 10; const FMT_NAMES = { recall: "Вспомните название", pick: "Найдите картину", picasso: "Найдите Сезанна", period: "Назовите период", known: "Знакомая или новая?" };
 let queue = [], qi = 0, res = [], cur = null, answered = false, sel = -1;
 
 function boxesHTML() {
@@ -32,7 +32,7 @@ function home() {
 function pickFormat(p, i, R) {
   const order = ["recall", "pick", "period", "picasso", "known"]; const studied = new Set(Object.keys(st.S.seen));
   for (let j = 0; j < order.length; j++) { const f = order[(i + j) % order.length];
-    if (f === "period" && !p.per) continue; if (f === "picasso" && p.a !== "picasso") continue;
+    if (f === "period" && !p.per) continue; if (f === "picasso" && p.a !== "cezanne") continue;
     if (f === "known" && !PAINTINGS.some((x) => !studied.has(x.id))) continue; return f; }
   return "recall";
 }
@@ -41,7 +41,7 @@ function build(pid, i) {
   const others = (filter) => shuffle(PAINTINGS.filter((x) => x.id !== pid && filter(x)), R);
   if (f === "recall") return { f, pid, prompt: "Как называется эта картина?" };
   if (f === "pick") { const o = shuffle([p, ...others(() => true).slice(0, 3)], R); return { f, pid, prompt: "Где «" + p.t + "»?", opts: o.map((x) => ({ pid: x.id })), ans: o.indexOf(p) }; }
-  if (f === "picasso") { const o = shuffle([p, ...others((x) => x.a !== "picasso" && x.mv === "Кубизм").slice(0, 3)], R); return { f, pid, prompt: "Какая из работ — Пикассо?", opts: o.map((x) => ({ pid: x.id })), ans: o.indexOf(p) }; }
+  if (f === "picasso") { const o = shuffle([p, ...others((x) => x.a !== "cezanne" && x.mv === "Постимпрессионизм").slice(0, 3)], R); return { f, pid, prompt: "Какая из работ — Сезанна?", opts: o.map((x) => ({ pid: x.id })), ans: o.indexOf(p) }; }
   if (f === "period") { const pool = shuffle(Object.keys(PERIODS).filter((k) => k !== p.per), R).slice(0, 3); const o = shuffle([p.per, ...pool], R); return { f, pid, prompt: "К какому периоду относится работа?", opts: o.map((k) => ({ label: PERIODS[k] })), ans: o.indexOf(p.per) }; }
   const studied = new Set(Object.keys(st.S.seen)); const u = others((x) => !studied.has(x.id))[0]; const o = shuffle([p, u], R);
   return { f, pid, prompt: "Какую из этих картин вы уже изучали?", opts: o.map((x) => ({ pid: x.id })), ans: o.indexOf(p) };

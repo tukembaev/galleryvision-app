@@ -7,6 +7,7 @@ import { ARTISTS, ARTIST } from "./artists.js";
 import { MOVEMENTS, MOVEMENT, MOVEMENT_ALIASES, movementKey } from "./movements.js";
 import { ALIASES, SOURCES } from "./aliases.js";
 import { IMAGES, PORTRAITS } from "./images.js";
+import { isMuseumId, matchedId, museumPainting, MUSEUM_PAINTINGS, metImg, metRawUrl, IMG_W } from "./museum-lib.js";
 
 export { PAINTINGS, SRC, ALT, ARTISTS, ARTIST, MOVEMENTS, MOVEMENT, MOVEMENT_ALIASES, movementKey, ALIASES, SOURCES, IMAGES, PORTRAITS };
 export const BY_ID = new Map(PAINTINGS.map((p) => [p.id, p]));
@@ -35,5 +36,13 @@ export const byArtist = (artistId) => PAINTINGS.filter((p) => p.artist === artis
 export const byMovement = (key) => { const k = movementKey(key); return PAINTINGS.filter((p) => p.movement === k); };
 export const hasImage = (id) => IMAGES.has(id);
 // Пути — от страницы pages/<name>/index.html (все страницы на одной глубине)
-export const imageUrl = (id) => (IMAGES.has(id) ? "../../assets/img/" + id + ".webp" : null);
+// Музейные картины (id met-…) и существующие картины, совпавшие с объектами Met, — внешняя ссылка на images.metmuseum.org (файлов в проекте нет)
+// id, чьё внешнее изображение не загрузилось: дальше страница показывает нейтральную заглушку
+export const IMG_FAILED = new Set();
+// Только настоящие музейные изображения: ссылка на images.metmuseum.org или null (тогда страница показывает нейтральную заглушку, а не процедурную картинку).
+// Старый id прежнего каталога переводится в запись Met той же работы, если она есть.
+// imageUrl(id, ширина = 360) — ссылка через прокси wsrv.nl (webp нужной ширины) или null (тогда страница показывает нейтральную заглушку).
+export const imageUrl = (id, w = IMG_W.thumb) => { if (id == null || IMG_FAILED.has(id)) return null; const m = isMuseumId(id) ? id : matchedId(id) || resolveId(id); const p = m ? museumPainting(m) : null; return p ? metImg(p.img, w) : null; };
+export { metImg, metRawUrl, IMG_W };
+export { MUSEUM_PAINTINGS, museumPainting, isMuseumId };
 export const portraitUrl = (artistId) => (PORTRAITS.has(artistId) ? "../../assets/img/" + artistId + ".webp" : null);

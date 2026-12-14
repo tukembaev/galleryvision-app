@@ -396,3 +396,115 @@ button{font:inherit;color:inherit}
 .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .nx .meter{flex:none;width:100%}
 .soon-note{font-size:12px;color:var(--text-dim);line-height:1.4}
+
+
+/* ---------- Избранное сегодня: статичные карточки, созданные один раз (см. main.js → buildFeat, DECISIONS S1, S5) ---------- */
+.feat{transition:opacity .22s var(--ease-out-soft)}
+.feat.swap{opacity:0}
+/* статичное лицо карточки: финальный размер 63:88 с первого кадра, бумажная подложка, проявляется только картинка */
+.feat .ftile .turn{aspect-ratio:63/88;background:radial-gradient(circle at 50% 42%,#faf3e6,#ede0ca 62%,#e2d1b4)}
+.feat .ftile .still{opacity:0;transition:opacity .35s ease-out}
+.feat .ftile .still.ld{opacity:1}
+.reroll{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.4rem .5rem;margin:-.35rem 0 1.25rem;font-size:12px;color:var(--text-muted)}
+.reroll .rr-l{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--text)}
+.reroll .rr-or{font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--text-dim)}
+.reroll .rr-n{flex-basis:100%;text-align:right;font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--text-dim)}
+
+/* ---------- Модалка пака (.ksheet.kpack): стабильная высота, два вида — «пак» и «все картины» ---------- */
+.ksheet.kpack{height:min(46rem,calc(100dvh - 2rem));overflow:hidden;padding:1.5rem}
+.ksheet.kpack #k-body{height:100%}
+.kp{position:relative;height:100%}
+.kp-pane{position:absolute;inset:0;min-height:0;transition:opacity .3s var(--ease-out-soft),transform .45s var(--ease-out-expo),visibility 0s linear .45s}
+.kp-cover{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.kp[data-mode="cover"] .kp-all{opacity:0;visibility:hidden;transform:translateY(14px)}
+.kp[data-mode="all"] .kp-cover{opacity:0;visibility:hidden}
+.kp[data-mode="cover"] .kp-cover,.kp[data-mode="all"] .kp-all{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.kp .kart{transition:transform .45s var(--ease-out-expo),opacity .3s var(--ease-out-soft)}
+.kp[data-mode="all"] .kart{transform:translateX(-36px);opacity:0}
+.kp[data-mode="all"] .kinfo>:not(#k-title){transform:translateY(-6px)}
+.kinfo>*{transition:transform .45s var(--ease-out-expo)}
+/* название пака: в «паке» — h2 в колонке, в «всех картинах» — h3 в шапке; во время перелёта виден только h3 (FLIP) */
+.ka-title{position:absolute;left:0;top:0;margin:0;font:400 1.6rem/1.15 var(--display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform-origin:0 0;visibility:hidden;pointer-events:none;z-index:2}
+.kp[data-mode="all"] .ka-title,.kp.fly .ka-title{visibility:visible}
+.kp[data-mode="all"] #k-title,.kp.fly #k-title{visibility:hidden}
+#k-title{transform-origin:0 0}
+.ksheet .kinfo{min-width:0}
+.kfacts .kg{color:var(--ok);border-color:color-mix(in oklab,var(--ok) 35%,var(--border))}
+/* шансы: одна полоса + легенда в строку (вместо таблицы) */
+.kodds{margin-top:.9rem}
+.kbar{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:var(--bg-soft)}
+.kbar i{min-width:4px;background:var(--rc);transition:filter .2s}
+.kbar i:hover{filter:brightness(1.12)}
+.klegend{list-style:none;margin:.55rem 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem .6rem}
+.klegend li{display:grid;gap:.1rem;min-width:0}
+.klegend li.none{opacity:.45}
+.klegend .kl1{display:inline-flex;align-items:center;gap:.35rem;min-width:0;font:400 9.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.klegend .kl1 .rdot{width:7px;height:7px}
+.klegend .kl2{display:flex;align-items:baseline;gap:.35rem;font:400 10.5px var(--mono);color:var(--text-dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.klegend .kl2 b{font:500 13px var(--mono);color:var(--text)}
+.klegend .kl2 .ic-shard{width:8px;height:8px;margin-left:.15rem;vertical-align:-0.05em}
+.kcap{margin-top:.4rem;font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim)}
+.kcap b{font-weight:500;color:var(--text-muted)}
+.kdiff{font-size:12px;margin-top:.35rem}
+/* картины в паке */
+.kprev-h{display:flex;align-items:center;gap:.6rem;margin-top:1.1rem;flex-wrap:wrap}
+.kprev-h .eyebrow{color:var(--text)}
+.kprog{font:400 11px var(--mono);color:var(--text-dim);white-space:nowrap}
+.kprog b{color:var(--ok);font-weight:500}
+.kprev-h .meter{max-width:9rem}
+.kall-own{margin-top:.5rem;font-size:12.5px;color:var(--text-muted);padding:.45rem .6rem;border-radius:8px;background:var(--bg-soft)}
+.kprev{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
+.kpi{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.kpi-f{position:relative;display:block;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#faf3e6,#ede0ca 60%,#e2d1b4);
+  transition:transform .3s var(--ease-out-soft),box-shadow .3s var(--ease-out-soft)}
+.kpi-f::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--rc,#8a7a66),inset 0 0 0 4px #fff5;pointer-events:none}
+.kpi-f img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s ease-out,filter .3s}
+.kpi-f img.ld{opacity:1}
+.kpi:not(.own) .kpi-f img.ld{opacity:.62;filter:grayscale(.45)}
+.kpi:hover .kpi-f{transform:translateY(-2px);box-shadow:0 12px 22px -14px #0007}
+.kpi:hover .kpi-f img.ld,.kpi:focus-visible .kpi-f img.ld{opacity:1;filter:none}
+.kpi-ok{position:absolute;z-index:1;left:.3rem;top:.3rem;display:none;place-items:center;width:1.15rem;height:1.15rem;border-radius:50%;background:var(--ok);color:#fff;box-shadow:0 2px 6px -2px #0006}
+.kpi.own .kpi-ok{display:grid}
+.kmore{display:grid;place-content:center;gap:.1rem;aspect-ratio:4/5;border:1px dashed var(--border-strong);border-radius:8px;background:var(--bg-raised);cursor:pointer;text-align:center;color:var(--text);transition:background .2s,border-color .2s}
+.kmore b{font:500 15px var(--mono)}
+.kmore span{font:400 9.5px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--text-dim)}
+.kmore:hover{background:var(--bg-hover);border-color:var(--text-dim)}
+/* вид «все картины» */
+.kp-all{display:flex;flex-direction:column}
+.ka-head{display:flex;align-items:center;gap:.75rem;min-height:2.4rem;padding-right:2.5rem}
+.ka-slot{flex:1;min-width:0;height:2.2rem}
+.ka-back svg{flex:none}
+.ka-f{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin:.75rem 0 .75rem;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+.ka-prog{display:inline-flex;align-items:center;gap:.5rem;margin-right:.5rem}
+.ka-prog .meter{width:5rem;flex:none}
+.ka-sep{width:1px;height:1.1rem;background:var(--border);margin:0 .25rem}
+.kf{display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .6rem;border:1px solid var(--border);border-radius:999px;background:var(--bg);font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.kf span{color:var(--text-dim)}
+.kf:hover{border-color:var(--border-strong);color:var(--text)}
+.kf[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:#fafafa}
+.kf[aria-pressed="true"] span{color:#fafafa99}
+.kf.kr .rdot{width:7px;height:7px}
+.ka-grid{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.25rem,1fr));gap:1rem .85rem;align-content:start;padding:.15rem .25rem 1rem .1rem;scrollbar-gutter:stable}
+.ka-grid:focus{outline:none}
+.ka-grid .kpi[hidden]{display:none}
+.ka-grid .kpi-t{margin-top:.45rem;font:400 .98rem/1.15 var(--display);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ka-grid .kpi-a{margin-top:.15rem;font:400 9.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp[data-mode="all"] .ka-grid .kpi{animation:ka-in .5s var(--ease-out-soft) both;animation-delay:calc(var(--i,0) * 22ms + 80ms)}
+@keyframes ka-in{0%{opacity:0;transform:translateY(10px)}}
+.ka-empty{grid-column:1/-1;padding:2.5rem 1rem;text-align:center;color:var(--text-dim);font-size:13px;border:1px dashed var(--border-strong);border-radius:12px}
+.ka-empty[hidden]{display:none}
+@media (max-width:40rem){
+  .ksheet.kpack{padding:1.1rem}
+  .klegend{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kprev{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ka-head .btn:not(.ka-back){display:none}
+  .ka-grid{grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.8rem .6rem}
+  .ka-title{font-size:1.3rem}
+  .reroll{justify-content:flex-start}
+  .reroll .rr-n{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){
+  .feat,.feat .ftile .still,.kp-pane,.kp .kart,.kinfo>*,.kpi-f,.kpi-f img{transition:none!important;animation:none!important}
+  .kp[data-mode="all"] .ka-grid .kpi{animation:none}
+  .kp[data-mode="all"] .kart,.kp[data-mode="cover"] .kp-all{transform:none}
+}

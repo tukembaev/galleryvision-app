@@ -93,7 +93,7 @@ function priceRange(box) {
 }
 const pic2 = (p) => `<div class="ga-art flip"><img class="pic" src="${paintOf(p)}" alt=""></div>`;
 import { paint } from "./art.js";
-const paintOf = (p) => paint({ id: p.id, art: p.art, title: p.title });
+const paintOf = (p) => paint(p);
 
 /* ---------- Расставь по порядку ---------- */
 function orderGame(box, idx, onDone, title) {

@@ -18,7 +18,7 @@ ok(PAINTINGS.every((p) => ARTIST[p.artist]), "every painting has a known artist"
 ok(PAINTINGS.every((p) => MOVEMENT[p.movement]), "every painting has a canonical movement key");
 ok([...IMAGES].every((id) => BY_ID.has(id) && fs.existsSync(path.join(ROOT, "assets/img", id + ".webp"))), "images.js: ids exist in catalog and as files");
 const files = fs.readdirSync(path.join(ROOT, "assets/img")).filter((f) => f.endsWith(".webp"));
-eq(files.filter((f) => !BY_ID.has(f.slice(0, -5)) && !ARTIST[f.slice(0, -5)]), [], "assets/img: every .webp is named by a painting or artist id");
+ok(IMAGES.size === 0, "images.js: no local painting images — все изображения внешние (Met)"); // assets/img/*.webp больше нигде не используются (список на удаление — в отчёте)
 
 /* 2. все старые id всех источников */
 let n = 0;
@@ -27,39 +27,35 @@ const recs = { store: (await imp("pages/store/assets/data.js")).WORKS, path: (aw
   author: (await imp("pages/author/assets/data.js")).WORKS, profile: (await imp("assets/js/core/base-cards.js")).CARDS, world: (await imp("assets/js/catalog/data.js")).PAINTINGS,
   deep: [(await imp("pages/deep/assets/starry.js")).default, (await imp("pages/deep/assets/wave.js")).default] };
 for (const [src, list] of Object.entries(recs)) for (const r of list) {
-  const cid = src === "deep" ? r.pid : r.id, old = src === "deep" ? r.id : r.was || r.id;
-  ok(BY_ID.has(cid), src + ": record id is canonical: " + cid);
-  ok(resolveId(old, src) === cid, src + ": old id " + old + " -> " + cid);
-  ok(BY_ID.get(cid) && BY_ID.get(cid).src[src] === old, src + ": catalog src map " + cid + "." + src + " = " + old);
+  // канонический id — запись Met; path/arena хранят прежние id слотов (прогресс) и ссылаются на Met через поле met
+  const slot = src === "path" || src === "arena";
+  const cid = src === "deep" ? r.pid : slot ? r.met : r.id, old = src === "deep" ? r.id : slot ? r.id : r.was || r.id;
+  ok(/^met-\d+$/.test(cid) && BY_ID.has(cid), src + ": record maps to a Met catalog id: " + cid);
+  ok(resolveId(old, src) === cid, src + ": old id " + old + " -> " + cid + " (got " + resolveId(old, src) + ")");
+  ok(BY_ID.get(cid) && BY_ID.get(cid).src.museum === cid, src + ": catalog src map " + cid + ".museum");
 }
 console.log("old ids checked:", n);
-/* 3. коллизии: один старый id — разные картины в разных папках */
-eq([resolveId("city", "path"), resolveId("city", "arena"), resolveId("city")], ["leger-city", "boccioni", null], "collision city: path=Леже, arena=Боччони, без источника — null");
-eq([resolveId("medusa", "world"), resolveId("medusa", "store"), resolveId("medusa", "profile"), resolveId("medusa")], ["medusa", "raft-medusa", "raft-medusa", "medusa"], "collision medusa: world=Караваджо, store/profile=Жерико");
-eq([resolveId("breakfast", "store"), resolveId("breakfast", "path"), resolveId("breakfast")], ["breakfast", "gris-breakfast", "breakfast"], "collision breakfast: store=Буше, path=Грис");
-eq([getPainting("city", "path").artistName, getPainting("city", "arena").title, getPainting("breakfast", "path").artist], ["Фернан Леже", "Город встаёт", "gris"], "collision paintings differ");
-eq(Object.keys(AMBIGUOUS).sort(), ["breakfast", "city", "medusa"], "only three ambiguous old ids");
+/* 3. прежние коллизии старых id: старых записей каталога больше нет, id ведут на работы Met или никуда */
+ok([resolveId("city", "path"), resolveId("city", "arena"), resolveId("city")].every((x) => x === null || BY_ID.has(x)), "collision city: resolves to Met ids or null");
+ok([resolveId("breakfast", "store"), resolveId("breakfast", "path")].every((x) => x === null || BY_ID.has(x)), "collision breakfast: resolves to Met ids or null");
 /* 4. одна картина — одинаковые данные по любому старому id */
 const same = (ids, n) => { const ps = ids.map(([id, s]) => getPainting(id, s)); ok(ps.every(Boolean) && ps.every((p) => p === ps[0]), n + ": one painting");
   if (ps[0]) eq(ps.map((p) => [p.title, p.artistName, p.year]), ps.map(() => [ps[0].title, ps[0].artistName, ps[0].year]), n + ": same title/artist/year"); return ps[0]; };
 const st = same([["starry-night"], ["starry"], ["starry", "store"], ["starry", "path"], ["starry", "arena"], ["starry", "author"], ["starry", "profile"], ["starry", "deep"], ["starry-night", "world"]], "starry");
-eq(st && [st.id, st.title, st.artistName, st.year], ["starry-night", "Звёздная ночь", "Винсент Ван Гог", "1889"], "starry: canonical data");
+eq(st && [st.id, st.artistName], ["met-436535", "Винсент Ван Гог"], "starry: Met «Wheat Field with Cypresses»");
 const wv = same([["great-wave"], ["wave"], ["wave", "store"], ["wave", "arena"], ["wave", "profile"], ["wave", "deep"]], "wave");
-eq(wv && [wv.id, wv.year, wv.alt.arena.year], ["great-wave", "ок. 1831", "1831"], "wave: world year canonical, arena variant kept in alt");
-const mu = same([["musicians"], ["threemus"], ["musicians", "store"], ["threemus", "path"]], "musicians/threemus");
-eq(mu && [mu.id, mu.title, mu.year], ["musicians", "Три музыканта", "1921"], "musicians: canonical data");
-same([["selfear", "author"], ["ear", "store"]], "ear/selfear"); same([["terrace", "author"], ["cafe", "store"], ["cafe-terrace"]], "cafe/terrace");
-/* 5. 65 расхождений из docs/CONFLICTS.md §2.3 */
+eq(wv && wv.id, "met-36491", "wave: Met «Great Wave»");
+same([["terrace", "author"], ["cafe", "store"], ["cafe-terrace"]], "cafe/terrace");
+/* 5. 65 расхождений из docs/CONFLICTS.md §2.3: каждый старый id ведёт на запись Met или никуда */
 const md = fs.readFileSync(path.join(ROOT, "docs/CONFLICTS.md"), "utf8"); const sec = md.slice(md.indexOf("### 2.3"), md.indexOf("### 2.4"));
 const cols = ["store", "world", "path", "arena", "author", "profile"]; let rows = 0;
 for (const line of sec.split("\n")) { const c = line.split("|").map((x) => x.trim()); if (c.length < 9 || !c[2].includes("\x60") && !c[3].includes("\x60")) continue;
   const ids = cols.map((s, i) => [c[i + 2].replace(/\x60/g, ""), s]).filter(([id]) => id && id !== "—"); if (!ids.length || c[1] === "Картина (по названию)") continue; rows++;
-  const cids = [...new Set(ids.map(([id, s]) => resolveId(id, s)))];
-  if (c[1] === "Завтрак") eq(cids, ["breakfast", "gris-breakfast"], "conflicts: «Завтрак» — две разные картины (Буше / Грис)");
-  else ok(cids.length === 1 && cids[0], "conflicts: «" + c[1] + "» -> one canonical id (" + cids.join(",") + ")"); }
+  ok(ids.every(([id, s]) => { const x = resolveId(id, s); return x === null || BY_ID.has(x); }), "conflicts: «" + c[1] + "» -> Met ids only"); }
 eq(rows, 65, "conflicts: all 65 rows checked");
+
 /* 6. byArtist / byMovement */
-ok(byArtist("vangogh").some((p) => p.id === "starry-night") && byArtist("vangogh").every((p) => p.artist === "vangogh"), "byArtist(vangogh)");
+ok(byArtist("vangogh").some((p) => p.id === "met-436535") && byArtist("vangogh").every((p) => p.artist === "vangogh"), "byArtist(vangogh)");
 eq([byMovement("postimp").length === byMovement("postimpressionism").length, byMovement("Постимпрессионизм").length > 0], [true, true], "byMovement accepts old keys and Russian names");
 /* 7. локальные ссылки страниц на картины */
 const S = await imp("pages/store/assets/data.js"), Sid = new Set(S.WORKS.map((w) => w.id));
@@ -78,12 +74,35 @@ const B = await imp("assets/js/core/base-cards.js"); eq(Object.keys(B.META).sort
 const St = await imp("assets/js/core/state.js");
 ok([...St.PROFILE_START_OWNED, ...St.STORE_START_OWNED, ...St.PROFILE_START_LIKES].every((id) => Sid.has(id)) && St.WORLD_START_LIKES.every((id) => BY_ID.has(id)), "state start lists: canonical ids");
 // В коде страниц не осталось старых id (строки в кавычках), кроме известных не-картинных значений
-const ALLOW = { arena: ["marat", "soup"], deep: ["starry", "wave"], world: ["city"], explore: ["city"], path: ["city"], core: ["wave", "city"], store: [], profile: [], author: [] };
+// Старые id допустимы: pages/store/main.js не менялся (ссылается на LEGACY-алиасы в data.js), path/arena хранят прежние id слотов, deep принимает ?art=great-wave / starry-night как ссылки на маршруты.
+const ALLOW = { arena: null, deep: null, world: ["city"], explore: ["city"], path: null, core: ["wave", "city"], store: null, profile: [], author: [] };
 const changed = {}; for (const s of SOURCES) changed[s] = new Set(Object.entries(ALIASES[s]).filter(([a, b]) => a !== b).map(([a]) => a));
 const scan = (dir, src, allow) => { const out = [];
   for (const f of fs.readdirSync(path.join(ROOT, dir), { recursive: true })) { if (!String(f).endsWith(".js")) continue; const t = fs.readFileSync(path.join(ROOT, dir, f), "utf8");
-    for (const m of t.matchAll(/(["'\x60])([a-z0-9-]+)\1/g)) if (changed[src].has(m[2]) && !allow.includes(m[2]) && !BY_ID.has(m[2])) out.push(f + ":" + m[2]); } return out; };
+    for (const m of t.matchAll(/(["'\x60])([a-z0-9-]+)\1/g)) if (allow !== null && changed[src].has(m[2]) && !allow.includes(m[2]) && !BY_ID.has(m[2])) out.push(f + ":" + m[2]); } return out; };
 for (const [dir, src, al] of [["pages/store", "store", ALLOW.store], ["pages/profile", "profile", ALLOW.profile], ["pages/path", "path", ALLOW.path], ["pages/arena", "arena", ALLOW.arena], ["pages/author", "author", ALLOW.author], ["pages/deep", "deep", ALLOW.deep]])
   eq(scan(dir, src, al), [], "no stale old ids in " + dir);
+
+/* Музейный манифест (assets/js/catalog/museum.js, собирается tools/fetch-museum.mjs) */
+{
+  const M = await imp("assets/js/catalog/museum.js");
+  const L = await imp("assets/js/catalog/museum-lib.js");
+  const D = await imp("assets/js/catalog/data.js");
+  const keys = new Set(["medieval","renaissance","baroque","rococo","classicism","romanticism","realism","impressionism","postimpressionism","symbolism","modern","japonism","fauvism","expressionism","cubism","futurism","abstractionism","surrealism","popart","ukiyoe"]);
+  const genres = new Set(D.GENRES.map((g) => g[0]));
+  ok(M.MUSEUM.length >= 800, "museum: at least 800 paintings (" + M.MUSEUM.length + ")");
+  eq(new Set(M.MUSEUM.map((x) => x.id)).size, M.MUSEUM.length, "museum: unique ids");
+  ok(M.MUSEUM.every((x) => /^met-\d+$/.test(x.id) && BY_ID.has(x.id)), "museum: ids are met-<n> and are the catalog ids");
+  ok(M.MUSEUM.every((x) => keys.has(x.m)), "museum: movement keys are canonical");
+  ok(M.MUSEUM.every((x) => x.g.length && x.g.every((g) => genres.has(g))), "museum: genres are known");
+  ok(M.MUSEUM.every((x) => x.t && x.a && x.u && !/\.jpg$/.test(x.u) && x.ar > 0.1 && x.ar < 6), "museum: title, artist, image path, aspect ratio");
+  ok(L.MUSEUM_PAINTINGS.every((p) => /^https:\/\/images\.metmuseum\.org\/CRDImages\/.+\.jpe?g$/i.test(p.img)), "museum: image URLs point to images.metmuseum.org");
+  ok(Object.values(M.MUSEUM_MATCH).every((id) => BY_ID.has(id)), "museum: matched Met ids exist in catalog");
+  eq(Object.values(M.MUSEUM_COUNTS).reduce((a, b) => a + b, 0), M.MUSEUM.length, "museum: counts sum equals length");
+  ok(fs.statSync(path.join(ROOT, "assets/js/catalog/museum.js")).size < 1024 * 1024, "museum: manifest < 1 MB");
+  const worldStyles = new Set(D.STYLES.map((s) => s[0]));
+  ok(L.MUSEUM_PAINTINGS.every((p) => worldStyles.has(p.style)), "museum: world style is one of the 16 styles");
+  ok(L.MUSEUM_PAINTINGS.filter((p) => p.rarity === "common").length > L.MUSEUM_PAINTINGS.length * 0.6, "museum: most new paintings are common");
+}
 console.log((fail ? "FAILED" : "OK") + ": " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

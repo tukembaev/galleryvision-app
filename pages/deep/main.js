@@ -3,10 +3,9 @@ import { $, $$, el, esc, ic, fmt, countUp, toast, confetti, modal, lsGet, lsSet 
 import { CH, REWARD, BADGE } from "./assets/data.js";
 import { chapterHTML, extrasHTML, netHTML, openExtra, fillScenes } from "./assets/render.js";
 import { storyHTML, initStory } from "./assets/story.js";
-import { baseCanvas } from "../../assets/js/core/scene-art.js";
 import * as cm from "./assets/community.js";
 import { subscribe, markStudied } from "../../assets/js/core/state.js";
-import { resolveId, imageUrl, BY_ID as CATALOG } from "../../assets/js/catalog/index.js";
+import { resolveId, imageUrl, BY_ID as CATALOG, metImg, IMG_W } from "../../assets/js/catalog/index.js";
 import { openPainting, findPaintingId } from "../../assets/js/painting-modal.js";
 import { levelOf, levelProgress } from "../../assets/js/core/economy.js";
 import { grant as grantReward } from "../../assets/js/core/rewards.js";
@@ -15,7 +14,7 @@ import { authorHref } from "../../assets/js/core/links.js";
 
 const params = new URLSearchParams(location.search);
 // ?art= принимает ключ главы (starry / wave) и id каталога (starry-night / great-wave); pid — канонический id картины
-const artId = resolveId(params.get("art"), "deep") === "great-wave" ? "wave" : "starry";
+const artId = ["great-wave", "met-36491", "wave"].includes(params.get("art")) || resolveId(params.get("art"), "deep") === "met-36491" ? "wave" : "starry";
 const [P, Q] = (await Promise.all([import("./assets/" + artId + ".js"), import("./assets/" + (artId === "wave" ? "starry" : "wave") + ".js")])).map((m) => m.default);
 document.title = P.title + " · Глубокое изучение — Heart Gallery";
 
@@ -45,7 +44,7 @@ app.innerHTML = `
   <p class="eyebrow hero-rise">Глубокое изучение · <a class="alink" href="${authorHref(P.artistId)}">${esc(P.artist)}</a></p>
   <h1 class="hero-slide"><span>${P.titleHtml}</span></h1>
   <p class="meta mono hero-rise" style="animation-delay:120ms">${P.year} · ${P.place} · ${P.style} · ${P.museum}</p>
-  <figure class="d-art unveil" style="--r:${P.ratio}"><img id="hero-img" alt="${esc(P.title)}" ${P.img ? `src="${P.img}"` : ""}><figcaption class="mono">${P.size}</figcaption></figure>
+  <figure class="d-art unveil" style="--r:${P.ratio}"><img id="hero-img" alt="${esc(P.title)}" ${P.img ? `src="${metImg(P.img, IMG_W.large)}"` : ""}><figcaption class="mono">${P.size}</figcaption></figure>
   <p class="lead hero-rise" style="animation-delay:260ms">${P.lead}</p>
   <div class="hero-act hero-rise" style="animation-delay:320ms"><a class="btn big" href="#ch-history" data-go="history">Начать чтение ${ic("arrow", 14)}</a>
     <div class="seg pick" aria-label="Выбор картины"><a class="${artId === "starry" ? "on" : ""}" href="index.html?art=starry">Звёздная ночь</a><a class="${artId === "wave" ? "on" : ""}" href="index.html?art=wave">Большая волна</a></div></div>
@@ -68,8 +67,7 @@ ${netHTML(P, Q)}
 <p class="foot-n">Heart Gallery · Глубокое изучение. Материалы редакции — мок-данные для демонстрации интерфейса; факты упрощены.</p>`;
 $("#story-slot").innerHTML = storyHTML(P);
 
-/* hero-картина: для волны рисуем в canvas, для Starry — webp из assets/img */
-if (!P.img) baseCanvas(P.id, 1280).then((c) => { $("#hero-img").src = c.toDataURL("image/webp", 0.82); });
+/* hero-картина: настоящее изображение Метрополитен-музея (P.img) */
 fillScenes(app);
 
 /* ---------- награды и состояние глав ---------- */

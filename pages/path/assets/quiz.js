@@ -6,7 +6,7 @@ export const shuffle = (a, R) => { a = a.slice(); for (let i = a.length - 1; i >
 const uniq = (a) => [...new Set(a)];
 export const artistOf = (p) => ARTISTS[p.a];
 const ANA = CUBIST.filter((p) => p.per === "analytical"), SYN = CUBIST.filter((p) => p.per === "synthetic");
-const OTHERS = PAINTINGS.filter((p) => p.mv !== "Кубизм");
+const OTHERS = PAINTINGS.filter((p) => p.mv !== "Постимпрессионизм");
 
 function withAnswer(R, correct, pool, n, key) {
   const k = key || ((x) => x); const opts = [correct];
@@ -17,17 +17,17 @@ const fact = (p) => "«" + p.t + "» — " + artistOf(p).name + ", " + p.y + "."
 export const Q = {
   title(p, R) { const { opts, ans } = withAnswer(R, p, PAINTINGS, 4, (x) => x.t);
     return { kind: "title", tag: "Название", prompt: "Как называется эта картина?", media: { type: "img", pid: p.id }, opts: opts.map((x) => ({ label: x.t })), ans, pid: p.id, explain: fact(p) }; },
-  author(p, R) { const pool = Object.keys(ARTISTS).filter((k) => k !== p.a && (p.mv === "Кубизм" ? PAINTINGS.some((x) => x.a === k && x.mv === "Кубизм") : true));
+  author(p, R) { const pool = Object.keys(ARTISTS).filter((k) => k !== p.a && (p.mv === "Постимпрессионизм" ? PAINTINGS.some((x) => x.a === k && x.mv === "Постимпрессионизм") : true));
     const { opts, ans } = withAnswer(R, p.a, pool, 4); return { kind: "author", tag: "Автор", prompt: "Кто автор этой картины?", media: { type: "img", pid: p.id }, opts: opts.map((k) => ({ label: ARTISTS[k].name })), ans, pid: p.id, explain: fact(p) }; },
   year(p, R) { const ys = uniq([p.y, p.y + 3, p.y - 4, p.y + 7, p.y - 9, p.y + 12]); const { opts, ans } = withAnswer(R, p.y, ys.slice(1), 4);
     return { kind: "year", tag: "Дата", prompt: "Когда написана «" + p.t + "»?", media: { type: "img", pid: p.id }, opts: opts.map((y) => ({ label: String(y) })), ans, pid: p.id, explain: fact(p) }; },
   find(a, R) { const mine = PAINTINGS.filter((p) => p.a === a); const p = mine[Math.floor(R() * mine.length)];
-    const { opts, ans } = withAnswer(R, p, PAINTINGS.filter((x) => x.a !== a && x.mv === "Кубизм"), 4, (x) => x.id);
+    const { opts, ans } = withAnswer(R, p, PAINTINGS.filter((x) => x.a !== a && x.mv === "Постимпрессионизм"), 4, (x) => x.id);
     return { kind: "find", tag: "Найди работу", prompt: "Найдите работу: " + ARTISTS[a].name, media: null, grid: true, opts: opts.map((x) => ({ pid: x.id, label: x.t })), ans, pid: p.id, explain: fact(p) }; },
   movement(p, R) { const { opts, ans } = withAnswer(R, p.mv, MOVEMENTS.filter((m) => m !== p.mv), 4);
     return { kind: "movement", tag: "Направление", prompt: "К какому направлению относится картина?", media: { type: "img", pid: p.id }, opts: opts.map((m) => ({ label: m })), ans, pid: p.id, explain: fact(p) + " " + p.mv + "." }; },
   anasyn(p, R) { const a = p.per === "synthetic" ? 1 : 0;
-    return { kind: "anasyn", tag: "Этап", prompt: "Аналитический или синтетический кубизм?", media: { type: "img", pid: p.id }, opts: [{ label: "Аналитический" }, { label: "Синтетический" }], ans: a, pid: p.id, explain: fact(p) + " " + PERIODS[p.per] + "." }; },
+    return { kind: "anasyn", tag: "Этап", prompt: "Зрелый или поздний постимпрессионизм?", media: { type: "img", pid: p.id }, opts: [{ label: "Зрелый период" }, { label: "Поздний период" }], ans: a, pid: p.id, explain: fact(p) + " " + PERIODS[p.per] + "." }; },
   fragment(p, R) { const { opts, ans } = withAnswer(R, p, PAINTINGS.filter((x) => x.mv === p.mv || R() < 0.3), 4, (x) => x.t);
     return { kind: "fragment", tag: "Фрагмент", prompt: "Узнайте картину по фрагменту", media: { type: "frag", pid: p.id, x: 20 + Math.round(R() * 60), y: 20 + Math.round(R() * 60) }, opts: opts.map((x) => ({ label: x.t })), ans, pid: p.id, explain: fact(p) }; },
   story(p, R) { const { opts, ans } = withAnswer(R, p, PAINTINGS, 3, (x) => x.id);
@@ -43,13 +43,13 @@ export const Q = {
 };
 
 const TEXT = {
-  deep: [["Что мы видим", "Фигуры и предметы разбиты на грани и собраны заново."], ["Приём", "Несколько точек зрения в одной картине."], ["Обратите внимание", "Палитра сдержанная: важна форма, а не цвет."]],
-  traits: [["Грани", "Форма дробится на плоскости"], ["Много ракурсов", "Предмет виден сразу с нескольких сторон"], ["Сдержанный цвет", "Охра, серый, зелёный"], ["Геометрия", "Куб, цилиндр, конус"], ["Коллаж", "Газеты и обои прямо на холсте"]],
+  deep: [["Что мы видим", "Предметы и фигуры собраны из заметных мазков и цветовых плоскостей."], ["Приём", "Цвет строит форму, а контур становится выразительным."], ["Обратите внимание", "Каждый художник ищет свой способ передать ощущение, а не только вид."]],
+  traits: [["Цвет", "Цвет важнее точной светотени"], ["Мазок", "Мазок виден и сам становится частью образа"], ["Форма", "Объём строится цветовыми плоскостями"], ["Контур", "Чёткие очертания и плоские пятна"], ["Личный взгляд", "Художник передаёт своё ощущение"]],
 };
 function poolOf(sec) { return sec.pool.map((id) => PBY[id]); }
-const NAMES = { "Пикасс": "picasso", "Брак": "braque", "Грис": "gris", "Леже": "leger", "Глез": "gleizes", "Метценже": "metzinger", "Делоне": "delaunay", "Дюшан-Вийон": "dvillon", "Дюшан": "duchamp", "Кубишт": "kubista", "Архипенко": "archipenko", "Сезанн": "cezanne" };
+const NAMES = { "Сезанн": "cezanne", "Ван Гог": "vangogh", "Винсент": "vangogh", "Гоген": "gauguin", "Сёра": "seurat", "Тулуз": "toulouse" };
 function artistIn(t) { for (const k in NAMES) if (t.includes(k)) return NAMES[k]; return null; }
-function moveIn(t) { const m = /Кубизм и (\S+)/.exec(t); if (!m) return null; const w = m[1].slice(0, 6).toLowerCase(); return MOVEMENTS.find((x) => x.toLowerCase().startsWith(w)) || null; }
+function moveIn(t) { const m = /Постимпрессионизм и (\S+)/.exec(t); if (!m) return null; const w = m[1].slice(0, 6).toLowerCase(); return MOVEMENTS.find((x) => x.toLowerCase().startsWith(w)) || null; }
 
 export function lesson(node, attempt = 0) {
   const sec = SECTIONS[node.si]; const R = rng(node.id + ":" + attempt); const pool = poolOf(sec);
@@ -61,23 +61,23 @@ export function lesson(node, attempt = 0) {
       qs = [Q.year(p, R), Q.author(p, R), Q.fragment(p, R)]; break; }
     case "compare": { let ps;
       const mv = moveIn(node.title);
-      if (mv) ps = [pool.find((p) => p.mv === "Кубизм") || CUBIST[0], PAINTINGS.find((p) => p.mv === mv) || OTHERS[0]];
+      if (mv) ps = [pool.find((p) => p.mv === "Постимпрессионизм") || CUBIST[0], PAINTINGS.find((p) => p.mv === mv) || OTHERS[0]];
       else if (/Аналитический и синтетический/.test(node.title)) ps = [ANA[node.i % ANA.length], SYN[node.i % SYN.length]];
-      else if (/Пикассо и|встречает|совместные/.test(node.title)) ps = [pool.find((p) => p.a === "picasso") || PBY.demoiselles, pool.find((p) => p.a === "braque") || PBY.estaque];
+      else if (/Сезанн и Ван Гог|совместные/.test(node.title)) ps = [pool.find((p) => p.a === "cezanne") || PBY.demoiselles, pool.find((p) => p.a === "vangogh") || PBY.estaque];
       else ps = rot(3);
       ps = ps.filter(Boolean); if (ps.length < 2) ps = rot(3);
-      screen = { kind: "compare", pids: ps.map((p) => p.id), common: ["Отказ от одной точки зрения", "Внимание к форме"], diff: ps.map((p) => artistOf(p).short + ": " + (PERIODS[p.per] || p.mv).toLowerCase()) };
+      screen = { kind: "compare", pids: ps.map((p) => p.id), common: ["Выразительный цвет", "Внимание к форме"], diff: ps.map((p) => artistOf(p).short + ": " + (PERIODS[p.per] || p.mv).toLowerCase()) };
       qs = [Q.earlier(ps[0], ps[1], R), Q.author(ps[ps.length - 1], R)]; if (ps[0].mv !== ps[1].mv) qs.push(Q.movement(ps[1], R)); break; }
-    case "artist": { const a = artistIn(node.title) || (sec.id === "s07" ? "braque" : null) || pool[node.i % pool.length].a;
+    case "artist": { const a = artistIn(node.title) || (sec.id === "s07" ? "vangogh" : null) || pool[node.i % pool.length].a;
       const works = PAINTINGS.filter((p) => p.a === a).slice(0, 5); const p = works[Math.floor(R() * works.length)];
       screen = { kind: "artist", artist: a, pids: works.map((x) => x.id) };
       qs = [Q.author(p, R), works.length > 1 ? Q.title(works[(works.indexOf(p) + 1) % works.length], R) : Q.year(p, R)]; break; }
     case "history": { const ps = rot(3).sort((a, b) => a.y - b.y);
-      const ev = [...ps.map((p) => ({ y: p.y, t: "«" + p.t + "»", s: artistOf(p).short, pid: p.id })), { y: 1908, t: "Слово «кубизм» в критике", s: "Луи Воксель" }, { y: 1912, t: "Первый коллаж", s: "Пикассо" }];
+      const ev = [...ps.map((p) => ({ y: p.y, t: "«" + p.t + "»", s: artistOf(p).short, pid: p.id })), { y: 1874, t: "Первая выставка импрессионистов", s: "Париж" }, { y: 1886, t: "Последняя выставка импрессионистов", s: "появляются постимпрессионисты" }];
       screen = { kind: "history", events: uniq(ev.map((e) => e.t)).map((t) => ev.find((e) => e.t === t)).sort((a, b) => a.y - b.y), pids: ps.map((p) => p.id) };
       qs = [Q.year(ps[0], R), Q.truth(ps[ps.length - 1], R)]; break; }
     case "movement": { const ps = rot(3); const tr = shuffle(TEXT.traits, R).slice(0, 4);
-      screen = { kind: "movement", traits: tr, artists: uniq(ps.map((p) => p.a)).concat(["picasso", "braque", "gris"]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4), pids: ps.map((p) => p.id) };
+      screen = { kind: "movement", traits: tr, artists: uniq(ps.map((p) => p.a)).concat(["cezanne", "vangogh", "gauguin"]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4), pids: ps.map((p) => p.id) };
       const sp = ps.find((p) => p.per === "analytical" || p.per === "synthetic");
       qs = [Q.movement(ps[0], R), sp ? Q.anasyn(sp, R) : Q.title(ps[1] || ps[0], R)]; break; }
     default: { const ps = rot(5); screen = { kind: "collection", theme: node.title, items: ps.map((p, i) => ({ pid: p.id, note: p.story })) };
@@ -89,7 +89,7 @@ export function lesson(node, attempt = 0) {
 export const KINDS = ["title", "author", "find", "movement", "anasyn", "fragment", "story", "truth"];
 export function challenge(node, attempt = 0) {
   const sec = SECTIONS[node.si]; const R = rng(node.id + ":ch:" + attempt); const final = node.si === SECTIONS.length - 1;
-  const n = final ? 12 : 8; const pool = shuffle(poolOf(sec), R); const cub = pool.filter((p) => p.mv === "Кубизм");
+  const n = final ? 12 : 8; const pool = shuffle(poolOf(sec), R); const cub = pool.filter((p) => p.mv === "Постимпрессионизм");
   const kinds = shuffle(final ? KINDS.concat(["title", "author", "anasyn", "movement"]) : KINDS, R).slice(0, n);
   const used = new Set();
   const tasks = kinds.map((k, i) => {
@@ -98,7 +98,7 @@ export function challenge(node, attempt = 0) {
       : (cub.length ? cub : pool)[i % (cub.length || pool.length)]);
     if (used.has(p.id)) { const alt = (k === "anasyn" ? ANA.concat(SYN) : k === "movement" ? pool.concat(OTHERS) : cub.length ? cub : pool).find((x) => !used.has(x.id) && (k !== "anasyn" || x.per === "analytical" || x.per === "synthetic")); if (alt) p = alt; }
     used.add(p.id);
-    if (k === "find") return Q.find(sec.id === "s07" ? "braque" : R() < 0.5 ? "picasso" : "braque", R);
+    if (k === "find") return Q.find(sec.id === "s07" ? "vangogh" : R() < 0.5 ? "cezanne" : "vangogh", R);
     return Q[k](p, R);
   });
   return { tasks, pass: Math.ceil(n * 0.7), total: n, pids: uniq(tasks.map((t) => t.pid)) };

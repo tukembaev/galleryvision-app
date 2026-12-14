@@ -6,7 +6,7 @@ import { treeHTML, initTree, ORDER } from "./assets/tree.js";
 import { modesBarHTML, initTreeModes } from "./assets/tree-modes.js";
 import { WORKS } from "./assets/data.js";
 import { thumb } from "./assets/thumbs.js";
-import { imageUrl, BY_ID as CATALOG } from "../../assets/js/catalog/index.js";
+import { imageUrl, BY_ID as CATALOG, IMG_W } from "../../assets/js/catalog/index.js";
 import { openPainting } from "../../assets/js/painting-modal.js";
 import { challengeHTML, initChallenge } from "./assets/challenge.js";
 import { bindHeader } from "../../assets/js/core/header.js";
@@ -41,7 +41,7 @@ fav.onclick = () => { const on = !lsGet(FAV, false); lsSet(FAV, on); fav.classLi
 function openPanel(id) {
   const w = WORKS.find((x) => x.id === id); if (!w) return;
   if (tree && tree.select) tree.select(id);
-  const img = imageUrl(id) || thumb(w);
+  const img = imageUrl(id, IMG_W.large) || thumb(w);
   openPainting(CATALOG.has(id) ? id : { title: w.t, year: String(w.y), artistName: ARTIST.name, text: w.note, img }, { img });
 }
 const tree = initTree($("#treeroot"), { open: (id) => openPanel(id) });

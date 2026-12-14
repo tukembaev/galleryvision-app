@@ -1,5 +1,6 @@
 // Heart Gallery — магазин: вкладки «Картины / Паки / Пути», общая экономика (монеты, осколки, очки стиля).
-import { buildCard, getStill, makeTile, releaseTiles, openPackFlow, makePackFrontCanvas, loadImg, fontsReady } from "../../assets/js/cards.js";
+import { buildCard, getStill, releaseTiles, openPackFlow, makePackFrontCanvas, loadImg, fontsReady, titleFontOf, poster, RARITY } from "../../assets/js/cards.js";
+import { attachHoverCard, hideHoverCard } from "../../assets/js/hover-card.js";
 import { openPainting, closePainting, isPaintingOpen } from "../../assets/js/painting-modal.js";
 import { CRAFT } from "../../assets/js/core/economy.js";
 import * as D from "./assets/data.js";
@@ -38,7 +39,21 @@ const localDay = (t = Date.now()) => Math.floor((t - new Date(t).getTimezoneOffs
 const FEAT_SETS = [["pearl-earring", "scream", "starry-night", "mona-lisa"], ["kiss-klimt", "great-wave", "cafe-terrace", "birth-venus"], ["persistence", "sunflowers", "night-watch", "dance-matisse"], ["last-supper", "ear", "luncheon-boating", "whaam"], ["school-athens", "guernica", "waterlilies", "isle-dead"]];
 const ROT0 = localDay(new Date(2026, 11, 11, 12).getTime()); // 11.12.2026 — первая подборка
 const rotIdx = () => (((localDay() - ROT0) % FEAT_SETS.length) + FEAT_SETS.length) % FEAT_SETS.length;
-const featured = () => FEAT_SETS[rotIdx()].map((id) => D.BY_ID[id]);
+// Рерол подборки (docs: DECISIONS.md, S1): цена растёт ×2 с каждой покупкой, счётчик и подборка живут до локальной полуночи.
+// Хранение — state.store.reroll в общем hg:v3 (через S из assets/state.js), списание — core/rewards.spend.
+const REROLL = { coins: 50, shards: 20, mult: 2 };
+const rerollState = () => { const r = S.reroll; return r && r.day === localDay() ? r : { day: localDay(), n: 0, set: null }; };
+const rerollPrice = (cur) => REROLL[cur] * Math.pow(REROLL.mult, rerollState().n);
+// id подборки → канонические id каталога (старые id идут через D.LEGACY), без пропусков и дублей; недостающие — из D.FAMOUS по дню
+function canonFeat(ids) {
+  const out = []; for (const id of ids) { const w = D.BY_ID[id]; if (w && !out.includes(w.id)) out.push(w.id); }
+  const fam = (D.FAMOUS || []).filter((id) => D.BY_ID[id]); let k = Math.abs(localDay()) % Math.max(1, fam.length);
+  for (let n = 0; out.length < 4 && n < fam.length; n++, k = (k + 1) % fam.length) if (!out.includes(D.BY_ID[fam[k]].id)) out.push(D.BY_ID[fam[k]].id);
+  for (const w of D.WORKS) { if (out.length >= 4) break; if (!out.includes(w.id)) out.push(w.id); }
+  return out.slice(0, 4);
+}
+const featIds = () => { const r = rerollState(); return canonFeat(r.set && r.set.length === 4 && r.set.every((id) => D.BY_ID[id]) ? r.set : FEAT_SETS[rotIdx()]); };
+const featured = () => featIds().map((id) => D.BY_ID[id]);
 const nextMidnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); };
 const WEEKLY = ["kiss-klimt", "meninas", "school-athens", "bar-folies"];
 const weekNo = () => Math.floor((localDay() + 3) / 7);
@@ -141,7 +156,7 @@ let lastFocus = null;
 function openSheet(id) { lastFocus = document.activeElement; const m = $("#" + id); m.hidden = false; document.body.style.overflow = "hidden"; const sh = m.querySelector(".sheet"); sh.scrollTop = 0; m.querySelector(".x").focus({ preventScroll: true }); }
 function closeSheet(id) { const m = $("#" + id); if (m.hidden) return; m.hidden = true; if ($$(".modal").every((x) => x.hidden)) document.body.style.overflow = ""; if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); }
 function trapFocus(e) {
-  if (e.key !== "Tab") return; const m = $$(".modal").find((x) => !x.hidden); if (!m) return;
+  if (e.key !== "Tab" || isPaintingOpen()) return; const m = $$(".modal").find((x) => !x.hidden); if (!m) return;
   const f = $$("button,a[href],select,input,[tabindex='0']", m).filter((x) => !x.disabled && x.offsetParent !== null); if (!f.length) return;
   if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
 }
@@ -150,7 +165,7 @@ $("#psheet").addEventListener("click", (e) => { if (e.target.closest("[data-pclo
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!$("#celebrate").hidden) { closeCelebrate(); return; }
-  if (!$("#psheet").hidden) closeSheet("psheet");
+  if (!$("#psheet").hidden) { const kp = $("#kp"); if (kp && kp.dataset.mode === "all") { setPackMode("cover"); return; } closeSheet("psheet"); }
 });
 
 /* ---------- Карточка работы и подробности ---------- */
@@ -194,10 +209,12 @@ function openDetail(id) {
   const w = D.BY_ID[id]; if (!w) { openPainting(id); return; }
   const of = offerOf(w);
   openPainting(id, {
-    img: imgOf(w), still: getStill(cardOf(w)), price: { coins: of.coins, old: of.old, label: of.label }, shardPrice: w.shardPrice, avail: availOf(w), packs: packsFor(w),
+    img: imgOf(w), still: FRONT.has(w.id) ? FRONT.get(w.id) : getStill(cardOf(w)), price: { coins: of.coins, old: of.old, label: of.label }, shardPrice: w.shardPrice, avail: availOf(w), packs: packsFor(w),
     onBuy: (pid, cur) => { doBuy(pid, cur); return false; },
     onCraft: (pid) => { doCraft(pid); return false; },
     onPack: (pid) => openPackSheet(pid),
+    // модалка «Подробнее» поверх модалки пака: после закрытия вернуть блокировку прокрутки и обновить «собрано»
+    onClose: () => setTimeout(() => { if (!$("#psheet").hidden) { document.body.style.overflow = "hidden"; refreshPackOwned(); } }),
   });
 }
 
@@ -293,10 +310,12 @@ function offersHTML() {
 function renderPaintings() {
   const P = $("#tab-paintings");
   if (!rendered.paintings || rendered.featDay !== localDay()) {
+    // секция «Избранное» переживает перестройку панели (фильтры/темы): её узлы не пересоздаются в тот же день
+    const keepFeat = rendered.featDay === localDay() ? $("#s-feat", P) : null; if (keepFeat) keepFeat.remove();
     releaseTiles(P); rendered.paintings = true; rendered.featDay = localDay();
     const opt = (arr) => arr.map((x) => (Array.isArray(x) ? x : [x, x]));
     P.innerHTML =
-      '<div class="sec" id="s-feat"><div class="sec-h"><p class="eyebrow">01 · Избранное сегодня</p><h2>Избранное <em>сегодня</em></h2><p class="sec-d">Четыре работы дня. Сегодня их можно купить напрямую, даже если обычно они выпадают только в паках. Вращайте карточки мышью или пальцем.</p><div class="sec-side">Новая подборка через<b id="cd">—</b></div></div><div class="feat" id="feat"></div></div>' +
+      '<div class="sec" id="s-feat"><div class="sec-h"><p class="eyebrow">01 · Избранное сегодня</p><h2>Избранное <em>сегодня</em></h2><p class="sec-d">Четыре работы дня. Сегодня их можно купить напрямую, даже если обычно они выпадают только в паках.</p><div class="sec-side">Новая подборка через<b id="cd">—</b></div></div><div class="reroll" id="reroll"></div><div class="feat" id="feat"></div></div>' +
       '<div class="sec" id="s-rec"><div class="sec-h"><p class="eyebrow">02 · Для вас</p><h2>Рекомендуем для <em>вашей коллекции</em></h2><p class="sec-d">Подобрано по вашим очкам стиля: что быстрее приблизит открытие учебных путей.</p></div><div class="strip" id="rec"></div></div>' +
       '<div class="sec" id="s-themes"><div class="sec-h"><p class="eyebrow">03 · Подборки</p><h2>Тематические <em>коллекции</em></h2><p class="sec-d">Нажмите на подборку — каталог ниже отфильтруется по теме.</p></div><div class="themes" id="themes"></div></div>' +
       '<div class="sec" id="s-cat"><div class="sec-h"><p class="eyebrow">04 · Каталог</p><h2>Все <em>картины</em></h2><p class="sec-d">Реальные работы: название, автор, год и музей. Цена, редкость и очки — игровые.</p></div>' +
@@ -313,16 +332,12 @@ function renderPaintings() {
       '</div><div class="fbar" id="fbar"></div><div class="grid" id="cat"></div><div class="more-wrap" id="cat-more"></div></div>' +
       '<div class="sec" id="s-offers"><div class="sec-h"><p class="eyebrow">05 · Предложения</p><h2>Особые <em>предложения</em></h2></div><div class="offers" id="offers"></div>' +
       '<p class="calm"><span aria-hidden="true">↺</span><span>Не спешите: всё из предложений вернётся в ротацию позже, а любую доступную работу можно получить за осколки от повторов.</span></p></div>';
-    const feat = $("#feat");
-    featured().forEach((w, i) => {
-      const cell = document.createElement("div"); cell.className = "fcell";
-      cell.appendChild(makeTile(cardOf(w), { index: i, onOpen: () => openDetail(w.id) }));
-      const m = document.createElement("div"); m.className = "fmeta hero-rise"; m.style.animationDelay = 300 + i * 75 + "ms"; m.id = "fm-" + w.id; cell.appendChild(m); feat.appendChild(cell);
-    });
+    if (keepFeat) $("#s-feat", P).replaceWith(keepFeat); else buildFeat();
     $("#filters").addEventListener("change", (e) => { const s = e.target.closest("select[data-f]"); if (!s || F[s.dataset.f] === s.value) return; F[s.dataset.f] = s.value; F.limit = 24; renderCatalog(); });
     let qt = 0; $("#filters").addEventListener("input", (e) => { if (e.target.dataset.f !== "q") return; clearTimeout(qt); qt = setTimeout(() => { F.q = e.target.value; F.limit = 24; renderCatalog(); }, 160); });
   }
   featured().forEach((w) => { const m = $("#fm-" + w.id); if (m) m.innerHTML = fmetaHTML(w); });
+  renderReroll();
   $("#rec").innerHTML = recommend().map((r, i) => wcard(r.w, { why: r.why, i })).join("") || '<div class="empty"><h4>Коллекция собрана</h4><p>Рекомендовать пока нечего.</p></div>';
   $("#themes").innerHTML = D.THEMES.map((t) => {
     const ws = D.WORKS.filter((w) => w.themes.includes(t.key)); const o = ws.filter((w) => owns(w.id)).length; const pics = ws.filter((w) => w.real).slice(0, 3);
@@ -330,6 +345,97 @@ function renderPaintings() {
   }).join("");
   $("#offers").innerHTML = offersHTML();
   renderCatalog();
+}
+/* «Избранное сегодня»: статичные карточки (только лицевая сторона), созданные один раз.
+   Раньше здесь были makeTile-вертушки: пул cards.js при выходе плитки из viewport вызывает detach → dispose()
+   (renderer.dispose + forceContextLoss, canvas удаляется), а при входе — attach → buildCard заново (лицо + оборот)
+   и новый WebGL-контекст. Отсюда повторная прорисовка при каждом возвращении секции.
+   Теперь: без WebGL и без оборота. Лицо карточки рисуется тем же poster() из cards.js с теми же параметрами, что
+   в buildCard, один раз на картину (кэш FRONT), уменьшается до 2× ширины плитки и отдаётся как blob-URL.
+   Узлы карточек создаются один раз и остаются в DOM; пересоздаются только при смене подборки (рерол / полночь). */
+const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Картинка для canvas (постер карточки, обложка пака). Внешние картины Met часто уже загружены обычными <img> без CORS
+// (каталог, рекомендации, предложения); Chrome отдаёт такую запись кэша CORS-запросу с ошибкой MissingAllowOriginHeader,
+// и loadImg возвращает заглушку. Поэтому для canvas берём отдельный ключ кэша (?cors=1, сервер Met отдаёт
+// Access-Control-Allow-Origin: *), при сбое — ещё одна попытка (?cors=2), затем исходный адрес.
+const withQ = (src, q) => src + (src.includes("?") ? "&" : "?") + q;
+async function loadCors(src) {
+  if (!/^https?:/.test(src)) return loadImg(src);
+  for (const u of [withQ(src, "cors=1"), withQ(src, "cors=2"), src]) { const i = await loadImg(u); if (!i._placeholder) return i; }
+  return loadImg(src);
+}
+const FRONT = new Map(); // id → Promise<url> лицевой стороны
+const fontJobs = new Map();
+const loadFont = (f) => { const spec = (f.w || 400) + " 40px '" + f.fam + "'"; if (!fontJobs.has(spec)) fontJobs.set(spec, Promise.race([document.fonts.load(spec, "АБВабв ABCabc"), new Promise((r) => setTimeout(r, 2500))]).catch(() => {})); return fontJobs.get(spec); };
+function frontOf(w) {
+  if (!FRONT.has(w.id)) FRONT.set(w.id, (async () => {
+    const c = cardOf(w), hf = titleFontOf(c);
+    await Promise.all([fontsReady, loadFont(hf)]);
+    const img = await loadCors(c.img);
+    const big = poster({ heading: hf.upper ? c.title.toUpperCase() : c.title, headFont: hf, img, focusY: 0.5, vertical: c.id === "great-wave" ? "富嶽三十六景" : "",
+      redSmall: c.native, red: c.year, lines: [c.artistUp, String(c.technique || "").toUpperCase()], rarityColor: RARITY[c.rarity] });
+    const W = 504, cv = document.createElement("canvas"); cv.width = W; cv.height = Math.round(W * big.height / big.width);
+    const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(big, 0, 0, cv.width, cv.height);
+    big.width = big.height = 0; // освобождаем большой канвас сразу
+    try { const b = await new Promise((r) => cv.toBlob(r, "image/webp", 0.88)); if (b) return URL.createObjectURL(b); } catch (e) {}
+    return cv.toDataURL("image/webp", 0.88);
+  })());
+  return FRONT.get(w.id);
+}
+function featTile(w, i) {
+  const c = cardOf(w), rar = RARITY[w.rarity];
+  const a = document.createElement("a"); a.className = "tile is-static ftile"; a.href = "#" + w.id; a.draggable = false; a.dataset.storeTile = w.id; a.dataset.rarity = w.rarity;
+  if (rar.color) a.style.setProperty("--rarity", rar.color);
+  a.style.setProperty("--cap-color", rar.capColor);
+  a.setAttribute("aria-label", w.title + ", " + w.artist + ", " + D.RAR[w.rarity].label);
+  a.innerHTML = '<div class="hero-slide" style="animation-delay:' + (120 + 75 * i) + 'ms"><div class="turn" data-state="still"><img class="still" alt="" draggable="false" decoding="async"></div></div>' +
+    '<div class="hero-rise cap" style="animation-delay:' + (220 + 75 * i) + 'ms"><h2><span>' + c.titleHtml + "</span></h2><p>" + c.short + "</p></div>";
+  a.addEventListener("click", (e) => { e.preventDefault(); openDetail(w.id); });
+  const im = a.querySelector(".still");
+  im.addEventListener("load", () => im.classList.add("ld"), { once: true });
+  frontOf(w).then((u) => { im.src = u; });
+  return a;
+}
+function buildFeat() {
+  const feat = $("#feat"); if (!feat) return;
+  const ids = featIds().join(",");
+  if (feat.dataset.ids === ids && feat.children.length) return; // та же подборка — узлы уже в DOM
+  feat.dataset.ids = ids; feat.textContent = "";
+  featured().forEach((w, i) => {
+    const cell = document.createElement("div"); cell.className = "fcell";
+    cell.appendChild(featTile(w, i));
+    const m = document.createElement("div"); m.className = "fmeta hero-rise"; m.style.animationDelay = 300 + i * 75 + "ms"; m.id = "fm-" + w.id; m.innerHTML = fmetaHTML(w); cell.appendChild(m); feat.appendChild(cell);
+  });
+}
+function renderReroll() {
+  const el = $("#reroll"); if (!el) return; const n = rerollState().n;
+  const btn = (cur) => { const p = rerollPrice(cur), have = S[cur], lack = p - have, word = cur === "coins" ? " монет" : " осколков";
+    return '<button type="button" class="btn ghost sm" data-reroll="' + cur + '"' + (lack > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lack) + word + '"' : ' title="Новая подборка за ' + fmt(p) + word + '"') + ">" + (cur === "coins" ? coin(p) : shard(p)) + "</button>"; };
+  el.innerHTML = '<span class="rr-l"><span aria-hidden="true">↻</span> Другая подборка</span>' + btn("coins") + '<span class="rr-or">или</span>' + btn("shards") +
+    '<span class="rr-n">' + (n ? "Сегодня: " + n + " · следующая ×" + REROLL.mult : "Каждая следующая ×" + REROLL.mult) + ' · сброс в 00:00</span>';
+}
+function pickFeatured(exclude) {
+  const base = D.WORKS.filter((w) => w.real && w.avail !== "soon" && !exclude.includes(w.id));
+  const fresh = base.filter((w) => !owns(w.id)); const pool = (fresh.length >= 12 ? fresh : base).slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const out = [], movs = new Set(); let leg = 0;
+  for (const w of pool) { if (out.length === 4) break; if (movs.has(w.mov) || (w.rarity === "legendary" && leg)) continue; out.push(w.id); movs.add(w.mov); if (w.rarity === "legendary") leg++; }
+  for (const w of pool) { if (out.length === 4) break; if (!out.includes(w.id)) out.push(w.id); }
+  return out;
+}
+let rerolling = false;
+function doReroll(cur) {
+  if (rerolling) return;
+  const price = rerollPrice(cur), word = cur === "coins" ? " монет" : " осколков";
+  if (S[cur] < price) { toast("Не хватает " + fmt(price - S[cur]) + word + " на новую подборку"); return; }
+  if (!spend({ [cur]: price }, "Store: новая подборка «Избранное сегодня»", { save: false })) { toast("Не хватает" + word); return; }
+  const r = rerollState(); const prev = featIds();
+  S.reroll = { day: localDay(), n: r.n + 1, set: pickFeatured(prev), t: Date.now() }; save();
+  renderWallet(); renderReroll();
+  const feat = $("#feat"); rerolling = true;
+  const swap = () => { buildFeat(); feat.classList.remove("swap"); rerolling = false; renderPaintings(); };
+  if (RM()) swap(); else { feat.classList.add("swap"); setTimeout(swap, 220); }
+  toast("Новая подборка · −" + (cur === "coins" ? coin(price) : shard(price)) + " · следующая ×" + REROLL.mult);
 }
 function buyDutch() {
   const miss = DUTCH.filter((id) => !owns(id)); const sum = Math.round(miss.reduce((s, id) => s + D.BY_ID[id].price, 0) * 0.85 / 10) * 10;
@@ -350,7 +456,7 @@ function packLine(p) { const g = guaranteeOk(p); return g ? "ГАРАНТИЯ: "
 function packSample(p) { const pool = D.packPool(p); const real = pool.filter((w) => w.real); return (real.length >= 3 ? real : pool).slice(0, 5); }
 function packArt(p) {
   if (!packArtCache.has(p.id)) packArtCache.set(p.id, (async () => {
-    await fontsReady; const imgs = await Promise.all(packSample(p).map((w) => loadImg(imgOf(w))));
+    await fontsReady; const imgs = await Promise.all(packSample(p).map((w) => loadCors(imgOf(w))));
     const big = makePackFrontCanvas(imgs, { title: p.name, count: p.count, sub: p.sub, line: packLine(p) });
     const c = document.createElement("canvas"); c.width = 378; c.height = Math.round(378 * big.height / big.width); c.getContext("2d").drawImage(big, 0, 0, c.width, c.height);
     return c.toDataURL("image/webp", 0.86);
@@ -385,31 +491,124 @@ function idleStage(id) {
   stageId = id; clearStage(); const p = D.PACK[id]; const btn = freshBtn();
   $("#pack-sub").textContent = "Пак «" + p.name + "» · " + p.count + " " + plural(p.count, "картина", "картины", "картин") + " · " + fmt(p.price) + " монет";
   $("#stage-d").textContent = "Выберите пак ниже — он появится здесь. Нажмите на пак, чтобы посмотреть шансы и купить.";
-  Promise.all(packSample(p).map((w) => loadImg(imgOf(w)))).then((imgs) => {
+  Promise.all(packSample(p).map((w) => loadCors(imgOf(w)))).then((imgs) => {
     if (stageId !== id || flow) return;
     flow = openPackFlow(imgs.map((img) => ({ img })), { packName: p.name, subtitle: "Нажмите, чтобы посмотреть шансы", sub: p.sub, line: packLine(p), beforeOpen: () => { openPackSheet(id); return false; } });
     btn.textContent = "Шансы и покупка";
   });
 }
+/* ---------- Модалка пака: компактные шансы, акцент на картинах, режим «Все картины» ---------- */
+const pctTxt = (v) => (v < 1 ? v.toFixed(1) : v.toFixed(v % 1 ? 1 : 0)) + "%";
+const byRarDesc = (a, b) => D.RORDER.indexOf(b.rarity) - D.RORDER.indexOf(a.rarity) || (owns(a.id) - owns(b.id));
+function oddsHTML(eff) {
+  const rs = D.RORDER.filter((r) => eff[r]);
+  return '<div class="kodds"><div class="kbar" role="img" aria-label="Шансы редкостей: ' + rs.map((r) => D.RAR[r].label + " " + pctTxt(eff[r])).join(", ") + '">' +
+    rs.map((r) => '<i style="--rc:' + rc(r) + ";flex:" + eff[r] + ' 1 0" title="' + D.RAR[r].label + " · " + pctTxt(eff[r]) + '"></i>').join("") + "</div>" +
+    '<ul class="klegend">' + D.RORDER.map((r) => { const v = eff[r] || 0;
+      return '<li class="' + (v ? "" : "none") + '" style="--rc:' + rc(r) + '" title="' + D.RAR[r].label + ": новая +" + D.RAR[r].pts + " " + ptsWord(D.RAR[r].pts) + " стиля, повтор +" + D.RAR[r].dup + ' осколков"><span class="kl1"><i class="rdot"></i><span class="rlab">' + D.RAR[r].label + '</span></span><span class="kl2"><b>' + (v ? pctTxt(v) : "—") + "</b><span>+" + D.RAR[r].pts + " / +" + D.RAR[r].dup + '<i class="ic-shard" aria-hidden="true"></i></span></span></li>'; }).join("") +
+    '</ul><p class="kcap">Шанс · новая картина <b>+очки стиля</b> / повтор <b>+осколки</b></p></div>';
+}
+function kpItem(w, i, big) {
+  const o = owns(w.id);
+  return '<button type="button" class="kpi' + (o ? " own" : "") + '" data-open="' + w.id + '" data-hc="' + w.id + '" data-r="' + w.rarity + '" style="--rc:' + rc(w.rarity) + (big ? ";--i:" + Math.min(i, 18) : "") + '" aria-label="' + esc(w.title + ", " + w.artist + ", " + D.RAR[w.rarity].label + (o ? ", в коллекции" : ", ещё нет")) + '">' +
+    '<span class="kpi-f"><img loading="lazy" decoding="async" width="160" height="200" src="' + imgOf(w) + '" alt=""><span class="kpi-ok" aria-hidden="true">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "</span></span>" +
+    (big ? '<span class="kpi-t">' + esc(w.title) + '</span><span class="kpi-a">' + esc(w.artist) + "</span>" : "") + "</button>";
+}
+let kpState = null; // { id, f: "all"|"new"|"own", r: "" | rarity, built }
 function openPackSheet(id) {
-  const p = D.PACK[id]; const eff = effOdds(p); const g = guaranteeOk(p); const pool = D.packPool(p); const own = pool.filter((w) => owns(w.id)).length;
+  const p = D.PACK[id]; const eff = effOdds(p); const g = guaranteeOk(p); const pool = D.packPool(p).slice().sort(byRarDesc); const own = pool.filter((w) => owns(w.id)).length;
   const on = DEV || D.seasonOn(p); const lack = p.price - S.coins;
   const differs = D.RORDER.some((r) => Math.abs((eff[r] || 0) - p.odds[r]) > 0.01);
   const cat = D.PACK_CATS.find((c) => c.key === p.cat);
-  $("#k-body").innerHTML = '<div class="kgrid"><div class="kart"><img id="k-art" alt="Пак «' + esc(p.name) + '»"></div><div>' +
-    '<p class="eyebrow">Пак · ' + esc(cat.name) + '</p><h2 id="k-title">' + esc(p.name) + '</h2><p class="m-text">' + esc(p.desc) + "</p>" +
-    '<div class="kfacts"><span class="chip">' + p.count + " " + plural(p.count, "картина", "картины", "картин") + '</span><span class="chip">Тема: ' + esc(p.theme) + "</span>" + (p.season ? '<span class="chip">' + esc(p.season) + "</span>" : "") + "</div>" +
-    (g ? '<div class="guar">' + ICON.check.replace("<svg", '<svg width="16" height="16" style="color:var(--ok)"') + "<span>Гарантия: минимум одна <b>" + D.RAR[g].label + "</b> или выше в каждом паке</span></div>" : "") +
-    '<table class="odds"><thead><tr><th>Редкость</th><th>Шанс</th><th>Новая · очки</th><th>Повтор · оск.</th></tr></thead><tbody>' +
-    D.RORDER.map((r) => { const v = eff[r] || 0; return '<tr class="' + (v ? "" : "none") + '"><td>' + rlab(r) + "</td><td>" + (v ? (v < 1 ? v.toFixed(1) : v.toFixed(v % 1 ? 1 : 0)) + "%" : "нет в паке") + "</td><td>+" + D.RAR[r].pts + "</td><td>+" + D.RAR[r].dup + "</td></tr>"; }).join("") +
-    "</tbody></table>" + (differs ? '<p class="note muted" style="font-size:12px;margin-top:.4rem">В этом паке нет некоторых редкостей — их шанс уже перенесён на ближайшую доступную.</p>' : "") +
-    (own === pool.length ? '<div class="guar"><span>Все картины этого пака уже у вас — выпадут только повторы, и они превратятся в осколки.</span></div>' : "") + '<p class="eyebrow" style="margin-top:1rem">Картины в паке · у вас ' + own + " из " + pool.length + '</p><div class="thumbs">' + pool.slice(0, 24).map((w) => '<img class="' + (owns(w.id) ? "own" : "") + '" src="' + imgOf(w) + '" alt="' + esc(w.title) + '" title="' + esc(w.title + (owns(w.id) ? " — в коллекции" : "")) + '" loading="lazy">').join("") + (pool.length > 24 ? '<span class="chip">+' + (pool.length - 24) + "</span>" : "") + "</div>" +
-    '<div class="dact">' + (on ? '<button type="button" class="btn" data-buypack="' + p.id + '"' + (lack > 0 ? ' aria-disabled="true"' : "") + ">Купить и открыть · " + coin(p.price) + "</button>" +
-      (lack > 0 ? '<p class="note">Не хватает ' + fmt(lack) + " монет.</p>" : '<p class="note">После покупки останется ' + fmt(S.coins - p.price) + " монет. Повторы сразу превратятся в осколки.</p>")
-      : '<button type="button" class="btn" aria-disabled="true">Не в сезоне</button><p class="note">Пак вернётся: ' + esc(p.season.toLowerCase()) + ". Его картины доступны и в других паках.</p>") + "</div></div></div>";
+  const PREV = 11, rest = pool.length - PREV;
+  const buyBtn = (sm) => on ? '<button type="button" class="btn' + (sm ? " sm" : "") + '" data-buypack="' + p.id + '"' + (lack > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lack) + ' монет"' : "") + ">" + (sm ? "Купить · " : "Купить и открыть · ") + coin(p.price) + "</button>" : '<button type="button" class="btn' + (sm ? " sm" : "") + '" aria-disabled="true">Не в сезоне</button>';
+  const prog = '<span class="kprog">у вас <b data-kown>' + own + "</b> из " + pool.length + "</span>" + meter(own, pool.length, "var(--ok)").replace('class="meter"', 'class="meter" data-kmeter');
+  const rcount = (r) => pool.filter((w) => w.rarity === r).length;
+  kpState = { id, f: "all", r: "", built: false, pool };
+  $("#psheet .sheet").classList.add("kpack");
+  $("#k-body").innerHTML = '<div class="kp" id="kp" data-mode="cover">' +
+    '<div class="kp-pane kp-cover"><div class="kgrid"><div class="kart"><img id="k-art" alt="Пак «' + esc(p.name) + '»"></div><div class="kinfo">' +
+      '<p class="eyebrow">Пак · ' + esc(cat.name) + '</p><h2 id="k-title">' + esc(p.name) + '</h2><p class="m-text">' + esc(p.desc) + "</p>" +
+      '<div class="kfacts"><span class="chip">' + p.count + " " + plural(p.count, "картина", "картины", "картин") + '</span><span class="chip">Тема: ' + esc(p.theme) + "</span>" + (p.season ? '<span class="chip">' + esc(p.season) + "</span>" : "") +
+      (g ? '<span class="chip kg">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "Гарантия: " + D.RAR[g].label + " и выше</span>" : "") + "</div>" +
+      oddsHTML(eff) + (differs ? '<p class="note muted kdiff">В этом паке нет некоторых редкостей — их шанс перенесён на ближайшую доступную.</p>' : "") +
+      '<div class="kprev-h"><p class="eyebrow">Картины в паке</p>' + prog + "</div>" +
+      (own === pool.length ? '<p class="kall-own">Все картины этого пака уже у вас — выпадут только повторы (станут осколками).</p>' : "") +
+      '<div class="kprev">' + pool.slice(0, rest > 0 ? PREV : pool.length).map((w, i) => kpItem(w, i, false)).join("") +
+        (rest > 0 ? '<button type="button" class="kmore" data-kx aria-label="Показать все ' + pool.length + ' картин"><b>+' + rest + "</b><span>все</span></button>" : "") + "</div>" +
+      '<div class="dact">' + buyBtn(false) + '<button type="button" class="btn ghost" data-kx>Показать все картины · ' + pool.length + " " + ICON.arrow + "</button>" +
+        (on ? (lack > 0 ? '<p class="note">Не хватает ' + fmt(lack) + " монет.</p>" : '<p class="note">После покупки останется ' + fmt(S.coins - p.price) + " монет. Повторы сразу превратятся в осколки.</p>") : '<p class="note">Пак вернётся: ' + esc(p.season.toLowerCase()) + ". Его картины доступны и в других паках.</p>") + "</div>" +
+    "</div></div></div>" +
+    '<div class="kp-pane kp-all" inert><div class="ka-head"><button type="button" class="btn ghost sm ka-back" data-kback aria-label="Назад к паку">' + ICON.arrow.replace("<svg", '<svg style="transform:scaleX(-1)"') + 'Назад</button><span class="ka-slot"></span>' + buyBtn(true) + "</div>" +
+      '<div class="ka-f" role="group" aria-label="Фильтр картин"><span class="ka-prog">' + prog + "</span>" +
+        [["all", "Все", pool.length], ["new", "Нет у меня", pool.length - own], ["own", "Собраны", own]].map(([k, t, n]) => '<button type="button" class="kf" data-kf="' + k + '" aria-pressed="' + (k === "all") + '">' + t + ' <span data-kfn="' + k + '">' + n + "</span></button>").join("") +
+        '<span class="ka-sep" aria-hidden="true"></span>' + D.RORDER.filter((r) => rcount(r)).map((r) => '<button type="button" class="kf kr" data-kr="' + r + '" aria-pressed="false" style="--rc:' + rc(r) + '" title="' + D.RAR[r].label + '"><i class="rdot"></i>' + D.RAR[r].label + " <span>" + rcount(r) + "</span></button>").join("") + "</div>" +
+      '<div class="ka-grid" id="ka-grid" tabindex="-1"></div></div>' +
+    '<h3 class="ka-title" id="ka-title" aria-hidden="true">' + esc(p.name) + "</h3></div>";
   packArt(p).then((u) => { const im = $("#k-art"); if (im) im.src = u; });
   if ($("#psheet").hidden) openSheet("psheet");
 }
+function buildAllGrid() {
+  if (!kpState || kpState.built) return; kpState.built = true;
+  $("#ka-grid").innerHTML = kpState.pool.map((w, i) => kpItem(w, i, true)).join("") + '<div class="ka-empty" hidden>Под фильтр ничего не попало.</div>';
+}
+function applyKpFilter() {
+  if (!kpState) return; const { f, r } = kpState; let n = 0;
+  $$("#ka-grid .kpi").forEach((el) => { const o = el.classList.contains("own"); const ok = (f === "all" || (f === "own") === o) && (!r || el.dataset.r === r); el.hidden = !ok; if (ok) n++; });
+  const e = $("#ka-grid .ka-empty"); if (e) e.hidden = n > 0;
+  $$("#kp [data-kf]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kf === f)));
+  $$("#kp [data-kr]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kr === r)));
+  const g = $("#ka-grid"); if (g) g.scrollTop = 0;
+}
+// Переключение «пак» ↔ «все картины»: панели меняются opacity/transform, название пака летит в левый верхний угол (FLIP).
+let kpAnim = null;
+function setPackMode(mode) {
+  const kp = $("#kp"); if (!kp || kp.dataset.mode === mode) return;
+  hideHoverCard();
+  const cover = $(".kp-cover", kp), all = $(".kp-all", kp), tt = $("#ka-title"), ct = $("#k-title"), slot = $(".ka-slot", kp);
+  if (mode === "all") buildAllGrid();
+  if (kpAnim) { kpAnim.cancel(); kpAnim = null; }
+  // место для названия в шапке режима «все картины»
+  tt.style.left = slot.offsetLeft + "px"; tt.style.width = slot.offsetWidth + "px"; tt.style.top = slot.offsetTop + (slot.offsetHeight - tt.offsetHeight) / 2 + "px";
+  const rA = tt.getBoundingClientRect(), rC = ct.getBoundingClientRect();
+  const k = parseFloat(getComputedStyle(ct).fontSize) / parseFloat(getComputedStyle(tt).fontSize);
+  const at = "translate(" + (rC.left - rA.left) + "px," + (rC.top - rA.top) + "px) scale(" + k + ")";
+  kp.dataset.mode = mode; kp.classList.add("fly");
+  cover.inert = mode === "all"; all.inert = mode !== "all";
+  const done = () => { kp.classList.remove("fly"); kpAnim = null; };
+  if (RM()) done();
+  else {
+    kpAnim = tt.animate(mode === "all" ? [{ transform: at }, { transform: "none" }] : [{ transform: "none" }, { transform: at }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
+    kpAnim.onfinish = done;
+  }
+  const f = mode === "all" ? $(".ka-back", kp) : $("[data-kx].btn", kp);
+  if (f) f.focus({ preventScroll: true });
+}
+function refreshPackOwned() {
+  if (!kpState || !$("#kp")) return; const pool = kpState.pool; const own = pool.filter((w) => owns(w.id)).length;
+  $$("#kp [data-hc]").forEach((el) => el.classList.toggle("own", owns(el.dataset.hc)));
+  $$("#kp [data-kown]").forEach((el) => (el.textContent = own));
+  $$("#kp [data-kmeter]").forEach((el) => el.style.setProperty("--p", ((own / pool.length) * 100).toFixed(1) + "%"));
+  const n = { all: pool.length, new: pool.length - own, own }; $$("#kp [data-kfn]").forEach((el) => (el.textContent = n[el.dataset.kfn]));
+  if (kpState.f !== "all") applyKpFilter();
+}
+$("#k-body").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-kx],[data-kback],[data-kf],[data-kr]"); if (!t) return;
+  if (t.dataset.kx !== undefined) { setPackMode("all"); return; }
+  if (t.dataset.kback !== undefined) { setPackMode("cover"); return; }
+  if (t.dataset.kf) { kpState.f = t.dataset.kf; applyKpFilter(); return; }
+  if (t.dataset.kr) { kpState.r = kpState.r === t.dataset.kr ? "" : t.dataset.kr; applyKpFilter(); }
+});
+// миниатюры: проявляем только картинку, когда она загрузилась (рамка уже на месте)
+$("#k-body").addEventListener("load", (e) => { if (e.target.tagName === "IMG") e.target.classList.add("ld"); }, true);
+$("#k-body").addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.classList.add("ld"); }, true);
+// Hover card (общий модуль) — на картинах в модалке пака
+attachHoverCard($("#psheet"), {
+  selector: "[data-hc]",
+  getPainting: (el) => { const w = D.BY_ID[el.dataset.hc]; if (!w) return null; const mv = D.MOVE[w.mov];
+    return { img: imgOf(w), title: w.title, artist: w.artist, year: w.year, movement: mv.name, movementColor: mv.color, rarity: { label: D.RAR[w.rarity].label, color: rc(w.rarity) },
+      owned: S.owned[w.id] ? S.owned[w.id].n || 1 : false, font: titleFontOf(w), extra: "Новая +" + w.pts + " " + ptsWord(w.pts) + " · повтор +" + D.RAR[w.rarity].dup + " оск." }; },
+});
 async function startPack(id) {
   const p = D.PACK[id];
   if (!DEV && !D.seasonOn(p)) { toast("Этот пак вернётся: " + esc(p.season.toLowerCase())); return; }
@@ -513,6 +712,7 @@ function openPath(m, confirmStep = false) {
       '<div class="dact"><button type="button" class="btn" data-psheet="' + pk.id + '">Пак «' + esc(pk.name) + "» " + ICON.arrow + '</button><button type="button" class="btn ghost" data-movcat="' + m + '">Все картины направления</button></div>' +
       (recs.length ? '<p class="eyebrow" style="margin-top:1rem">Рекомендуемые картины</p><div class="recs">' + recs.map((w) => '<button type="button" class="rec" data-open="' + w.id + '"><img src="' + imgOf(w) + '" alt=""><span><b>' + esc(w.title) + "</b><span>" + esc(w.artist) + " · " + D.RAR[w.rarity].label + "</span></span><span class=\"pts\">+" + w.pts + "</span></button>").join("") + "</div>" : "");
   }
+  $("#psheet .sheet").classList.remove("kpack"); kpState = null;
   $("#k-body").innerHTML = '<div class="pgrid"><div class="pimg"><img src="' + sigImg(m) + '" alt="' + esc(D.BY_ID[mv.sig].title) + '"><p class="gennote eyebrow" style="margin-top:.5rem">' + esc(D.BY_ID[mv.sig].title) + " · " + esc(D.BY_ID[mv.sig].artist) + "</p></div><div>" +
     '<p class="eyebrow">Учебный путь · ' + esc(mv.period) + '</p><h2 id="k-title">' + esc(mv.name) + '</h2><p class="m-text">' + esc(mv.desc) + ". Картин у вас: " + ownedIn(m) + " из " + totalIn(m) + ".</p>" +
     '<div class="big-meter">' + meter(p, D.PATH_POINTS, mv.color) + '<div class="l"><span>' + p + "/" + D.PATH_POINTS + " очков стиля</span><span>" + (p >= D.PATH_POINTS ? "Требование выполнено" : "ещё " + need) + "</span></div></div>" + body + "</div></div>";
@@ -547,11 +747,12 @@ function initDev() {
 
 /* ---------- Делегирование кликов ---------- */
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-open],[data-buy],[data-pack],[data-psheet],[data-buypack],[data-theme],[data-artist],[data-unf],[data-ftoggle],[data-more],[data-set],[data-tab-go],[data-path],[data-unlock],[data-confirm],[data-cancel],[data-cel-close],[data-scroll],[data-movcat],[data-dev]");
+  const t = e.target.closest("[data-open],[data-buy],[data-pack],[data-psheet],[data-buypack],[data-theme],[data-artist],[data-unf],[data-ftoggle],[data-more],[data-set],[data-tab-go],[data-path],[data-unlock],[data-confirm],[data-cancel],[data-cel-close],[data-scroll],[data-movcat],[data-dev],[data-reroll]");
   if (!t) return; const ds = t.dataset;
   if (t.closest(".tile") && !ds.open) return;
   if (ds.buy) { e.preventDefault(); doBuy(ds.id, ds.buy); return; }
-  if (ds.open) { e.preventDefault(); if (!$("#psheet").hidden) closeSheet("psheet"); openDetail(ds.open); return; }
+  if (ds.open) { e.preventDefault(); if (!$("#psheet").hidden && !t.closest("#kp")) closeSheet("psheet"); openDetail(ds.open); return; }
+  if (ds.reroll) { doReroll(ds.reroll); return; }
   if (ds.pack) { closePainting(); openPackSheet(ds.pack); return; }
   if (ds.psheet) { closePainting(); openPackSheet(ds.psheet); return; }
   if (ds.buypack) { startPack(ds.buypack); return; }

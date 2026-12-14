@@ -24,7 +24,7 @@ function blockedView(title, text) {
 function init() {
   if (!node) return blockedView("Узел не найден", "Похоже, ссылка устарела. Вернитесь к карте и выберите узел.");
   if (st.status(node) === "locked") return blockedView("Этот узел пока закрыт", st.lockReason(node) || "Пройдите предыдущие узлы.");
-  document.title = node.title + " · Кубизм · Heart Gallery";
+  document.title = node.title + " · Постимпрессионизм · Heart Gallery";
   attempt = (st.S.attempts[node.id] || 0) + (st.S.done[node.id] ? st.S.done[node.id].count : 0);
   const t = TYPES[node.type]; document.body.style.setProperty("--c", t.color);
   $("#ltype").innerHTML = tbadge(node.type);

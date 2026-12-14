@@ -58,7 +58,7 @@ kbd{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var
 .wtab{position:relative;padding-bottom:4px;color:var(--text-dim);text-transform:uppercase;transition:color .15s}
 .wtab:hover{color:var(--text-muted)}
 .wtab.on{color:var(--text)}
-.wtab:focus-visible,.seg button:focus-visible,.zb:focus-visible,.zpct:focus-visible{outline:1px solid var(--text);outline-offset:2px}
+.wtab:focus-visible,.seg button:focus-visible,.zb:focus-visible,.zpct:focus-visible,.rf:focus-visible{outline:1px solid var(--text);outline-offset:2px}
 .wtab.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--text)}
 .wc-title{margin:6px 0 0;font-family:var(--font-display);font-weight:400;font-size:1.6rem;line-height:1.05;letter-spacing:-.01em}
 .wc-title em{font-style:italic}
@@ -97,6 +97,10 @@ kbd{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var
 .zb:hover{background:var(--bg-hover);color:var(--text)}
 .zpct{min-width:52px;height:26px;border-radius:6px;font-family:var(--font-mono);font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums}
 .zpct:hover{background:var(--bg-hover);color:var(--text)}
+.rf{height:26px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:6px;font-size:12px;color:var(--text-muted);white-space:nowrap}
+.rf:hover{color:var(--text);background:var(--bg-hover)}
+.rf.on{background:var(--bg-soft);color:var(--text)}
+.rf svg circle:first-child{color:#09090b}
 .results{display:flex;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 32px));padding:6px 6px 6px 12px;border:1px solid var(--border);border-radius:999px;background:#fff;font-size:12px;color:var(--text-muted);box-shadow:0 4px 16px rgba(0,0,0,.06)}
 .results b{color:var(--text);font-weight:600}
 .results .rb{height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--border);font-size:11.5px;color:var(--text);white-space:nowrap}
@@ -118,6 +122,7 @@ kbd{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var
 
 /* ---------- адаптив ---------- */
 @media (max-width:900px){ .hide-sm{display:none!important} }
+@media (max-width:560px){ .rf span{display:none} .rf{padding:0 6px} }
 @media (max-width:1180px){ .hint{display:none} }
 @media (max-width:767px){
   .site-header .in{padding:0 12px;grid-template-columns:auto 1fr auto}

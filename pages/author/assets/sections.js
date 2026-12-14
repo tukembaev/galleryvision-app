@@ -1,9 +1,8 @@
 // Секции страницы автора: профиль, биография, периоды, произведения, география, факты, связи, коллекция.
 import { $, $$, esc, ic, ava, fmt, toast, modal } from "../../../assets/js/core/ui.js";
 import { ARTIST, PERIODS, WORKS, ST, BIO, CITIES, FACTS, RELATED } from "./data.js";
-import { thumb } from "./thumbs.js";
-import { monogram, genArt } from "../../../assets/js/core/gen.js";
-import { scene } from "../../../assets/js/core/scene-art.js";
+import { thumb, picOf } from "./thumbs.js";
+import { monogram } from "../../../assets/js/core/gen.js";
 
 const W = (id) => WORKS.find((w) => w.id === id), P = (id) => PERIODS.find((p) => p.id === id);
 export const ring = (pct, size = 96, label = "", sub = "") => { const r = 34, c = 2 * Math.PI * r; return `<div class="ringw" style="width:${size}px;height:${size}px"><svg viewBox="0 0 84 84" width="${size}" height="${size}"><circle cx="42" cy="42" r="${r}" class="rg-bg"/><circle cx="42" cy="42" r="${r}" class="rg" stroke-dasharray="${c}" style="--len:${c};--to:${c * (1 - pct / 100)}" transform="rotate(-90 42 42)"/></svg><div><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</div></div>`; };
@@ -14,7 +13,7 @@ export const secH = (eb, h, sub = "") => `<div class="sec-h"><p class="eyebrow">
 /* 1. профиль */
 export function heroHTML(fav) {
   const s = ARTIST.stats, pct = Math.round((s.got / ARTIST.available) * 100);
-  return `<section class="ahero" id="profile"><figure class="portrait"><img src="${monogram("gen:mono:vg", ARTIST.name, "#b8861a")}" alt="Портрет"><figcaption class="mono">Мок-портрет · код</figcaption></figure>
+  return `<section class="ahero" id="profile"><figure class="portrait"><img src="${monogram("gen:mono:vg", ARTIST.name, "#b8861a")}" alt="Портрет"><figcaption class="mono">Монограмма</figcaption></figure>
   <div class="ah-t"><p class="eyebrow hero-rise">Персональный музей художника</p><h1 class="hero-slide">${ARTIST.first} <em>${ARTIST.last}</em></h1><p class="meta mono hero-rise" style="animation-delay:120ms">${ARTIST.years} · ${ARTIST.country} · ${ARTIST.styles}</p>
     <div class="ah-chips hero-rise" style="animation-delay:180ms"><span class="chip dark">${ARTIST.inBase} произведений в базе</span><span class="chip">5 периодов</span><span class="chip">7 городов</span></div>
     <p class="lead hero-rise" style="animation-delay:240ms">${ARTIST.lead}</p>
@@ -69,7 +68,7 @@ const route = () => CITIES.map((c, i) => (i ? "L" : "M") + c.x + " " + c.y).join
 const cityBody = (c) => `<div class="cy" id="cy"><p class="eyebrow">${c.c} · ${c.y_}</p><h3 class="h3">${c.n}</h3><div class="chips-l"><span class="chip dark">${c.per}</span><span class="chip">${c.w.length} работ</span></div><p class="muted">${c.ev}</p>
   ${c.w.length ? `<div class="mw">${c.w.slice(0, 4).map((id) => `<button data-w="${id}" class="${W(id).state === "none" ? "lock" : ""}"><img src="${thumb(W(id))}" alt=""><span>${esc(W(id).t)}</span></button>`).join("")}</div>` : `<p class="muted">В базе нет картин, написанных здесь.</p>`}
   <div class="nt-h"><p class="eyebrow">Тогда и сейчас</p><div class="seg" id="ts"><button class="on" data-v="then">Тогда</button><button data-v="now">Сейчас</button></div></div>
-  <div class="ntb"><img id="nti" src="${scene(c.then[0], c.id + "t", c.then[1], 520, 260)}" alt=""><span class="mono">Мок-иллюстрация</span></div></div>`;
+  <div class="ntb"><img id="nti" src="${picOf(c.pic[0], c.n)}" alt=""><span class="mono">${c.pic[0] && W(c.pic[0]) ? esc(W(c.pic[0]).t) : "Работы этого периода в коллекции Met нет"}</span></div></div>`;
 export function geoHTML() {
   return `<section class="sec" id="map">${secH("География", "Места <em>жизни и работы</em>", "Выберите город на карте: период, события и картины, созданные там.")}
   <div class="geo"><div class="card0 mapc"><svg viewBox="0 0 100 100" class="gmap" aria-label="Схематическая карта">${LAND.map((d) => `<path class="land" d="${d}"/>`).join("")}<text class="cl" x="58" y="12">НИДЕРЛАНДЫ</text><text class="cl" x="36" y="39">БЕЛЬГИЯ</text><text class="cl" x="20" y="72">ФРАНЦИЯ</text><path class="rt" pathLength="1" d="${route()}"/>
@@ -77,7 +76,7 @@ export function geoHTML() {
   <div><div class="citys" id="citys">${CITIES.map((c, i) => `<button class="${i ? "" : "on"}" data-city="${c.id}"><b>${i + 1}</b>${c.n}<small>${c.y_}</small></button>`).join("")}</div><div class="card cyc" id="cyc">${cityBody(CITIES[0])}</div></div></div></section>`;
 }
 export function initGeo(root, openWork) {
-  const pick = (id) => { const c = CITIES.find((x) => x.id === id); $$("#citys button", root).forEach((b) => b.classList.toggle("on", b.dataset.city === id)); $$(".cm", root).forEach((g) => g.classList.toggle("on", g.dataset.city === id)); $("#cyc", root).innerHTML = cityBody(c); $("#ts", root).onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; $$("#ts button", root).forEach((x) => x.classList.toggle("on", x === b)); const v = b.dataset.v === "then" ? c.then : c.now; $("#nti", root).src = scene(v[0], c.id + b.dataset.v, v[1], 520, 260); }; };
+  const pick = (id) => { const c = CITIES.find((x) => x.id === id); $$("#citys button", root).forEach((b) => b.classList.toggle("on", b.dataset.city === id)); $$(".cm", root).forEach((g) => g.classList.toggle("on", g.dataset.city === id)); $("#cyc", root).innerHTML = cityBody(c); $("#ts", root).onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; $$("#ts button", root).forEach((x) => x.classList.toggle("on", x === b)); const pid = b.dataset.v === "then" ? c.pic[0] : (c.pic[1] || c.pic[0]); $("#nti", root).src = picOf(pid, c.n); const cap = $("#nti", root).nextElementSibling; if (cap) cap.textContent = pid && W(pid) ? W(pid).t : "Работы этого периода в коллекции Met нет"; }; };
   root.addEventListener("click", (e) => { const n = e.target.closest("[data-city]"); if (n) pick(n.dataset.city); });
   root.addEventListener("keydown", (e) => { const n = e.target.closest(".cm"); if (n && e.key === "Enter") pick(n.dataset.city); });
   pick("zundert");
@@ -92,7 +91,7 @@ export function initFacts(root) { const t = $("#fct", root); const by = (d) => t
 /* дополнительно: связанные художники и коллекция автора */
 export function extrasHTML() {
   const mine = WORKS.filter((w) => w.state !== "none");
-  return `<section class="sec" id="more">${secH("Связанные художники", "Друзья, учителя и <em>наследники</em>", "Тип связи указан у каждой карточки.")}<div class="rel-g">${RELATED.map((r, i) => `<article class="card rl" style="--c:${r.c};--i:${i}"><img src="${genArt("gen:" + r.g + ":" + r.n)}" alt=""><div><span class="chip rl-t">${r.rel}</span><h3>${r.n}</h3><small class="mono">${r.y}</small><p>${r.t}</p></div></article>`).join("")}</div></section>
+  return `<section class="sec" id="more">${secH("Связанные художники", "Друзья, учителя и <em>наследники</em>", "Тип связи указан у каждой карточки.")}<div class="rel-g">${RELATED.map((r, i) => `<article class="card rl" style="--c:${r.c};--i:${i}"><img src="${picOf(r.pic, r.n)}" alt="" loading="lazy"><div><span class="chip rl-t">${r.rel}</span><h3>${r.n}</h3><small class="mono">${r.y}</small><p>${r.t}</p></div></article>`).join("")}</div></section>
   <section class="sec" id="chal"></section>
   <section class="sec" id="coll">${secH("Коллекция автора", "Твои картины <em>Ван Гога</em>", "Собрано " + mine.length + " из " + ARTIST.available + " доступных. Не хватает ключевой работы: «Церковь в Овере».")}<div class="wk-g col">${mine.map((w, i) => workCard(w, "all", i)).join("")}</div></section>`;
 }

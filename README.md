@@ -97,3 +97,23 @@
 ## Что дальше
 
 Открытые вопросы — в DECISIONS.md. Дубликаты и конфликты — в docs/.
+
+## Музейные картины по ссылкам (без файлов изображений)
+
+assets/js/catalog/museum.js — манифест из 1407 картин The Metropolitan Museum of Art (Open Access, CC0): только метаданные и пути к изображениям на images.metmuseum.org. В проекте нет ни одного нового файла изображения, во время работы страниц нет запросов к API — браузер грузит картинки напрямую с сервера музея (отдаёт CORS *). assets/js/catalog/museum-lib.js один раз превращает манифест в картины формата «Галереи мира»; imageUrl(id) в catalog/index.js отдаёт музейную ссылку для id met-… и для существующих картин из таблицы MUSEUM_MATCH.
+
+Пересобрать или расширить библиотеку:
+
+    node tools/fetch-museum.mjs            # использует кэш; первый запуск скачивает MetObjects.csv (~340 МБ) и карточки объектов
+    node tools/fetch-museum.mjs --refresh  # заново скачать всё
+
+Кэш лежит рядом с проектом (../.museum-cache/, можно задать MUSEUM_CACHE), внутрь проекта не пишется. Сколько картин брать из каждого направления, задают лимиты CAP в скрипте (и не больше 14 работ одного автора). После пересборки: node tools/check-paths.mjs && node tools/test-catalog.mjs.
+
+
+## Только настоящие картины Met (t44)
+
+Каталог состоит только из 1408 работ The Metropolitan Museum of Art из assets/js/catalog/museum.js (id вида met-<ObjectID>). Все изображения — внешние ссылки на images.metmuseum.org; локальные файлы assets/img/*.webp и процедурные «нарисованные» картины больше не используются. Если изображение не загрузилось, показывается нейтральная заглушка с названием (assets/js/placeholder.js). Направления без работ Met (кубизм, фовизм, сюрреализм, поп-арт, абстракционизм) скрыты. Старые id (great-wave, pearl-earring и т. п.) остались только как псевдонимы в catalog/aliases.js, чтобы сохранённое состояние и жёстко заданные id не ломались; каждый из них ведёт на работу Met. Подробности — в DECISIONS.md, раздел «t44».
+
+## Изображения Met через wsrv.nl
+
+Все изображения Met браузер грузит через публичный прокси `https://wsrv.nl/?url=images.metmuseum.org/CRDImages/…&w=<ширина>&output=webp&q=80&we`: CDN Met часто не отдаёт `Access-Control-Allow-Origin`, из-за чего загрузка с `crossOrigin="anonymous"` падала с ошибкой CORS. Хелпер `metImg(pathOrUrl, w)` — в `assets/js/catalog/museum-lib.js`; `imageUrl(id, w)` по умолчанию даёт 360 px. Ширины: плитки Explore 200 × DPR (не больше 400), миниатюры 360, hover card 400, лица карточек и магазин 600, модалка, deep и главная 960. Если wsrv не ответил, `<img>` один раз пробует исходный адрес Met (без crossorigin), затем показывается нейтральная заглушка; там, где читаются пиксели (cards.js, scene-art.js), сразу заглушка.

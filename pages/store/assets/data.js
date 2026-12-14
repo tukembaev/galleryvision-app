@@ -1,7 +1,7 @@
 // Heart Gallery — данные магазина. Факты (название, автор, год, музей) — реальные; цены, редкость и очки — игровые (мок).
 import { CARDS as BASE } from "../../../assets/js/core/base-cards.js";
 import STORE from "../../../assets/js/catalog/sources/store.js";
-import { imageUrl } from "../../../assets/js/catalog/index.js";
+import { imageUrl, metImg, IMG_W } from "../../../assets/js/catalog/index.js";
 import { RARITIES, RARITY_RULES, PACK_ODDS, PACK_SIZE, packPrice, PATH_POINTS, PATH_PRICE } from "../../../assets/js/core/economy.js";
 
 // Редкость — игровой атрибут (шанс выпадения), а не оценка художественной ценности.
@@ -16,28 +16,34 @@ const RAR_LOOK = {
 export const RAR = Object.fromEntries(RARITIES.map((r) => [r, { label: RAR_LOOK[r].label, ...RARITY_RULES[r], color: RAR_LOOK[r].color }]));
 export const RORDER = RARITIES;
 export { PATH_POINTS, PATH_PRICE };
+export { MOVES };
 
-export const MOVES = [
-  { key: "medieval", name: "Средневековое искусство", short: "Средневековье", group: "hist", period: "V–XIV вв.", desc: "Золото, иконы и символы вместо перспективы", sig: "limbourg", color: "#b08d3c" },
-  { key: "renaissance", name: "Возрождение", short: "Возрождение", group: "hist", period: "XV–XVI вв.", desc: "Перспектива, анатомия и человек в центре мира", sig: "mona-lisa", color: "#a0522d" },
-  { key: "baroque", name: "Барокко", short: "Барокко", group: "hist", period: "XVII в.", desc: "Драма света и тени, движение и театральность", sig: "night-watch", color: "#6b3f1d" },
-  { key: "rococo", name: "Рококо", short: "Рококо", group: "hist", period: "1720–1780", desc: "Пастельные тона, лёгкость и галантные сцены", sig: "swing", color: "#d38fa0" },
-  { key: "classicism", name: "Неоклассицизм", short: "Неоклассицизм", group: "hist", period: "1760–1830", desc: "Строгая линия и античные идеалы", sig: "death-marat", color: "#7c8a99" },
-  { key: "romanticism", name: "Романтизм", short: "Романтизм", group: "hist", period: "1800–1850", desc: "Стихия, сильные чувства и героика", sig: "liberty", color: "#8b2e2e" },
-  { key: "realism", name: "Реализм", short: "Реализм", group: "modern", period: "1840–1880", desc: "Жизнь как она есть, без прикрас", sig: "gleaners", color: "#7a6a3a" },
-  { key: "impressionism", name: "Импрессионизм", short: "Импрессионизм", group: "modern", period: "1860–1890", desc: "Мгновение, свет и воздух на холсте", sig: "impression-sunrise", color: "#4f8fbf" },
-  { key: "postimpressionism", name: "Постимпрессионизм", short: "Постимпрессионизм", group: "modern", period: "1886–1905", desc: "Цвет и форма как выражение чувства", sig: "starry-night", color: "#2f5fa8" },
-  { key: "symbolism", name: "Символизм", short: "Символизм", group: "modern", period: "1880–1910", desc: "Сны, мифы и скрытые смыслы", sig: "kiss-klimt", color: "#b8912f" },
-  { key: "fauvism", name: "Фовизм", short: "Фовизм", group: "modern", period: "1905–1910", desc: "Дикий, освобождённый цвет", sig: "hat", color: "#e0562b" },
-  { key: "expressionism", name: "Экспрессионизм", short: "Экспрессионизм", group: "modern", period: "1905–1925", desc: "Внутренний мир важнее внешнего", sig: "scream", color: "#d2452f" },
-  { key: "cubism", name: "Кубизм", short: "Кубизм", group: "modern", period: "1907–1920", desc: "Предмет с нескольких точек зрения сразу", sig: "gris", color: "#8c7b5a" },
-  { key: "futurism", name: "Футуризм", short: "Футуризм", group: "modern", period: "1909–1916", desc: "Скорость, машины и динамика города", sig: "boccioni", color: "#c2412d" },
-  { key: "surrealism", name: "Сюрреализм", short: "Сюрреализм", group: "modern", period: "1924–1950", desc: "Логика сна и подсознания", sig: "persistence", color: "#c8893a" },
-  { key: "abstractionism", name: "Абстракционизм", short: "Абстракционизм", group: "modern", period: "1910–1960", desc: "Форма и цвет без изображения предмета", sig: "kandinsky", color: "#3550a0" },
-  { key: "popart", name: "Поп-арт", short: "Поп-арт", group: "modern", period: "1955–1970", desc: "Массовая культура как материал искусства", sig: "soup-cans", color: "#e23b4a" },
+let MOVES = [
+  { key: "medieval", name: "Средневековое искусство", short: "Средневековье", group: "hist", period: "V–XIV вв.", desc: "Золото, иконы и символы вместо перспективы", sig: "met-436504", color: "#b08d3c" },
+  { key: "renaissance", name: "Возрождение", short: "Возрождение", group: "hist", period: "XV–XVI вв.", desc: "Перспектива, анатомия и человек в центре мира", sig: "met-459080", color: "#a0522d" },
+  { key: "baroque", name: "Барокко", short: "Барокко", group: "hist", period: "XVII в.", desc: "Драма света и тени, движение и театральность", sig: "met-437879", color: "#6b3f1d" },
+  { key: "rococo", name: "Рококо", short: "Рококо", group: "hist", period: "1720–1780", desc: "Пастельные тона, лёгкость и галантные сцены", sig: "met-435739", color: "#d38fa0" },
+  { key: "classicism", name: "Неоклассицизм", short: "Неоклассицизм", group: "hist", period: "1760–1830", desc: "Строгая линия и античные идеалы", sig: "met-436105", color: "#7c8a99" },
+  { key: "romanticism", name: "Романтизм", short: "Романтизм", group: "hist", period: "1800–1850", desc: "Стихия, сильные чувства и героика", sig: "met-438417", color: "#8b2e2e" },
+  { key: "realism", name: "Реализм", short: "Реализм", group: "modern", period: "1840–1880", desc: "Жизнь как она есть, без прикрас", sig: "met-436002", color: "#7a6a3a" },
+  { key: "impressionism", name: "Импрессионизм", short: "Импрессионизм", group: "modern", period: "1860–1890", desc: "Мгновение, свет и воздух на холсте", sig: "met-438817", color: "#4f8fbf" },
+  { key: "postimpressionism", name: "Постимпрессионизм", short: "Постимпрессионизм", group: "modern", period: "1886–1905", desc: "Цвет и форма как выражение чувства", sig: "met-436535", color: "#2f5fa8" },
+  { key: "symbolism", name: "Символизм", short: "Символизм", group: "modern", period: "1880–1910", desc: "Сны, мифы и скрытые смыслы", sig: "met-437153", color: "#b8912f" },
+  { key: "fauvism", name: "Фовизм", short: "Фовизм", group: "modern", period: "1905–1910", desc: "Дикий, освобождённый цвет", sig: "met-436819", color: "#e0562b" },
+  { key: "expressionism", name: "Экспрессионизм", short: "Экспрессионизм", group: "modern", period: "1905–1925", desc: "Внутренний мир важнее внешнего", sig: "met-436819", color: "#d2452f" },
+  { key: "cubism", name: "Кубизм", short: "Кубизм", group: "modern", period: "1907–1920", desc: "Предмет с нескольких точек зрения сразу", sig: "met-435868", color: "#8c7b5a" },
+  { key: "futurism", name: "Футуризм", short: "Футуризм", group: "modern", period: "1909–1916", desc: "Скорость, машины и динамика города", sig: "met-435868", color: "#c2412d" },
+  { key: "surrealism", name: "Сюрреализм", short: "Сюрреализм", group: "modern", period: "1924–1950", desc: "Логика сна и подсознания", sig: "met-437654", color: "#c8893a" },
+  { key: "abstractionism", name: "Абстракционизм", short: "Абстракционизм", group: "modern", period: "1910–1960", desc: "Форма и цвет без изображения предмета", sig: "met-435882", color: "#3550a0" },
+  { key: "popart", name: "Поп-арт", short: "Поп-арт", group: "modern", period: "1955–1970", desc: "Массовая культура как материал искусства", sig: "met-435882", color: "#e23b4a" },
 ];
-export const EXTRA_MOVES = { ukiyoe: { key: "ukiyoe", name: "Укиё-э", short: "Укиё-э", period: "XVII–XIX вв.", noPath: true, color: "#2c5a8a" } };
-export const MOVE = Object.fromEntries([...MOVES, ...Object.values(EXTRA_MOVES)].map((m) => [m.key, m]));
+export const EXTRA_MOVES = { ukiyoe: { key: "ukiyoe", name: "Укиё-э", short: "Укиё-э", period: "XVII–XIX вв.", noPath: true, color: "#2c5a8a", sig: "met-36491" } };
+EXTRA_MOVES.modern = { key: "modern", name: "Модерн", short: "Модерн", period: "1890–1910", noPath: true, color: "#b8912f", sig: "met-436819" };
+EXTRA_MOVES.japonism = { key: "japonism", name: "Японизм", short: "Японизм", period: "XVII–XIX вв.", noPath: true, color: "#3b6b8a", sig: "met-39664" };
+const ALL_MOVES = MOVES;
+// направления без настоящих работ Met скрыты
+MOVES = ALL_MOVES.filter((m) => STORE.some((w) => w.mov === m.key));
+export const MOVE = Object.fromEntries([...ALL_MOVES, ...Object.values(EXTRA_MOVES)].map((m) => [m.key, m]));
 
 // Историческая связь направлений: что изучать дальше
 export const NEXT = {
@@ -71,8 +77,11 @@ export const THEMES = [
   { key: "ahead", name: "Художники, опередившие время", desc: "Их поняли позже" },
 ];
 export const THEME = Object.fromEntries(THEMES.map((t) => [t.key, t]));
-export const LOVE = ["kiss-klimt", "swing", "bolt", "arnolfini", "birth-venus", "moulin-galette", "luncheon-boating", "madonna", "dance-matisse", "family", "adele", "breakfast"];
-export const FAMOUS = ["mona-lisa", "starry-night", "scream", "pearl-earring", "great-wave", "kiss-klimt", "last-supper", "creation-adam", "night-watch", "persistence", "guernica", "birth-venus", "meninas", "soup-cans"];
+// «Любовь в искусстве»: настоящие работы Met о парах, нежности и семье (плюс сюжеты по названию)
+export const LOVE = ["met-437532", "met-435826", "met-436616", "met-435739", "met-436918", "met-437826", "met-436106", "met-459090", "met-437056"];
+const LOVE_RE = /\b(love|lovers|venus|cupid|wedding|kiss|embrace|bride|betroth|couple|family|mother and|madonna and child)\b/i;
+// «Самые известные»: работы Met, отмеченные музеем как highlights, плюс знаковые работы из манифеста
+export const FAMOUS = ["met-36491", "met-39799", "met-36490", "met-436524", "met-436528", "met-436535", "met-435868", "met-437879", "met-437881", "met-437394", "met-437869", "met-436819", "met-438817", "met-435844", "met-438821", "met-437654", "met-459131", "met-436282"];
 
 const yearNum = (y) => { const m = String(y).match(/\d{4}/); return m ? +m[0] : 0; };
 export function epochOf(y) { const n = yearNum(y); return n < 1400 ? "Средние века" : n < 1600 ? "Ренессанс" : n < 1800 ? "XVII–XVIII века" : n < 1900 ? "XIX век" : "XX век"; }
@@ -80,122 +89,37 @@ export const EPOCHS = ["Средние века", "Ренессанс", "XVII–
 
 // Описание карточек — в едином каталоге (catalog/sources/store.js; 28 базовых дополняются полями из sources/profile.js).
 // Игровые поля Store остаются здесь: id -> [редкость, доступность: store — в магазине, pack — только в паках, soon — временно недоступна].
-const LOCAL = {
-  "pearl-earring": ["common", "store"],
-  scream: ["rare", "store"],
-  "starry-night": ["superrare", "store"],
-  "mona-lisa": ["mythic", "store"],
-  "great-wave": ["legendary", "pack"],
-  "birth-venus": ["mythic", "store"],
-  "night-watch": ["legendary", "pack"],
-  milkmaid: ["rare", "store"],
-  meninas: ["legendary", "pack"],
-  "wanderer-fog": ["superrare", "store"],
-  liberty: ["mythic", "store"],
-  "ninth-wave": ["superrare", "store"],
-  "impression-sunrise": ["rare", "store"],
-  "moulin-galette": ["rare", "store"],
-  sunflowers: ["superrare", "store"],
-  "cafe-terrace": ["rare", "store"],
-  "grande-jatte": ["superrare", "store"],
-  "kiss-klimt": ["legendary", "store"],
-  "hunters-snow": ["rare", "soon"],
-  haulers: ["superrare", "store"],
-  "morning-pine": ["common", "store"],
-  "third-may": ["mythic", "store"],
-  "raft-medusa": ["superrare", "store"],
-  "fighting-temeraire": ["rare", "soon"],
-  arnolfini: ["superrare", "store"],
-  "creation-adam": ["legendary", "pack"],
-  "garden-delights": ["mythic", "store"],
-  "black-square": ["common", "store"],
-  limbourg: ["legendary", "pack"],
-  trinity: ["mythic", "store"],
-  duccio: ["mythic", "store"],
-  giotto: ["superrare", "store"],
-  cimabue: ["rare", "store"],
-  "last-supper": ["legendary", "store"],
-  "school-athens": ["legendary", "pack"],
-  "lady-ermine": ["superrare", "store"],
-  "calling-matthew": ["mythic", "store"],
-  swing: ["legendary", "pack"],
-  cythera: ["mythic", "store"],
-  breakfast: ["mythic", "store"],
-  "blue-boy": ["superrare", "store"],
-  bolt: ["rare", "store"],
-  "death-marat": ["legendary", "pack"],
-  "oath-horatii": ["mythic", "store"],
-  "grande-odalisque": ["mythic", "store"],
-  "napoleon-alps": ["superrare", "store"],
-  riviere: ["rare", "store"],
-  "rain-steam": ["legendary", "pack"],
-  gleaners: ["legendary", "pack"],
-  studio: ["mythic", "store"],
-  troika: ["mythic", "store"],
-  dejeuner: ["rare", "soon"],
-  "burial-ornans": ["superrare", "store"],
-  "bar-folies": ["legendary", "pack"],
-  absinthe: ["mythic", "store"],
-  "luncheon-boating": ["mythic", "store"],
-  "paris-rain": ["superrare", "store"],
-  waterlilies: ["rare", "store"],
-  parasol: ["common", "store"],
-  dancers: ["rare", "store"],
-  "boulevard-montmartre": ["common", "store"],
-  "card-players": ["superrare", "store"],
-  "where-from": ["mythic", "store"],
-  "bedroom-arles": ["rare", "store"],
-  ear: ["legendary", "pack"],
-  "demon-seated": ["mythic", "store"],
-  "isle-dead": ["mythic", "store"],
-  cyclops: ["superrare", "store"],
-  adele: ["rare", "store"],
-  hat: ["legendary", "pack"],
-  "dance-matisse": ["mythic", "store"],
-  collioure: ["mythic", "store"],
-  machine: ["superrare", "store"],
-  redroom: ["rare", "store"],
-  madonna: ["legendary", "pack"],
-  "street-berlin": ["mythic", "store"],
-  bluehorse: ["mythic", "store"],
-  family: ["superrare", "store"],
-  gris: ["rare", "store"],
-  demoiselles: ["legendary", "pack"],
-  guernica: ["mythic", "store"],
-  musicians: ["mythic", "store"],
-  vollard: ["superrare", "store"],
-  braque: ["common", "store"],
-  boccioni: ["rare", "store"],
-  farewells: ["legendary", "pack"],
-  tabarin: ["mythic", "store"],
-  galli: ["mythic", "store"],
-  russolo: ["superrare", "store"],
-  balla: ["common", "store"],
-  persistence: ["legendary", "store"],
-  treachery: ["mythic", "store"],
-  "elephant-celebes": ["mythic", "store"],
-  bee: ["superrare", "store"],
-  elephants: ["rare", "store"],
-  "son-of-man": ["rare", "store"],
-  kandinsky: ["superrare", "store"],
-  "mondrian-crb": ["mythic", "store"],
-  "yellow-red-blue": ["mythic", "store"],
-  pollock: ["legendary", "pack"],
-  whiteonwhite: ["rare", "store"],
-  marilyn: ["legendary", "pack"],
-  "soup-cans": ["superrare", "store"],
-  splash: ["mythic", "store"],
-  hamilton: ["mythic", "store"],
-  whaam: ["rare", "store"],
-  drowning: ["common", "store"]
-};
-const BASE_BY = Object.fromEntries(BASE.map((c) => [c.id, c]));
-const works = STORE.map((r) => { const w = r.base ? { ...BASE_BY[r.id], ...r, story: r.story ?? BASE_BY[r.id].text } : { ...r }; delete w.base; return w; });
-for (const w of works) { const [rarity, avail] = LOCAL[w.id]; w.rarity = rarity; w.epoch = epochOf(w.year); w.yearN = yearNum(w.year); w.pts = RAR[w.rarity].pts; w.price = RAR[w.rarity].coins; w.shardPrice = RAR[w.rarity].shards; w.avail = avail; }
-// Изображение: сначала настоящее assets/img/<id>.webp (карта catalog/images.js), иначе прежняя заглушка gen.js
-for (const w of works) { const real = imageUrl(w.id); if (real) w.img = real; }
+// Карточки — все работы Метрополитен-музея из единого каталога (catalog/sources/store.js). Редкость — детерминированная музейная (museum-lib.js).
+const works = STORE.map((r) => ({ ...r, img: r.img ? metImg(r.img, IMG_W.card) : r.img })); // через wsrv.nl, 600 px — и миниатюры, и лица карточек
+for (const w of works) { w.epoch = epochOf(w.year); w.yearN = yearNum(w.year); w.pts = RAR[w.rarity].pts; w.price = RAR[w.rarity].coins; w.shardPrice = RAR[w.rarity].shards; w.avail = w.rarity === "legendary" ? "pack" : "store"; }
+// Доступность отдельных работ, на которые ссылается интерфейс магазина (предложения, набор «Голландский золотой век»)
+for (const id of ["met-437879", "met-437881", "met-437394"]) if (works.find((w) => w.id === id)) works.find((w) => w.id === id).avail = "store";
 export const WORKS = works;
 export const BY_ID = Object.fromEntries(works.map((w) => [w.id, w]));
+// Прежние id мок-каталога, которые ещё записаны в коде страницы магазина (избранное, предложения, стартовая коллекция):
+// показываем вместо них настоящие работы Met — ту же работу, если она есть в Met, иначе близкую по направлению/сюжету.
+export const LEGACY = {
+  "pearl-earring": "met-437879", milkmaid: "met-437881", "night-watch": "met-437394", scream: "met-436819", "starry-night": "met-436535",
+  "mona-lisa": "met-459080", "great-wave": "met-36491", wave: "met-36491", "birth-venus": "met-436918", meninas: "met-437869",
+  "wanderer-fog": "met-438417", liberty: "met-438814", "ninth-wave": "met-437854", "impression-sunrise": "met-436947", sunrise: "met-436947",
+  "moulin-galette": "met-438817", sunflowers: "met-436524", "cafe-terrace": "met-436532", terrace: "met-436532", "grande-jatte": "met-437654",
+  "kiss-klimt": "met-436819", kiss: "met-436819", "hunters-snow": "met-435809", haulers: "met-436095", "morning-pine": "met-437549",
+  "third-may": "met-436545", "raft-medusa": "met-435908", "fighting-temeraire": "met-437854", arnolfini: "met-459052", "creation-adam": "met-458971",
+  "garden-delights": "met-436037", "black-square": "met-435882", limbourg: "met-459007", trinity: "met-436504", duccio: "met-438754",
+  giotto: "met-436504", cimabue: "met-459136", "last-supper": "met-459131", "school-athens": "met-435728", athens: "met-435728",
+  "lady-ermine": "met-435896", "calling-matthew": "met-435844", matthew: "met-435844", swing: "met-435739", cythera: "met-437926",
+  breakfast: "met-435888", "blue-boy": "met-436323", bolt: "met-436579", "death-marat": "met-436105", "oath-horatii": "met-436106",
+  "grande-odalisque": "met-459106", "napoleon-alps": "met-438818", riviere: "met-436851", "rain-steam": "met-437854", gleaners: "met-437097",
+  studio: "met-436002", troika: "met-438820", dejeuner: "met-436944", "burial-ornans": "met-438820", "bar-folies": "met-436964",
+  absinthe: "met-436121", "luncheon-boating": "met-438815", "paris-rain": "met-437299", waterlilies: "met-437430", parasol: "met-459110",
+  dancers: "met-459112", "boulevard-montmartre": "met-437299", "card-players": "met-435868", "where-from": "met-438821", "bedroom-arles": "met-436533",
+  ear: "met-436532", selfear: "met-436532", "demon-seated": "met-437153", "isle-dead": "met-634108", cyclops: "met-437344", adele: "met-436819",
+  persistence: "met-437654", guernica: "met-435868", "soup-cans": "met-435882", whaam: "met-437835", gris: "met-435876", vollard: "met-435876",
+  braque: "met-459092", demoiselles: "met-435868", musicians: "met-435844", bee: "met-438822", elephants: "met-438822", "son-of-man": "met-437835",
+  treachery: "met-435882", kandinsky: "met-436819", boccioni: "met-437654", monet: "met-436947", picasso: "met-435868", leonardo: "met-459080", dali: "met-437654",
+  starry: "met-436535", pearl: "met-437879", mona: "met-459080", nightwatch: "met-437394", venus: "met-436918",
+};
+for (const [old, id] of Object.entries(LEGACY)) if (BY_ID[id] && !BY_ID[old]) BY_ID[old] = BY_ID[id];
 export const ARTISTS = [...new Set(works.map((w) => w.artist))].sort((a, b) => a.localeCompare(b, "ru"));
 export const COUNTRIES = [...new Set(works.map((w) => w.country))].sort((a, b) => a.localeCompare(b, "ru"));
 export const MOVE_TOTAL = Object.fromEntries(Object.keys(MOVE).map((k) => [k, works.filter((w) => w.mov === k).reduce((s, w) => s + w.pts, 0)]));
@@ -214,17 +138,17 @@ export const PACKS = [
   P({ id: "intro", cat: "standard", name: "Знакомство", sub: "First look", count: 3, odds: ODDS.intro, desc: "Три картины из всей коллекции — недорогой старт.", theme: "Вся коллекция", pool: () => true }),
   P({ id: "masters", cat: "standard", name: "Шедевры", sub: "Masterpieces", desc: "Пять картин и шансы выше обычного.", theme: "Вся коллекция", guarantee: "superrare", pool: () => true }),
   P({ id: "museum", cat: "standard", name: "Музейная коллекция", sub: "Museum edition", odds: ODDS.premium, desc: "Премиальный пак: лучшие шансы на Эпическую и Легендарную.", theme: "Вся коллекция", guarantee: "mythic", pool: () => true }),
-  ...["impressionism", "cubism", "renaissance", "surrealism", "baroque"].map((m) => P({ id: "m-" + m, cat: "moves", mov: m, name: MOVE[m].name, sub: "Movement", desc: "Все картины пака дают очки стиля в направление «" + MOVE[m].name + "».", theme: MOVE[m].name + " · " + MOVE[m].period, guarantee: "rare", pool: (w) => w.mov === m })),
-  ...[["vangogh", "Ван Гог", "Винсент Ван Гог"], ["picasso", "Пикассо", "Пабло Пикассо"], ["leonardo", "Леонардо", "Леонардо да Винчи"], ["monet", "Моне", "Клод Моне"], ["dali", "Дали", "Сальвадор Дали"]]
+  ...["impressionism", "postimpressionism", "renaissance", "ukiyoe", "baroque"].map((m) => P({ id: "m-" + m, cat: "moves", mov: m, name: MOVE[m].name, sub: "Movement", desc: "Все картины пака дают очки стиля в направление «" + MOVE[m].name + "».", theme: MOVE[m].name + " · " + MOVE[m].period, guarantee: "rare", pool: (w) => w.mov === m })),
+  ...[["vangogh", "Ван Гог", "Винсент Ван Гог"], ["cezanne", "Сезанн", "Поль Сезанн"], ["hals", "Франс Хальс", "Франс Хальс"], ["monet", "Дега", "Эдгар Дега"], ["hokusai", "Хокусай", "Кацусика Хокусай"]]
     .map(([id, n, full]) => P({ id: "a-" + id, cat: "artists", name: n, sub: "Artist", count: 3, odds: ODDS.themed, desc: "Три работы: " + full + ".", theme: full, pool: (w) => w.artist === full })),
   P({ id: "t-mystery", cat: "themes", name: "Тайны и загадки", sub: "Mysteries", odds: ODDS.themed, desc: "Картины с неразгаданными историями.", theme: "Загадки", guarantee: "rare", pool: (w) => w.themes.includes("mystery") }),
-  P({ id: "t-love", cat: "themes", name: "Любовь в искусстве", sub: "Love", odds: ODDS.themed, desc: "Пары, объятия, нежность и драма.", theme: "Любовь", guarantee: "rare", pool: (w) => LOVE.includes(w.id) }),
+  P({ id: "t-love", cat: "themes", name: "Любовь в искусстве", sub: "Love", odds: ODDS.themed, desc: "Пары, объятия, нежность и драма.", theme: "Любовь", guarantee: "rare", pool: (w) => LOVE.includes(w.id) || LOVE_RE.test(w.title) }),
   P({ id: "t-myth", cat: "themes", name: "Мифы и легенды", sub: "Myths", odds: ODDS.themed, desc: "Боги, святые и герои.", theme: "Мифология и религия", guarantee: "rare", pool: (w) => w.themes.includes("myth") }),
   P({ id: "t-night", cat: "themes", name: "Ночные пейзажи", sub: "Nocturnes", odds: ODDS.themed, desc: "Звёзды, фонари и темнота.", theme: "Ночь", guarantee: "rare", pool: (w) => w.themes.includes("night") }),
   P({ id: "t-portrait", cat: "themes", name: "Портреты великих", sub: "Portraits", odds: ODDS.themed, desc: "Лица, которые знает весь мир.", theme: "Портрет", guarantee: "rare", pool: (w) => w.themes.includes("portrait") }),
-  P({ id: "t-famous", cat: "themes", name: "Самые известные картины мира", sub: "Icons", odds: ODDS.premium, desc: "Только самые узнаваемые работы.", theme: "Иконы искусства", guarantee: "superrare", pool: (w) => FAMOUS.includes(w.id) }),
+  P({ id: "t-famous", cat: "themes", name: "Самые известные картины мира", sub: "Icons", odds: ODDS.premium, desc: "Только самые узнаваемые работы.", theme: "Иконы искусства", guarantee: "superrare", pool: (w) => FAMOUS.includes(w.id) || w.hl }),
   P({ id: "s-autumn", cat: "seasonal", name: "Осенняя коллекция", sub: "Autumn", odds: ODDS.themed, desc: "Тёплые пейзажи и золото листвы.", theme: "Природа", season: "Сентябрь — ноябрь", pool: (w) => w.themes.includes("nature") && ["impressionism", "realism", "postimpressionism", "romanticism"].includes(w.mov) }),
-  P({ id: "s-xmas", cat: "seasonal", name: "Рождественский выпуск", sub: "Winter", odds: ODDS.themed, desc: "Зима, свет и праздник.", theme: "Зима и Рождество", season: "Декабрь — январь", guarantee: "rare", pool: (w) => ["hunters-snow", "troika", "limbourg", "trinity", "duccio", "cimabue", "giotto", "last-supper", "creation-adam", "night-watch", "starry-night", "boulevard-montmartre", "cafe-terrace"].includes(w.id) }),
+  P({ id: "s-xmas", cat: "seasonal", name: "Рождественский выпуск", sub: "Winter", odds: ODDS.themed, desc: "Зима, свет и праздник.", theme: "Зима и Рождество", season: "Декабрь — январь", guarantee: "rare", pool: (w) => /winter|snow|christmas|nativity|adoration of the shepherds/i.test(w.title) || w.genres && w.genres.includes("winter") }),
   P({ id: "s-ren", cat: "seasonal", name: "Неделя Ренессанса", sub: "Renaissance week", odds: ODDS.premium, desc: "Возрождение с повышенными шансами.", theme: "Возрождение", season: "Каждый апрель", guarantee: "superrare", pool: (w) => w.mov === "renaissance" }),
   P({ id: "s-vg", cat: "seasonal", name: "Месяц Ван Гога", sub: "Van Gogh month", odds: ODDS.themed, count: 3, desc: "Пак ко дню рождения Ван Гога (30 марта).", theme: "Винсент Ван Гог", season: "Каждый март", pool: (w) => w.artist === "Винсент Ван Гог" }),
 ];

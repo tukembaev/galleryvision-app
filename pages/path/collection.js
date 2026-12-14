@@ -65,7 +65,7 @@ function open(pid) {
 }
 function close() { drawer.classList.remove("open"); setTimeout(() => { drawer.hidden = true; }, 250); if (opener) opener.focus(); }
 drawer.addEventListener("click", (e) => { if (e.target === drawer || e.target.closest("#dr-x")) close();
-  const m = e.target.closest("[data-pm-open]"); if (m) { const cid = resolveId(m.dataset.pmOpen, "path"); const p = PBY[m.dataset.pmOpen]; close(); openPainting(cid || { title: p.t, year: String(p.y), artistName: ARTISTS[p.a].name, text: p.story }); } });
+  const m = e.target.closest("[data-pm-open]"); if (m) { const cid = (PBY[m.dataset.pmOpen] && PBY[m.dataset.pmOpen].met) || resolveId(m.dataset.pmOpen, "path"); const p = PBY[m.dataset.pmOpen]; close(); openPainting(cid || { title: p.t, year: String(p.y), artistName: ARTISTS[p.a].name, text: p.story }); } });
 document.addEventListener("keydown", (e) => { if (drawer.hidden || !drawer.classList.contains("open")) return; if (e.key === "Escape") close(); if (e.key === "Tab") { e.preventDefault(); $("#dr-x").focus(); } });
 $("#grid-wrap").addEventListener("click", (e) => { const c = e.target.closest(".ccard[data-pid]"); if (c) open(c.dataset.pid); });
 stats(); toolbar(); grid(); window.__ready = true;

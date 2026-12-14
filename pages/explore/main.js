@@ -1,13 +1,18 @@
 // Heart Gallery · Обзор — клон heypcb.ai/explore: все картины на одной карте (кластеры по стилям / жанрам) и в сетке.
 // 180 настоящих картин (тексты из heart-gallery-world) + демо-работы для плотности кластеров. Изображения — процедурные (art.js).
-import { PAINTINGS, STYLES, GENRES } from "../../assets/js/catalog/data.js";
-import { paintCanvas } from "./assets/art.js";
-import { resolveId, imageUrl } from "../../assets/js/catalog/index.js";
+import { PAINTINGS as WORLD_PAINTINGS, STYLES, GENRES } from "../../assets/js/catalog/data.js";
+// 180 картин «Галереи мира» + музейные картины из манифеста: музейные занимают места демо-работ своего стиля, размер карты не растёт
+// Только настоящие работы Метрополитен-музея (catalog/data.js строится из museum.js); демо-точек больше нет
+const PAINTINGS = WORLD_PAINTINGS;
+import { placeholderCanvas } from "../../assets/js/placeholder.js";
+import { resolveId, imageUrl, metRawUrl, IMG_W } from "../../assets/js/catalog/index.js";
 import { get, update } from "../../assets/js/core/state.js";
 import { bindHeader } from "../../assets/js/core/header.js";
 import { bindLinks } from "../../assets/js/core/links.js";
 import { exposeDev } from "../../assets/js/core/dev.js";
 import { openPainting, closePainting, isPaintingOpen } from "../../assets/js/painting-modal.js";
+import { BY_ID as STORE_BY } from "../store/assets/data.js";
+import { symbolCells, depthOrder, symbolFor, symbolName } from "./assets/symbols.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
@@ -29,8 +34,6 @@ const Z = { tiles: 0.045, tilesIn: 0.085, titles: 0.28, regionEnd: 0.26, max: 2.
 const STYLE_NAME = Object.fromEntries(STYLES);
 const GENRE_NAME = Object.fromEntries(GENRES.map((g) => [g[0], g[1]]));
 // Сколько работ в кластере (настоящие + демо). Порядок величин — как у heypcb.
-const STYLE_COUNT = { impressionism: 1820, realism: 1540, renaissance: 1410, baroque: 1280, postimpressionism: 1120, romanticism: 980, expressionism: 860, modern: 790,
-  classicism: 720, abstractionism: 640, symbolism: 560, surrealism: 520, cubism: 430, rococo: 380, ukiyoe: 340, popart: 290 };
 const TONE = {
   renaissance: ["#3b2a1a", "#8a6a3b", "#c9a46a", "#5a6b4a", "#2c3e50", "#d9c3a0"], baroque: ["#120d09", "#3a2414", "#7a4a22", "#c08a4a", "#5a1e14", "#2a1a10"],
   rococo: ["#f3d9d2", "#c9a7b8", "#9fb7c9", "#e8d3a0", "#86a07a", "#e9d8c8"], classicism: ["#2a2622", "#7b6650", "#b8a07c", "#8a1e1e", "#d8ccb4", "#3c4a5a"],
@@ -41,32 +44,29 @@ const TONE = {
   abstractionism: ["#e63027", "#1d4ed8", "#f5c400", "#111111", "#e8e4da", "#2f9e6a"], surrealism: ["#d9b26a", "#5a8ac9", "#2a2a3a", "#e8d6a8", "#9a5a2a", "#a8c9e0"],
   popart: ["#ff3b6b", "#ffd400", "#00a3e0", "#111111", "#ff7a00", "#f0f0f0"], ukiyoe: ["#1f3b6b", "#e9dfc6", "#6d8fb3", "#c23b22", "#2a2a2a", "#d9c08a"],
 };
-const MOCK_SIZES = ["60 × 80", "73 × 92", "50 × 65", "81 × 100", "100 × 81", "54 × 73", "65 × 54", "92 × 73", "46 × 55", "120 × 90", "40 × 60", "38 × 46"];
 
 const ITEMS = [];
 (function buildItems() {
-  const R = rng(20261210); let demoN = 0;
   for (const [sid] of STYLES) {
     const real = PAINTINGS.filter((p) => p.style === sid);
     const gw = {}; for (const [g] of GENRES) gw[g] = 0.15;
     real.forEach((p) => p.genres.forEach((g, j) => { gw[g] += j ? 0.6 : 1; }));
     const top = Object.entries(gw).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const topSet = new Set(top.map((t) => t[0])); const tot = top.reduce((a, b) => a + b[1], 0);
-    const pickG = () => { let r = R() * tot; for (const [g, w] of top) { if ((r -= w) <= 0) return g; } return top[0][0]; };
+    const topSet = new Set(top.map((t) => t[0]));
     real.forEach((p) => {
       const g = p.genres.find((x) => topSet.has(x)) || top[0][0];
       ITEMS.push({ real: p, style: sid, genre: g, seed: p.seed, title: p.title, by: p.artistName, year: p.year, size: p.size, likes: p.likes });
     });
-    const total = Math.max(STYLE_COUNT[sid] || 300, real.length);
-    for (let k = real.length; k < total; k++) {
-      demoN++; const seed = (R() * 4294967296) >>> 0; const g = pickG();
-      ITEMS.push({ real: null, style: sid, genre: g, seed, n: demoN, title: "Демо-работа №" + String(demoN).padStart(5, "0"), by: "Демо · " + STYLE_NAME[sid], year: "", size: MOCK_SIZES[seed % MOCK_SIZES.length], likes: 0 });
-    }
   }
-  ITEMS.forEach((it, i) => { it.i = it.i ?? i; it.i = i; const pal = TONE[it.style] || TONE.realism; it.tone = pal[it.seed % pal.length]; });
+  ITEMS.forEach((it, i) => { it.i = i; const pal = TONE[it.style] || TONE.realism; it.tone = pal[it.seed % pal.length]; });
 })();
+// Редкость точки — та же, что показывает общая модалка: редкость работы в магазине, иначе «обычная».
+// 0 обычная, 1 необычная, 2 редкая, 3 эпическая, 4 легендарная.
+const RAR_KEYS = ["common", "rare", "superrare", "mythic", "legendary"];
+const RAR_COLOR = ["#8a7a66", "#2fa36b", "#3b82f6", "#a855f7", "#f5c542"]; // цвета редкостей карточек (cards.js / магазин)
+const RAR_OF = new Uint8Array(ITEMS.length);
+ITEMS.forEach((it) => { const r = it.real && STORE_BY[it.real.id] ? STORE_BY[it.real.id].rarity : it.real && it.real.rarity ? it.real.rarity : "common"; RAR_OF[it.i] = Math.max(0, RAR_KEYS.indexOf(r)); });
 const REAL_COUNT = ITEMS.filter((x) => x.real).length;
-const paintObj = (it) => it.real || (it._po || (it._po = { id: "demo-" + it.n, seed: it.seed, style: it.style, genres: [it.genre], size: it.size }));
 
 const WORLDS = {
   styles: { key: "styles", label: "Мир стилей", heading: "Картины по <em>стилям.</em>", region: (it) => it.style, district: (it) => it.genre, rname: STYLE_NAME, dname: GENRE_NAME, other: "Другие жанры" },
@@ -138,25 +138,37 @@ function finish(L) {
   g.globalAlpha = 1;
   return L;
 }
-function layoutMap(G) {
-  const N = ITEMS.length, xs = new Float32Array(N), ys = new Float32Array(N), ts = new Float32Array(N);
-  const occ = new Set(), regions = [], districts = [], R = rng(99);
-  const local = G.map((r) => {
-    const pos = pack(r.districts.map((d) => radOf(d.items.length) * 1.08 + PX * 0.5), PX * 0.9, 1);
-    let rad = 0; pos.forEach((p) => { rad = Math.max(rad, Math.hypot(p.x, p.y) + p.r); }); return { pos, rad };
-  });
-  const rpos = pack(local.map((l) => l.rad), 2600, 1.5);
+// Карта: каждый кластер (стиль в «Мире стилей», жанр в «Мире жанров») — символ из точек на той же решётке 300 × 420.
+// Размер символа ~ √n при постоянном шаге точек (минимум — чтобы символ оставался узнаваемым); кластеры упакованы
+// по радиусам описанных окружностей символов, поэтому не перекрываются. Внутри символа: самые редкие картины — в самых
+// глубоких точках (дальше всего от границы символа), обычные — по краю.
+const LAYOUT_MS = {};
+function layoutMap(G, worldKey) {
+  const N = ITEMS.length, xs = new Float32Array(N), ys = new Float32Array(N), ts = new Float32Array(N), R = rng(99);
+  const syms = G.map((g) => { const key = symbolFor(worldKey, g.id); const r = symbolCells(key, g.count); return { key, cells: r.cells, R: r.R + PX * 0.5 }; });
+  const rpos = pack(syms.map((s) => s.R), 2600, 1.5);
+  const regions = [], districts = [];
   G.forEach((g, ri) => {
-    const cx = rpos[ri].x, cy = rpos[ri].y;
-    const reg = { id: g.id, name: g.name, count: g.count, cx, cy, r: local[ri].rad, districts: [] };
-    g.districts.forEach((d, di) => {
-      const p = local[ri].pos[di], dx = cx + p.x, dy = cy + p.y, n = d.items.length, dr = radOf(n);
-      const cells = latticeFill(dx, dy, n, occ);
-      d.items.forEach((it, j) => {
-        const c = cells[j]; xs[it.i] = c.gx * PX; ys[it.i] = c.gy * PY;
-        const q = Math.min(1, c.d / (dr + PX)); ts[it.i] = clamp(1 - 0.62 * q * q + (R() - 0.5) * 0.2, 0.25, 1);
-      });
-      const dist = { id: d.id, name: d.name, count: n, cx: dx, cy: dy, r: dr, region: reg };
+    const sym = syms[ri], gx0 = Math.round(rpos[ri].x / PX), gy0 = Math.round(rpos[ri].y / PY);
+    const cx = gx0 * PX, cy = gy0 * PY;
+    const items = g.districts.flatMap((d) => d.items);
+    items.sort((a, b) => RAR_OF[b.i] - RAR_OF[a.i] || (b.real ? 1 : 0) - (a.real ? 1 : 0) || b.likes - a.likes || a.i - b.i);
+    const order = depthOrder(sym.cells);
+    let dmax = 1; for (const c of order) dmax = Math.max(dmax, c.d);
+    const byDistrict = new Map(g.districts.map((d) => [d.id, { sx: 0, sy: 0, n: 0, pts: [] }]));
+    const dOf = new Map(); for (const d of g.districts) for (const it of d.items) dOf.set(it.i, d.id);
+    items.forEach((it, j) => {
+      const c = order[j], x = (gx0 + c.u) * PX, y = (gy0 + c.v) * PY;
+      xs[it.i] = x; ys[it.i] = y;
+      const q = 1 - Math.min(1, c.d / dmax); ts[it.i] = clamp(1 - 0.5 * q * q + (R() - 0.5) * 0.2, 0.25, 1);
+      const dd = byDistrict.get(dOf.get(it.i)); dd.sx += x; dd.sy += y; dd.n++; dd.pts.push(x, y);
+    });
+    const reg = { id: g.id, name: g.name, count: g.count, cx, cy, r: sym.R, symbol: sym.key, districts: [] };
+    g.districts.forEach((d) => {
+      const dd = byDistrict.get(d.id); if (!dd.n) return;
+      const dx = dd.sx / dd.n, dy = dd.sy / dd.n; let dr = 0;
+      for (let k = 0; k < dd.pts.length; k += 2) dr = Math.max(dr, Math.hypot(dd.pts[k] - dx, dd.pts[k + 1] - dy));
+      const dist = { id: d.id, name: d.name, count: d.items.length, cx: dx, cy: dy, r: dr, region: reg };
       districts.push(dist); reg.districts.push(dist);
     });
     regions.push(reg);
@@ -182,7 +194,7 @@ function layoutGrid(G) {
 const LAYOUTS = {};
 function getLayout(world, mode) {
   const key = world + ":" + mode;
-  if (!LAYOUTS[key]) { const G = groupsOf(WORLDS[world]); LAYOUTS[key] = mode === "map" ? layoutMap(G) : layoutGrid(G); }
+  if (!LAYOUTS[key]) { const t0 = performance.now(); const G = groupsOf(WORLDS[world]); LAYOUTS[key] = mode === "map" ? layoutMap(G, world) : layoutGrid(G); LAYOUT_MS[key] = +(performance.now() - t0).toFixed(1); console.info("[explore] layout " + key + ": " + LAYOUT_MS[key] + " ms"); }
   return LAYOUTS[key];
 }
 
@@ -243,11 +255,48 @@ function pumpThumbs(budgetMs) {
   const t0 = performance.now(); let n = 0;
   for (const [key, [i, b]] of queue) {
     queue.delete(key); if (thumbs.has(key)) continue;
-    thumbs.set(key, paintCanvas(paintObj(ITEMS[i]), b)); n++;
+    thumbs.set(key, placeholderCanvas(ITEMS[i].title, b, Math.round(b * 1.25))); n++;
     if (thumbs.size > 2600) { const first = thumbs.keys().next().value; thumbs.delete(first); }
     if (performance.now() - t0 > budgetMs) break;
   }
   return n;
+}
+
+/* ================= настоящие изображения музейных картин (только видимые плитки) ================= */
+// Ссылки ведут на images.metmuseum.org (CORS *). Грузим не больше IMG_PAR одновременно, кэш — LRU на IMG_MAX картинок.
+// Пока картинка не загрузилась или если загрузка не удалась (офлайн), плитка показывает прежнюю нейтральную заглушку.
+const IMG_PAR = 6, IMG_MAX = 700;
+const realImgs = new Map();   // i -> HTMLImageElement (готово) | "loading" | "fail"
+const imgQueue = []; let imgActive = 0, imgTick = 0;
+const TILE_W = Math.min(400, Math.round(IMG_W.tile * Math.min(2, (typeof devicePixelRatio === "number" && devicePixelRatio) || 1)));
+const realUrlOf = (it) => (it.real ? imageUrl(it.real.id, TILE_W) : null);
+function pumpImgs() {
+  while (imgActive < IMG_PAR && imgQueue.length) {
+    // берём последнюю заявку: это плитки текущего кадра
+    const i = imgQueue.pop();
+    if (realImgs.get(i) !== "queued") continue;
+    const url = realUrlOf(ITEMS[i]); if (!url) { realImgs.delete(i); continue; }
+    realImgs.set(i, "loading"); imgActive++;
+    const im = new Image(); im.decoding = "async";
+    im.onload = () => { imgActive--; realImgs.delete(i); realImgs.set(i, im); trimImgs(); dirty(); pumpImgs(); };
+    im.onerror = () => { const raw = metRawUrl(url); if (raw && im.src !== raw) { im.src = raw; return; } imgActive--; realImgs.set(i, "fail"); pumpImgs(); }; // wsrv не ответил — один раз исходный адрес Met
+    im.src = url;
+  }
+}
+function trimImgs() {
+  if (realImgs.size <= IMG_MAX) return;
+  for (const [k, v] of realImgs) { if (v instanceof Image) { realImgs.delete(k); if (realImgs.size <= IMG_MAX * 0.85) break; } }
+}
+function realImg(i) {
+  const st = realImgs.get(i);
+  if (st instanceof Image) { realImgs.delete(i); realImgs.set(i, st); return st; } // LRU: недавно нарисованные — в конец
+  if (st === undefined) {
+    if (!realUrlOf(ITEMS[i])) { realImgs.set(i, "fail"); return null; }
+    realImgs.set(i, "queued"); imgQueue.push(i);
+    if (imgQueue.length > 400) { const old = imgQueue.shift(); if (realImgs.get(old) === "queued") realImgs.delete(old); }
+    if (!imgTick) imgTick = setTimeout(() => { imgTick = 0; pumpImgs(); }, 0);
+  } else if (st === "queued") { const k = imgQueue.indexOf(i); if (k >= 0 && k !== imgQueue.length - 1) { imgQueue.splice(k, 1); imgQueue.push(i); } }
+  return null;
 }
 
 /* ================= подписи кластеров (DOM) ================= */
@@ -350,7 +399,7 @@ function draw() {
       ctx.globalAlpha = tileA * dim;
       if (tw < 30) { ctx.fillStyle = it.tone; ctx.fillRect(sx + tw * 0.18, sy, tw * 0.64, th); continue; }
       ctx.fillStyle = "#f1f1f2"; ctx.beginPath(); ctx.roundRect(sx, sy, tw, th, rr); ctx.fill();
-      const img = thumb(i, tw);
+      const img = (it.real && tw >= 30 ? realImg(i) : null) || thumb(i, tw);
       if (img) {
         const pad = th * 0.08, aw = tw - pad * 2, ah = th - pad * 2, s = Math.min(aw / img.width, ah / img.height);
         const iw = img.width * s, ih = img.height * s; ctx.drawImage(img, sx + (tw - iw) / 2, sy + (th - ih) / 2, iw, ih);
@@ -362,6 +411,25 @@ function draw() {
         ctx.fillStyle = "#6b6b74"; ctx.font = byFs.toFixed(1) + "px 'Geist Mono', ui-monospace, monospace";
         ctx.fillText(clip(it, "b", it.by.toUpperCase(), tw, byFs), sx, sy + th + 6 * Math.min(1.6, k * 2.4) + titleFs * 1.35);
       }
+    }
+  }
+  // рамки редкости (toggle «Рамки редкости»): по одному пути на цвет редкости, без новых объектов на кадр
+  if (framesOn && !trans) {
+    const dotMode = tileA <= 0.5;
+    const cell = PX * k, base = Math.max(0.9, Math.min(cell * 0.7, L.py * k * 0.55));
+    ctx.lineWidth = dotMode ? clamp(base * 0.28, 1, 2.2) : clamp(TW * k * 0.025, 1.2, 3);
+    for (let rr = 0; rr < 5; rr++) {
+      ctx.beginPath(); let any = false;
+      for (let i = 0; i < xs.length; i++) {
+        if (RAR_OF[i] !== rr) continue;
+        const x = xs[i], y = ys[i]; if (x < wx0 || x > wx1 || y < wy0 || y > wy1) continue;
+        any = true;
+        if (dotMode) { const sz = Math.max(0.8, base * ts[i]), rad = sz / 2 + Math.max(1.2, sz * 0.35), sx = x * k + vx, sy = y * k + vy; ctx.moveTo(sx + rad, sy); ctx.arc(sx, sy, rad, 0, 6.2832); }
+        else if (TW * k < 30) { const tw = TW * k, th = TH * k, sx = (x - TW / 2) * k + vx, sy = (y + TY) * k + vy; ctx.rect(sx + tw * 0.18 - 2, sy - 2, tw * 0.64 + 4, th + 4); }
+        else { const sx = (x - TW / 2) * k + vx, sy = (y + TY) * k + vy, rr2 = Math.min(8, 10 * k); ctx.roundRect(sx - 2.5, sy - 2.5, TW * k + 5, TH * k + 5, rr2 + 2); }
+      }
+      if (!any) continue;
+      ctx.strokeStyle = RAR_COLOR[rr]; ctx.globalAlpha = (rr === 0 ? 0.7 : 0.95) * (dotMode ? dotA : tileA) * (hlOn ? 0.6 : 1); ctx.stroke();
     }
   }
   ctx.globalAlpha = 1;
@@ -412,7 +480,7 @@ function updateCard() {
   if (key === lastCard) return; lastCard = key;
   const Wd = WORLDS[world];
   $("#wc-title").innerHTML = r ? esc(r.name) : Wd.heading;
-  $("#wc-count").textContent = r ? kartin(r.count) : kartin(ITEMS.length) + " · " + REAL_COUNT + " с описанием";
+  $("#wc-count").textContent = r ? kartin(r.count) : kartin(ITEMS.length);
   const shelf = r ? (world === "styles" ? r.id : r.id) : "";
   $("#wc-link").href = "../world/index.html" + (shelf ? "?shelf=" + shelf : "");
   $("#wc-link span").textContent = r ? "Открыть «" + r.name + "» в Галерее мира" : "Открыть Галерею мира";
@@ -488,10 +556,9 @@ function press(px, py) {
 // Клик по точке открывает ту же модалку, что в магазине (assets/js/painting-modal.js); кольцо выделения держится, пока модалка открыта.
 function select(i, { flyIn = false } = {}) {
   selected = i; const it = ITEMS[i], p = it.real;
-  const img = (p && imageUrl(p.id)) || paintCanvas(paintObj(it), 640).toDataURL("image/jpeg", 0.88);
+  const img = (p && imageUrl(p.id, IMG_W.large)) || undefined;
   const onClose = () => { if (selected === i) { selected = -1; dirty(); } };
-  if (p) openPainting(p.id, { img, onClose });
-  else openPainting({ demo: true, title: it.title, artistName: "Демо-работа", year: "—", movementName: STYLE_NAME[it.style], img, text: "Демо-работа: в Heart Gallery её нет — такие точки только показывают плотность кластера «" + STYLE_NAME[it.style] + "». Изображение сгенерировано." }, { onClose });
+  openPainting(p.id, { img, onClose });
   if (flyIn) setTimeout(() => { resize(); flyTo(L.xs[i], L.ys[i], Math.max(view.k, 0.5), 700); }, 60);
   dirty();
 }
@@ -567,6 +634,20 @@ $("#results").addEventListener("click", (e) => {
 });
 function clearAsk() { hl = new Set(); hlList = []; $("#results").hidden = true; askQ.value = ""; askGo.disabled = true; dirty(); }
 
+/* ================= рамки редкости (toggle) ================= */
+// Состояние хранится в localStorage; параметр ?frames=1 / ?frames=0 в адресе имеет приоритет.
+let framesOn = false;
+const framesBtn = $("#rarity-frames");
+try { framesOn = localStorage.getItem("hg-explore-frames") === "1"; } catch {}
+{ const q = new URLSearchParams(location.search).get("frames"); if (q === "1" || q === "0") framesOn = q === "1"; }
+function syncFrames() { if (!framesBtn) return; framesBtn.classList.toggle("on", framesOn); framesBtn.setAttribute("aria-pressed", String(framesOn)); }
+syncFrames();
+if (framesBtn) framesBtn.addEventListener("click", () => {
+  framesOn = !framesOn; syncFrames();
+  try { localStorage.setItem("hg-explore-frames", framesOn ? "1" : "0"); } catch {}
+  dirty();
+});
+
 /* ================= вид, мир, масштаб ================= */
 function relayout(newWorld, newMode, animate = true) {
   const prevX = Float32Array.from(posX), prevY = Float32Array.from(posY);
@@ -613,11 +694,12 @@ new ResizeObserver(() => resize()).observe(stage);
 resize();
 L = getLayout(world, mode); posX.set(L.xs); posY.set(L.ys); buildLabels();
 { const f = fitOf(L.bounds); fitK = f.k; setCenter(f.cx, f.cy, f.k * 6); flyTo(f.cx, f.cy, f.k, 1300); }
-const deep = resolveId(new URLSearchParams(location.search).get("p")); // старые id тоже
+const pParam = new URLSearchParams(location.search).get("p");
+const deep = resolveId(pParam) || (/^met-\d+$/.test(pParam || "") ? pParam : null); // старые id тоже; met-… — музейные картины
 if (deep) { const it = ITEMS.find((x) => x.real && x.real.id === deep); if (it) setTimeout(() => select(it.i, { flyIn: true }), 1350); }
 document.fonts && document.fonts.ready.then(() => { buildLabels(); clipCache.clear(); dirty(); });
 window.__ready = true;
-exposeDev("__hg", { view, items: () => ITEMS.length, real: REAL_COUNT, select: (id) => { const it = ITEMS.find((x) => x.real && x.real.id === id); if (it) select(it.i, { flyIn: true }); }, layout: () => L, state: () => ({ world, mode, k: view.k, fitK, selected, hl: hl.size }) });
+exposeDev("__hg", { view, items: () => ITEMS.length, real: REAL_COUNT, select: (id) => { const it = ITEMS.find((x) => x.real && x.real.id === id); if (it) select(it.i, { flyIn: true }); }, layout: () => L, state: () => ({ world, mode, k: view.k, fitK, selected, hl: hl.size, frames: framesOn }), layoutMs: () => ({ ...LAYOUT_MS }), symbols: () => (L ? L.regions.map((r) => [r.id, r.symbol ? symbolName(r.symbol) : null, r.count]) : []), rarity: () => RAR_OF });
 
 bindHeader();
 bindLinks(toast); // Сообщество / X / Telegram / LinkedIn — адреса из core/links.js, пустые → «Скоро»

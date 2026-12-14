@@ -1,6 +1,9 @@
-import { PAINTINGS, ARTISTS, STYLES, GENRES } from "../../assets/js/catalog/data.js";
-import { paint, drawGlobe } from "./assets/art.js";
-import { resolveId, imageUrl } from "../../assets/js/catalog/index.js";
+import { PAINTINGS as WORLD_PAINTINGS, ARTISTS, STYLES, GENRES } from "../../assets/js/catalog/data.js";
+// Только настоящие работы Метрополитен-музея (catalog/data.js строится из museum.js)
+const PAINTINGS = WORLD_PAINTINGS;
+import { drawGlobe } from "./assets/art.js";
+import { placeholder } from "../../assets/js/placeholder.js";
+import { resolveId, imageUrl, IMG_FAILED, IMG_W } from "../../assets/js/catalog/index.js";
 import { openPainting } from "../../assets/js/painting-modal.js";
 import { get, update } from "../../assets/js/core/state.js";
 import { bindHeader } from "../../assets/js/core/header.js";
@@ -146,7 +149,10 @@ const TRENDING = ["звёздная ночь", "грустные картины"
 
 /* ============ ленивые изображения ============ */
 const io = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) { const img = e.target; io.unobserve(img); loadImg(img); } }, { rootMargin: "300px 400px" });
-function loadImg(img) { const p = BY_ID.get(img.dataset.pid); img.src = paint(p, +img.dataset.px || 300); img.classList.remove("loading"); }
+function loadImg(img) { const p = BY_ID.get(img.dataset.pid); const px = +img.dataset.px || 300;
+  // музейная ссылка не открылась (офлайн / сервер недоступен) — нейтральная заглушка с названием
+  img.onerror = () => { img.onerror = null; if (p) IMG_FAILED.add(p.id); img.src = placeholder(p ? p.title : "", px, Math.round(px * 1.25)); };
+  img.src = (p && imageUrl(p.id)) || placeholder(p ? p.title : "", px, Math.round(px * 1.25)); img.decoding = "async"; img.classList.remove("loading"); }
 function hydrate(root = document) { $$("img[data-pid]:not([src])", root).forEach((img) => io.observe(img)); }
 
 /* ============ шаблоны ============ */
@@ -278,7 +284,7 @@ function setParam(k, v, def) { const u = new URL(location.href); if (v === def |
 function openP(id, { push = true } = {}) {
   const p = BY_ID.get(id); if (!p) { toast("Картина не найдена"); return; }
   if (push) setParam("p", id, "");
-  openPainting(id, { img: imageUrl(id) || paint(p, 640), onClose: () => setParam("p", "", "") });
+  openPainting(id, { img: imageUrl(id, IMG_W.large) || placeholder(p.title, 640, 800), onClose: () => setParam("p", "", "") });
 }
 
 /* ============ роутер ============ */
@@ -338,7 +344,7 @@ function drawSearch() {
     foot.innerHTML = "<span>↑↓ — выбрать · ↵ — искать</span><span>esc — закрыть</span>"; return;
   }
   const r = search(q, modal.mode); modal.items = [...r.meaning.map((x) => ({ type: "p", p: x.p })), ...r.words.map((x) => ({ type: "p", p: x.p }))];
-  const row = (x, i, rel) => { const p = x.p; return '<div class="res' + (modal.sel === i ? " sel" : "") + '" data-i="' + i + '"><div class="th"><img src="' + paint(p, 160) + '" alt=""></div><div style="min-width:0"><div class="t1"><span class="nm">' + hl(p.title, q) + '</span><span class="by">' + esc(p.artistName) + "</span>" + (rel && x.w ? '<span class="wm">СОВПАДАЮТ СЛОВА</span>' : "") + '</div><div class="d">' + hl(p.desc, q) + '</div><div class="m">' + esc(techShort(p)) + " · " + esc(sizeTxt(p)) + "</div></div>" +
+  const row = (x, i, rel) => { const p = x.p; return '<div class="res' + (modal.sel === i ? " sel" : "") + '" data-i="' + i + '"><div class="th"><img loading="lazy" decoding="async" src="' + (imageUrl(p.id) || placeholder(p.title, 160, 200)) + '" alt=""></div><div style="min-width:0"><div class="t1"><span class="nm">' + hl(p.title, q) + '</span><span class="by">' + esc(p.artistName) + "</span>" + (rel && x.w ? '<span class="wm">СОВПАДАЮТ СЛОВА</span>' : "") + '</div><div class="d">' + hl(p.desc, q) + '</div><div class="m">' + esc(techShort(p)) + " · " + esc(sizeTxt(p)) + "</div></div>" +
     (rel ? '<div class="meter" title="Близость к запросу"><div class="bars">' + [1, 2, 3, 4, 5, 6].map((k) => '<i class="' + (k <= x.rel ? "on" : "") + '" style="height:' + (4 + k * 1.7) + 'px"></i>').join("") + "</div><span>БЛИЗОСТЬ</span></div>" : '<span class="likes-r">' + I.heart + fmt(likeCount(p)) + "</span>") + "</div>"; };
   const n1 = r.meaning.length, n2 = r.words.length;
   body.innerHTML = (n1 + n2 ? '<div class="m-sum">' + n1 + " по смыслу" + (n2 ? ", ещё " + n2 + " по словам" : "") + "</div>" : '<div class="m-sum">Ничего не нашлось. Попробуйте описать настроение, сюжет или стиль.</div>') +
@@ -365,7 +371,7 @@ function drawMini() {
   const q = $("#mini-q").value.trim(); const mine = likedList(); const list = q ? mine.filter((p) => norm(p.title + " " + p.desc + " " + p.artistName).includes(norm(q))) : mine;
   modal.items = list.map((p) => ({ type: "p", p }));
   $("#mini-body").innerHTML = !mine.length ? '<div class="msg">В вашей коллекции пока нет картин — поставьте сердце любой из них.</div>' : !list.length ? '<div class="msg">Ничего не найдено по «' + esc(q) + "».</div>" :
-    list.map((p, i) => '<div class="row' + (modal.sel === i ? " sel" : "") + '" data-i="' + i + '"><span class="th"><img src="' + paint(p, 100) + '" alt=""></span><span>' + esc(p.title) + ' <span style="color:var(--text-dim)">· ' + esc(p.artistName) + "</span></span><small>" + esc(p.year) + "</small></div>").join("");
+    list.map((p, i) => '<div class="row' + (modal.sel === i ? " sel" : "") + '" data-i="' + i + '"><span class="th"><img loading="lazy" decoding="async" src="' + (imageUrl(p.id) || placeholder(p.title, 100, 125)) + '" alt=""></span><span>' + esc(p.title) + ' <span style="color:var(--text-dim)">· ' + esc(p.artistName) + "</span></span><small>" + esc(p.year) + "</small></div>").join("");
 }
 function closeModal() { if (!modal && !layer.innerHTML) return; modal = null; layer.innerHTML = ""; document.body.style.overflow = ""; }
 function moveSel(d) { if (!modal || !modal.items.length) return; const n = modal.items.length; modal.sel = modal.sel < 0 ? (d > 0 ? 0 : n - 1) : (modal.sel + d + n) % n;

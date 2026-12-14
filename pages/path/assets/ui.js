@@ -4,6 +4,7 @@ import { isDev } from "../../../assets/js/core/dev.js";
 import { mountNav } from "../../../assets/js/core/nav.js";
 import * as st from "./store.js";
 import { picUrl } from "./pic.js";
+import { placeholder } from "../../../assets/js/placeholder.js";
 import { PBY } from "./data.js";
 import { subscribe } from "../../../assets/js/core/state.js";
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -24,7 +25,7 @@ export const ICON = {
   xp: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
 };
 export function tbadge(type) { const t = TYPES[type]; return '<span class="tbadge" style="--c:' + t.color + '">' + t.icon + t.short + "</span>"; }
-export function img(pid, side = 360, alt) { const p = PBY[pid]; return '<img src="' + picUrl(p, side) + '" alt="' + esc(alt == null ? p.t : alt) + '" loading="lazy" decoding="async" draggable="false">'; }
+export function img(pid, side = 360, alt) { const p = PBY[pid]; return '<img src="' + picUrl(p, side) + '" alt="' + esc(alt == null ? p.t : alt) + '" loading="lazy" decoding="async" draggable="false" onerror="this.onerror=null;this.src=\'" + placeholder(p ? p.t : "", 360, 450) + "\'">'; }
 export const fmtDate = (t) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 export const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return n + " " + (m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c); };
 
@@ -46,7 +47,7 @@ export function headerHTML(page) {
     '<span class="stat-chip coins hide-sm" title="Монеты" id="h-coins">' + ICON.coin + st.S.coins + "</span>" +
     '<div class="proj"><button class="icon-btn" id="proj-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="proj-menu" aria-label="Другие проекты">' + ICON.grid + '</button>' +
     '<div class="proj-menu" id="proj-menu" role="menu"><p class="eyebrow">Heart Gallery</p>' + PROJECTS.map(([n, h], i) => '<a role="menuitem" tabindex="-1" href="' + h + '">' + n + "<span>0" + (i + 1) + "</span></a>").join("") +
-    '<a role="menuitem" tabindex="-1" href="index.html">Путь · Кубизм<span>06</span></a></div></div>' +
+    '<a role="menuitem" tabindex="-1" href="index.html">Путь · Постимпрессионизм<span>06</span></a></div></div>' +
     '<a class="btn sm" href="' + cont + '" data-continue id="continue-btn">' + ICON.play + '<span class="lbl-c">' + (cur ? "Продолжить" : "Повторить") + "</span></a>" +
     '</div></div><div class="hdr-bar" aria-hidden="true"><i style="transform:scaleX(0)" data-p="' + o.pct + '"></i></div></header>';
 }

@@ -4,14 +4,13 @@ import { WORKS, BY_ID, RAR, MOVE, MOVES, PATH_POINTS, PATH_PRICE, PACK, packPool
 import { get, update, commit, view, mergeOwned, pathAccess } from "../../../assets/js/core/state.js";
 import { grant as grantReward, spend } from "../../../assets/js/core/rewards.js";
 import { isDev } from "../../../assets/js/core/dev.js";
-const START_OWNED = ["pearl-earring", "milkmaid", "starry-night", "impression-sunrise", "moulin-galette", "waterlilies", "parasol", "boulevard-montmartre", "paris-rain", "bar-folies", "gris", "vollard", "braque",
-  "demoiselles", "musicians", "guernica", "bee", "elephants", "son-of-man", "treachery", "wanderer-fog", "lady-ermine", "kandinsky"];
+const START_OWNED = ["met-437879", "met-437881", "met-436535", "met-436947", "met-438817", "met-437430", "met-459110", "met-437299", "met-436964", "met-435876", "met-459092", "met-435868", "met-435844", "met-438822", "met-437835", "met-435882", "met-438417", "met-435896", "met-436819"];
 const DAY = 864e5;
 function fresh() {
   const t0 = Date.now() - 21 * DAY;
   const owned = {}; const pts = {};
   START_OWNED.forEach((id, i) => { owned[id] = { n: 1, t: t0 + i * 3600e3 }; const w = BY_ID[id]; pts[w.mov] = (pts[w.mov] || 0) + w.pts; });
-  owned["pearl-earring"].n = 2; owned["impression-sunrise"].n = 3;
+  owned["met-437879"].n = 2; owned["met-436947"].n = 3;
   return { v: 2, coins: 3200, shards: 180, owned, pts, paths: { cubism: { t: t0 + 2 * DAY } }, hist: [], packs: 2, shardsEarned: 35, noteSeen: false, ach: { path1: t0 + 2 * DAY } };
 }
 // Своё у магазина: история, паки, очки направлений, открытые пути, достижения. Монеты/осколки из fresh() не используются — кошелёк общий.

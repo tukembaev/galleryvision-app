@@ -1,0 +1,25 @@
+/* Hover card — быстрый бриф картины при наведении (assets/js/hover-card.js). Один узел .hc на страницу. */
+.hc{position:fixed;left:0;top:0;z-index:120;width:15.5rem;pointer-events:none;will-change:transform;contain:layout paint}
+.hc.mv{transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.hc-in{opacity:0;transform:translateY(4px) scale(.97);transform-origin:50% 50%;transition:opacity .16s ease-out,transform .22s cubic-bezier(.22,1,.36,1);
+  background:var(--bg,#fff);border:1px solid var(--border,#e4e4e7);border-radius:var(--radius-lg,14px);padding:.55rem;
+  box-shadow:0 1px 0 #0000000a,0 22px 44px -20px #0006;color:var(--text,#09090b);font-family:var(--font-sans,"Geist",system-ui,sans-serif);text-align:left}
+.hc.on .hc-in{opacity:1;transform:none}
+.hc-art{position:relative;aspect-ratio:4/5;border-radius:9px;overflow:hidden;
+  background:radial-gradient(circle at 50% 40%,#faf3e6,#ede0ca 60%,#e2d1b4);box-shadow:inset 0 0 0 2px var(--hc-rc,#8a7a66)}
+.hc-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s ease-out}
+.hc-art img.ld{opacity:1}
+.hc-art::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--hc-rc,#8a7a66),inset 0 0 0 5px #fff6;pointer-events:none}
+.hc-b{display:grid;gap:.22rem;padding:.6rem .2rem .15rem}
+.hc-r{display:inline-flex;align-items:center;gap:.35rem;font:500 9.5px var(--font-mono,"Geist Mono",monospace);text-transform:uppercase;letter-spacing:.12em;color:var(--hc-rc,#8a7a66)}
+.hc-r i{width:7px;height:7px;border-radius:50%;background:var(--hc-rc,#8a7a66);box-shadow:0 0 0 2px color-mix(in oklab,var(--hc-rc,#8a7a66) 22%,transparent)}
+.hc-t{font:400 1.2rem/1.12 var(--font-display,"Instrument Serif",Georgia,serif);letter-spacing:-.005em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hc-t.hc-tf{font-size:1rem;line-height:1.2;letter-spacing:.01em}
+.hc-a,.hc-m,.hc-x{font:400 10px/1.4 var(--font-mono,"Geist Mono",monospace);text-transform:uppercase;letter-spacing:.1em;color:var(--text-dim,#6b6b74)}
+.hc-m{display:flex;align-items:center;gap:.35rem}
+.hc-m i{width:6px;height:6px;border-radius:2px;flex:none}
+.hc-x{color:var(--text-muted,#52525b)}
+.hc-own{margin-top:.2rem;display:inline-flex;align-items:center;gap:.3rem;font:500 10px var(--font-mono,"Geist Mono",monospace);text-transform:uppercase;letter-spacing:.1em;color:var(--text-dim,#6b6b74)}
+.hc-own.yes{color:var(--ok,#2fa36b)}
+.hc [hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.hc-in,.hc.mv,.hc-art img{transition:none}.hc-in{transform:none}}

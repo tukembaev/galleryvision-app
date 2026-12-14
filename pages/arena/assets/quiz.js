@@ -2,7 +2,7 @@
 import * as D from "./data.js";
 import { $, $$, el, sleep, shuffle, ic, art, ring, setRing, confetti, countUp, artistAva, fmt } from "./ui.js";
 
-const PORTRAIT = { "mona-lisa": "Лиза Герардини", "pearl-earring": "Неизвестная девушка (тронье)", arnolfini: "Чета Арнольфини", meninas: "Инфанта Маргарита Тереза" };
+const PORTRAIT = { "mona-lisa": "Эразм Роттердамский", "pearl-earring": "Неизвестная молодая женщина", meninas: "Хуан де Пареха", scream: "Меда Примавези" };
 const PORTRAIT_FAKE = ["Симонетта Веспуччи", "Мария Медичи", "Жанна Самари", "Баттиста Сфорца", "Саския ван Эйленбюрх"];
 const norm = (s) => String(s).toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]/g, "");
 const pick = (arr, n, ex) => shuffle(arr.filter((x) => x !== ex)).slice(0, n);

@@ -14,13 +14,12 @@ export const SCHEMA = 4;
 const HOUR = 3600e3, DAY = 24 * HOUR;
 
 /* ---------- стартовые наборы (перенесены из стартовых моков profile, store, world) ---------- */
-export const PROFILE_START_OWNED = ["pearl-earring", "scream", "starry-night", "great-wave", "birth-venus", "night-watch", "milkmaid", "meninas", "impression-sunrise", "cafe-terrace", "kiss-klimt", "hunters-snow", "ninth-wave", "sunflowers", "third-may", "arnolfini", "grande-jatte", "moulin-galette"];
-const PROFILE_PUBLIC = new Set(["great-wave", "starry-night", "night-watch", "kiss-klimt", "scream", "meninas", "impression-sunrise"]);
-const PROFILE_TWO = new Set(["night-watch", "impression-sunrise", "cafe-terrace"]);
-export const STORE_START_OWNED = ["pearl-earring", "milkmaid", "starry-night", "impression-sunrise", "moulin-galette", "waterlilies", "parasol", "boulevard-montmartre", "paris-rain", "bar-folies", "gris", "vollard", "braque",
-  "demoiselles", "musicians", "guernica", "bee", "elephants", "son-of-man", "treachery", "wanderer-fog", "lady-ermine", "kandinsky"];
-export const PROFILE_START_LIKES = ["mona-lisa", "night-watch", "great-wave", "fighting-temeraire", "kiss-klimt", "garden-delights"];
-export const WORLD_START_LIKES = ["starry-night", "great-wave", "kiss-klimt", "nighthawks", "ninth-wave", "wanderer-fog"];
+export const PROFILE_START_OWNED = ["met-437879", "met-436819", "met-436535", "met-36491", "met-436918", "met-437394", "met-437881", "met-437869", "met-436947", "met-436532", "met-435809", "met-437854", "met-436524", "met-436545", "met-459052", "met-437654", "met-438817"];
+const PROFILE_PUBLIC = new Set(["met-36491", "met-436535", "met-437394", "met-436819", "met-437869", "met-436947"]);
+const PROFILE_TWO = new Set(["met-437394", "met-436947", "met-436532"]);
+export const STORE_START_OWNED = ["met-437879", "met-437881", "met-436535", "met-436947", "met-438817", "met-437430", "met-459110", "met-437299", "met-436964", "met-435876", "met-459092", "met-435868", "met-435844", "met-438822", "met-437835", "met-435882", "met-438417", "met-435896", "met-436819"];
+export const PROFILE_START_LIKES = ["met-459080", "met-437394", "met-36491", "met-437854", "met-436819", "met-436037"];
+export const WORLD_START_LIKES = ["met-436535", "met-36491", "met-436819", "met-436121", "met-437854", "met-438417"];
 export const START = { coins: 1240, shards: 85, xp: 1130, streak: 0, energy: ENERGY_START };
 
 // Слить запись о карточке: копий — максимум, время — самое раннее, видимость — из профиля (иначе «private»)
@@ -37,7 +36,7 @@ export function defaults(now = Date.now()) {
   const owned = {};
   PROFILE_START_OWNED.forEach((id, i) => { owned[id] = { n: PROFILE_TWO.has(id) ? 2 : 1, vis: PROFILE_PUBLIC.has(id) ? "public" : "private", t: now - (i < 6 ? (2 + i * 3) * HOUR : (i * 1.7) * DAY) }; });
   const t0 = now - 21 * DAY;
-  STORE_START_OWNED.forEach((id, i) => mergeOwned(owned, id, { n: id === "pearl-earring" ? 2 : id === "impression-sunrise" ? 3 : 1, t: t0 + i * HOUR }));
+  STORE_START_OWNED.forEach((id, i) => mergeOwned(owned, id, { n: id === "met-437879" ? 2 : id === "met-436947" ? 3 : 1, t: t0 + i * HOUR }));
   const likesAt = {}; WORLD_START_LIKES.forEach((id, i) => { likesAt[id] = now - i * DAY; });
   return {
     v: SCHEMA, user: { name: "lilrain" },
