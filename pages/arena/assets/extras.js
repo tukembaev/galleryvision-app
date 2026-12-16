@@ -1,8 +1,7 @@
-// Блоки старой «Главной», перенесённые внутрь режимов: события, загадка дня, марафон, слабые места, таблица лидеров.
-// Используются в «Испытаниях» (загадка, марафон, события), «Тренировке» (слабые места) и «С друзьями» (рейтинг).
+// Блоки старой «Главной», перенесённые внутрь режимов: события, загадка дня, марафон, слабые места.
+// Используются в «Испытаниях» (загадка, марафон, события) и «Тренировке» (слабые места).
 import * as D from "./data.js";
-import { userName } from "../../../assets/js/core/state.js";
-import { $, ic, coin, pic, art, ava, meter, secH, subTabs, toast, fmt, gain, confetti } from "./ui.js";
+import { $, ic, coin, pic, art, ava, meter, secH, toast, fmt, gain, confetti } from "./ui.js";
 import { quickRun, weakExtra } from "./flows.js";
 import { buildQs, runQuiz, stageClose } from "./quiz.js";
 
@@ -32,21 +31,6 @@ export const weakSection = () => `
   <div class="weak">${D.WEAK.map((w, k) => `<article class="wk" style="animation-delay:${k * 60}ms"><div class="wk-t"><b>${w.what}</b><span class="mono">${w.pct}%</span></div>${meter(w.pct, "var(--challenge)")}<div class="wk-p">${w.ids.map((i) => pic(i)).join("")}</div><button class="btn ghost sm" data-weak="${k}">Потренировать</button></article>`).join("")}</div>
   <div class="row-c l"><button class="btn" data-weak="all">Собрать тренировку из слабых мест</button></div>
 </section>`;
-
-export const boardSection = () => `
-<section class="sec first">${secH("Рейтинг", "Таблица <em>лидеров</em>", "Очки считаются за знания — без учёта монет и редкости карточек.")}
-  <div class="lb-top"><div class="stabs" id="lb-tabs"></div><select id="lb-mov" class="slct" hidden>${D.MOVS.map((m) => `<option>${m}</option>`).join("")}</select></div>
-  <div class="lb" id="lb"></div>
-</section>`;
-function drawBoard(tab, mov) {
-  const rows = tab === "friends" ? [...D.FRIENDS.map((f) => ({ n: f.name, v: f.rating, me: false, d: (f.level % 7) - 3 })), { n: userName(), v: D.ME.rating, me: true, d: 2 }].sort((a, b) => b.v - a.v) : D.leaderboard(tab, mov); const top = rows[0].v; const unit = tab === "friends" ? "рейтинг" : "очков";
-  $("#lb").innerHTML = rows.map((r, i) => `<div class="lb-r ${r.me ? "me" : ""}" style="animation-delay:${i * 45}ms"><b class="lb-n">${i + 1}</b><span class="ava sm" style="--c:${r.me ? "#09090b" : "#" + ((r.n.charCodeAt(0) * 4099) % 0xcccccc + 0x222222).toString(16).slice(0, 6).padEnd(6, "5")}">${r.n[0]}</span><span class="lb-name">${r.n}${r.me ? " · вы" : ""}</span><span class="lb-bar">${meter((r.v / top) * 100, r.me ? "var(--text)" : "#a1a1aa")}</span><b class="lb-v">${fmt(r.v)} <small>${unit}</small></b><span class="lb-d ${r.d > 0 ? "up" : r.d < 0 ? "dn" : ""}">${r.d > 0 ? "▲" + r.d : r.d < 0 ? "▼" + -r.d : "–"}</span></div>`).join("");
-}
-export function initBoard() {
-  let tab = "friends", mov = D.MOVS[0];
-  subTabs($("#lb-tabs"), [["friends", "Друзья"], ["week", "Неделя"], ["month", "Месяц"], ["all", "Всё время"], ["mov", "По направлениям"]], tab, (s) => { tab = s; $("#lb-mov").hidden = s !== "mov"; drawBoard(s, mov); });
-  $("#lb-mov").onchange = (e) => { mov = e.target.value; drawBoard("mov", mov); }; drawBoard(tab, mov);
-}
 
 /** Обработчики блоков выше; вешается один раз на контейнер, который сам не пересоздаётся. */
 export function bindExtras(box) {

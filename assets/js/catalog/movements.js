@@ -22,7 +22,7 @@ export const MOVEMENTS = [
   {"key":"ukiyoe","name":"Укиё-э"},
 ];
 export const MOVEMENT = Object.fromEntries(MOVEMENTS.map((m) => [m.key, m]));
-// Старые ключи и русские названия из страниц -> канонический ключ (store: neoclassicism/postimp/abstract; arena/profile/path/author — русские слова; leaderboard — 3-буквенные id)
+// Старые ключи и русские названия из страниц -> канонический ключ (store: neoclassicism/postimp/abstract; arena/profile/path/author — русские слова)
 export const MOVEMENT_ALIASES = {
   "neoclassicism": "classicism",
   "postimp": "postimpressionism",

@@ -42,9 +42,9 @@ const friendsCard = () => {
   return `<article class="mc" data-go="friends" role="link" tabindex="0" aria-label="С друзьями" style="animation-delay:160ms">
   <div class="mc-top"><span class="chip">${on.length} в сети</span><span class="mc-ico">${ic("user", 20)}</span></div>
   <h2>С друзьями</h2>
-  <p class="d">Челленджи, сравнение знаний и рейтинг среди друзей — кто сегодня впереди.</p>
+  <p class="d">Челленджи и сравнение знаний — кто сегодня впереди.</p>
   <div class="avs">${D.FRIENDS.slice(0, 5).map((f) => ava(f, "md")).join("")}</div>
-  <div class="mc-links"><button class="cb" data-go="friends" data-sub="challenges">Бросить вызов</button><button class="cb" data-go="friends" data-sub="list">Сравнить знания</button><button class="cb" data-go="friends" data-sub="board">Рейтинг</button></div>
+  <div class="mc-links"><button class="cb" data-go="friends" data-sub="challenges">Бросить вызов</button><button class="cb" data-go="friends" data-sub="list">Сравнить знания</button></div>
 </article>`;
 };
 

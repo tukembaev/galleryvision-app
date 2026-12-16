@@ -1,3 +1,4 @@
+// Обзор: карта, где точки складываются в знаки стилей и жанров (DECISIONS.md E9–E14: фильтр редкости, автомасштаб, предпросмотр).
 // Heart Gallery · Обзор — клон heypcb.ai/explore: все картины на одной карте (кластеры по стилям / жанрам) и в сетке.
 // 180 настоящих картин (тексты из heart-gallery-world) + демо-работы для плотности кластеров. Изображения — процедурные (art.js).
 import { PAINTINGS as WORLD_PAINTINGS, STYLES, GENRES } from "../../assets/js/catalog/data.js";
@@ -11,8 +12,8 @@ import { bindHeader } from "../../assets/js/core/header.js";
 import { bindLinks } from "../../assets/js/core/links.js";
 import { exposeDev } from "../../assets/js/core/dev.js";
 import { openPainting, closePainting, isPaintingOpen } from "../../assets/js/painting-modal.js";
-import { BY_ID as STORE_BY } from "../store/assets/data.js";
-import { symbolCells, depthOrder, symbolFor, symbolName } from "./assets/symbols.js";
+import { BY_ID as STORE_BY, RAR as STORE_RAR } from "../store/assets/data.js";
+import { symbolCells, depthOrder, symbolFor, symbolName } from "./assets/symbols.js?v=wx2";
 
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
@@ -64,7 +65,11 @@ const ITEMS = [];
 // 0 обычная, 1 необычная, 2 редкая, 3 эпическая, 4 легендарная.
 const RAR_KEYS = ["common", "rare", "superrare", "mythic", "legendary"];
 const RAR_COLOR = ["#8a7a66", "#2fa36b", "#3b82f6", "#a855f7", "#f5c542"]; // цвета редкостей карточек (cards.js / магазин)
+RAR_KEYS.forEach((k, j) => { if (STORE_RAR && STORE_RAR[k] && STORE_RAR[k].color) RAR_COLOR[j] = STORE_RAR[k].color; }); // те же цвета, что у рамок карточек
+const RAR_LABEL = RAR_KEYS.map((k) => (STORE_RAR && STORE_RAR[k] && STORE_RAR[k].label) || k);
 const RAR_OF = new Uint8Array(ITEMS.length);
+const ALL_VIS = new Uint8Array(ITEMS.length).fill(1);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 ITEMS.forEach((it) => { const r = it.real && STORE_BY[it.real.id] ? STORE_BY[it.real.id].rarity : it.real && it.real.rarity ? it.real.rarity : "common"; RAR_OF[it.i] = Math.max(0, RAR_KEYS.indexOf(r)); });
 const REAL_COUNT = ITEMS.filter((x) => x.real).length;
 
@@ -72,9 +77,9 @@ const WORLDS = {
   styles: { key: "styles", label: "Мир стилей", heading: "Картины по <em>стилям.</em>", region: (it) => it.style, district: (it) => it.genre, rname: STYLE_NAME, dname: GENRE_NAME, other: "Другие жанры" },
   genres: { key: "genres", label: "Мир жанров", heading: "Картины по <em>жанрам.</em>", region: (it) => it.genre, district: (it) => it.style, rname: GENRE_NAME, dname: STYLE_NAME, other: "Другие стили" },
 };
-function groupsOf(W) {
+function groupsOf(W, rf = -1) {
   const reg = new Map();
-  for (const it of ITEMS) { const r = W.region(it), d = W.district(it); if (!reg.has(r)) reg.set(r, new Map()); const dm = reg.get(r); if (!dm.has(d)) dm.set(d, []); dm.get(d).push(it); }
+  for (const it of ITEMS) { if (rf >= 0 && RAR_OF[it.i] !== rf) continue; const r = W.region(it), d = W.district(it); if (!reg.has(r)) reg.set(r, new Map()); const dm = reg.get(r); if (!dm.has(d)) dm.set(d, []); dm.get(d).push(it); }
   return [...reg].map(([id, dm]) => {
     let ds = [...dm].map(([did, list]) => ({ id: did, name: W.dname[did], items: list })).sort((a, b) => b.items.length - a.items.length);
     if (ds.length > 5) { const rest = ds.slice(5); ds = ds.slice(0, 5); ds.push({ id: "other", name: W.other, items: rest.flatMap((d) => d.items) }); }
@@ -121,11 +126,14 @@ function latticeFill(cx, cy, n, occ) {
 function finish(L) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const hash = new Map();
+  L.vis = CUR_VIS || ALL_VIS;
   for (let i = 0; i < ITEMS.length; i++) {
+    if (!L.vis[i]) continue;
     const x = L.xs[i], y = L.ys[i];
     x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
     hash.set(Math.round(x / PX) * 65536 + Math.round((y - L.oy) / L.py), i);
   }
+  if (x0 === Infinity) { x0 = y0 = -PX; x1 = y1 = PX; }
   L.bounds = { x0: x0 - PX, y0: y0 - L.py * 1.6, x1: x1 + PX, y1: y1 + L.py * 1.4 };
   L.hash = hash;
   // миникарта: фон один раз на раскладку
@@ -134,7 +142,7 @@ function finish(L) {
   const bw = L.bounds.x1 - L.bounds.x0, bh = L.bounds.y1 - L.bounds.y0, s = Math.min(164 / bw, 98 / bh);
   L.mini = { s, ox: (176 - bw * s) / 2 - L.bounds.x0 * s, oy: (110 - bh * s) / 2 - L.bounds.y0 * s, canvas: mc };
   g.fillStyle = "#09090b";
-  for (let i = 0; i < ITEMS.length; i += 1) { g.globalAlpha = 0.22; g.fillRect(L.xs[i] * s + L.mini.ox - 0.45, L.ys[i] * s + L.mini.oy - 0.45, 0.9, 0.9); }
+  for (let i = 0; i < ITEMS.length; i += 1) { if (!L.vis[i]) continue; g.globalAlpha = 0.22; g.fillRect(L.xs[i] * s + L.mini.ox - 0.45, L.ys[i] * s + L.mini.oy - 0.45, 0.9, 0.9); }
   g.globalAlpha = 1;
   return L;
 }
@@ -192,9 +200,21 @@ function layoutGrid(G) {
   return finish({ mode: "grid", py: GPY, oy: 0, xs, ys, ts, regions, districts: [] });
 }
 const LAYOUTS = {};
-function getLayout(world, mode) {
-  const key = world + ":" + mode;
-  if (!LAYOUTS[key]) { const t0 = performance.now(); const G = groupsOf(WORLDS[world]); LAYOUTS[key] = mode === "map" ? layoutMap(G, world) : layoutGrid(G); LAYOUT_MS[key] = +(performance.now() - t0).toFixed(1); console.info("[explore] layout " + key + ": " + LAYOUT_MS[key] + " ms"); }
+let CUR_VIS = null; // маска видимых точек для строящейся раскладки (фильтр редкости)
+// rf = -1 — все картины; 0…4 — только одна редкость: те же знаки, собранные только из её точек (меньше точек — меньше знак).
+// Скрытые точки остаются на своих местах из полной раскладки и гаснут.
+function getLayout(world, mode, rf = -1) {
+  const key = world + ":" + mode + ":" + rf;
+  if (!LAYOUTS[key]) {
+    const base = rf >= 0 ? getLayout(world, mode, -1) : null;
+    const t0 = performance.now();
+    CUR_VIS = rf >= 0 ? Uint8Array.from(RAR_OF, (r) => (r === rf ? 1 : 0)) : null;
+    const G = groupsOf(WORLDS[world], rf);
+    const Lx = mode === "map" ? layoutMap(G, world) : layoutGrid(G);
+    CUR_VIS = null;
+    if (base) for (let i = 0; i < ITEMS.length; i++) if (!Lx.vis[i]) { Lx.xs[i] = base.xs[i]; Lx.ys[i] = base.ys[i]; Lx.ts[i] = base.ts[i]; }
+    LAYOUTS[key] = Lx; LAYOUT_MS[key] = +(performance.now() - t0).toFixed(1);
+  }
   return LAYOUTS[key];
 }
 
@@ -209,6 +229,8 @@ let trans = null; // { fx, fy, t0, dur }
 let fly = null;   // { from:{cx,cy,k}, to:{cx,cy,k}, t0, dur }
 let hover = -1, selected = -1;
 let hl = new Set(), hlList = [], hlPos = -1;
+let rarF = -1; // фильтр редкости: -1 — все (точки нейтральные), 0…4 — одна редкость в её цвете
+{ const q = new URLSearchParams(location.search).get("rar"); const j = RAR_KEYS.indexOf(q); if (j >= 0) rarF = j; }
 let raf = 0;
 const posX = new Float32Array(ITEMS.length), posY = new Float32Array(ITEMS.length);
 
@@ -219,7 +241,7 @@ function resize() {
   W = Math.max(1, r.width); H = Math.max(1, r.height); DPR = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   if (!first) { view.x = W / 2 - cx * view.k; view.y = H / 2 - cy * view.k; }
-  if (L) fitK = fitOf(L.bounds).k;
+  if (L) fitK = fitL().k;
   miniC.width = 176 * DPR; miniC.height = 110 * DPR;
   dirty();
 }
@@ -228,17 +250,21 @@ function fitOf(b, pad = { t: 150, b: 130, l: 40, r: 40 }) {
   const k = Math.min((W - pad.l - pad.r) / bw, (H - pad.t - pad.b) / bh);
   return { k, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 - (pad.b - pad.t) / 2 / k };
 }
+// Автомасштаб: вся карта в кадре по самому большому знаку; если знаки маленькие (фильтр редкости) — приближаем,
+// но не дальше порога плиток, чтобы точки оставались точками и знаки читались крупнее.
+const FIT_MAX = Z.tiles * 0.85;
+function fitL() { const f = fitOf(L.bounds); f.k = Math.min(f.k, FIT_MAX); return f; }
 const center = () => ({ cx: (W / 2 - view.x) / view.k, cy: (H / 2 - view.y) / view.k, k: view.k });
 function setCenter(cx, cy, k) { view.k = k; view.x = W / 2 - cx * k; view.y = H / 2 - cy * k; }
 const minK = () => fitK * 0.5;
-function flyTo(cx, cy, k, dur = 750) { k = clamp(k, minK(), Z.max); fly = { from: center(), to: { cx, cy, k }, t0: performance.now(), dur }; dirty(); }
+function flyTo(cx, cy, k, dur = 750) { k = clamp(k, minK(), Z.max); if (RM) dur = 1; fly = { from: center(), to: { cx, cy, k }, t0: performance.now(), dur }; dirty(); }
 function flyBounds(b, maxK = 0.6, dur = 800) { const f = fitOf(b, { t: 120, b: 140, l: 60, r: 60 }); flyTo(f.cx, f.cy, Math.min(f.k, maxK), dur); }
 function zoomAt(px, py, f) {
   fly = null; const k = clamp(view.k * f, minK(), Z.max); const wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
   view.k = k; view.x = px - wx * k; view.y = py - wy * k; dirty();
 }
 function zoomBy(f) { const c = center(); flyTo(c.cx, c.cy, view.k * f, 380); }
-function fit(dur = 800) { const f = fitOf(L.bounds); fitK = f.k; flyTo(f.cx, f.cy, f.k, dur); }
+function fit(dur = 800) { const f = fitL(); fitK = f.k; flyTo(f.cx, f.cy, f.k, dur); }
 function dirty() { if (!raf) raf = requestAnimationFrame(frame); }
 
 /* ================= миниатюры ================= */
@@ -341,7 +367,7 @@ function frame(now) {
   }
   let tr = 0;
   if (trans) {
-    const t = clamp((now - trans.t0) / trans.dur, 0, 1); tr = t;
+    const t = clamp((now - trans.t0) / trans.dur, 0, 1); tr = t; trans.u = easeOut(t);
     for (let i = 0; i < ITEMS.length; i++) {
       const d = trans.delay[i], u = easeInOut(clamp((t - d) / (1 - 0.35), 0, 1));
       posX[i] = lerp(trans.fx[i], L.xs[i], u); posY[i] = lerp(trans.fy[i], L.ys[i], u);
@@ -357,6 +383,9 @@ function frame(now) {
   if (again) dirty();
 }
 
+// категория точки: -1 скрыта, 0 видна, 2 проявляется, 3 гаснет (во время смены редкости)
+function vc(i) { const v = L.vis[i]; if (!trans || !trans.fv) return v ? 0 : -1; const f = trans.fv[i]; return v ? (f ? 0 : 2) : (f ? 3 : -1); }
+const dotColor = () => (rarF >= 0 ? RAR_COLOR[rarF] : "#09090b");
 function draw() {
   const k = view.k, vx = view.x, vy = view.y;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -374,17 +403,21 @@ function draw() {
   // 1) точки-полутон
   if (dotA > 0.01) {
     const cell = PX * k, base = Math.max(0.9, Math.min(cell * 0.7, L.py * k * 0.55)), round = base > 2.4;
-    for (const pass of [0, 1]) {
-      if (pass === 1 && !hlOn) break;
+    const baseA = hlOn ? 0.14 : rarF >= 0 ? 0.95 : 0.8 - 0.3 * smooth(0.006, Z.tilesIn, k);
+    // проходы: 0 — точки, 1 — подсветка поиска, 2 — проявляются, 3 — гаснут (смена редкости)
+    for (const pass of [0, 1, 2, 3]) {
+      if (pass === 1 && !hlOn) continue;
+      if (pass >= 2 && !(trans && trans.fv)) break;
       ctx.beginPath();
       for (let i = 0; i < xs.length; i++) {
         const x = xs[i], y = ys[i]; if (x < wx0 || x > wx1 || y < wy0 || y > wy1) continue;
-        if ((pass === 1) !== hl.has(i)) continue;
+        const c = vc(i); if (c < 0 || c !== (pass === 1 ? 0 : pass)) continue;
+        if (pass <= 1 && (pass === 1) !== hl.has(i)) continue;
         const s = pass ? Math.max(5, base * 1.6) : Math.max(0.8, base * ts[i]), sx = x * k + vx, sy = y * k + vy;
         if (round || pass) { ctx.moveTo(sx + s / 2, sy); ctx.arc(sx, sy, s / 2, 0, 6.2832); } else ctx.rect(sx - s / 2, sy - s / 2, s, s);
       }
-      ctx.fillStyle = pass ? "#d4342a" : "#09090b";
-      ctx.globalAlpha = dotA * (pass ? 1 : hlOn ? 0.14 : 0.8 - 0.3 * smooth(0.006, Z.tilesIn, k));
+      ctx.fillStyle = pass === 1 ? "#d4342a" : pass === 3 ? trans.fromCol : dotColor();
+      ctx.globalAlpha = dotA * (pass === 1 ? 1 : pass === 2 ? baseA * trans.u : pass === 3 ? trans.fromA * (1 - trans.u) : baseA);
       ctx.fill();
     }
   }
@@ -394,8 +427,9 @@ function draw() {
     const titleFs = clamp(k * 30, 8.5, 13), byFs = Math.max(7.5, titleFs * 0.78);
     for (let i = 0; i < xs.length; i++) {
       const x = xs[i], y = ys[i]; if (x < wx0 || x > wx1 || y < wy0 || y > wy1) continue;
+      const c = vc(i); if (c < 0) continue;
       const it = ITEMS[i], sx = (x - TW / 2) * k + vx, sy = (y + TY) * k + vy;
-      const dim = hlOn && !hl.has(i) ? 0.22 : 1;
+      const dim = (hlOn && !hl.has(i) ? 0.22 : 1) * (c === 2 ? trans.u : c === 3 ? 1 - trans.u : 1);
       ctx.globalAlpha = tileA * dim;
       if (tw < 30) { ctx.fillStyle = it.tone; ctx.fillRect(sx + tw * 0.18, sy, tw * 0.64, th); continue; }
       ctx.fillStyle = "#f1f1f2"; ctx.beginPath(); ctx.roundRect(sx, sy, tw, th, rr); ctx.fill();
@@ -404,6 +438,7 @@ function draw() {
         const pad = th * 0.08, aw = tw - pad * 2, ah = th - pad * 2, s = Math.min(aw / img.width, ah / img.height);
         const iw = img.width * s, ih = img.height * s; ctx.drawImage(img, sx + (tw - iw) / 2, sy + (th - ih) / 2, iw, ih);
       } else if (k > 0.6) { ctx.strokeStyle = "#d4d4d8"; ctx.lineWidth = 1; ctx.stroke(); }
+      if (rarF >= 0 && c !== 3) { ctx.strokeStyle = RAR_COLOR[rarF]; ctx.lineWidth = clamp(tw * 0.02, 1, 2.5); ctx.beginPath(); ctx.roundRect(sx - 1.5, sy - 1.5, tw + 3, th + 3, rr + 1.5); ctx.stroke(); }
       if (showTitles) {
         ctx.globalAlpha = tileA * dim * smooth(Z.titles, Z.titles + 0.06, k);
         ctx.fillStyle = "#09090b"; ctx.font = "500 " + titleFs.toFixed(1) + "px 'Geist Mono', ui-monospace, monospace"; ctx.textBaseline = "top";
@@ -411,25 +446,6 @@ function draw() {
         ctx.fillStyle = "#6b6b74"; ctx.font = byFs.toFixed(1) + "px 'Geist Mono', ui-monospace, monospace";
         ctx.fillText(clip(it, "b", it.by.toUpperCase(), tw, byFs), sx, sy + th + 6 * Math.min(1.6, k * 2.4) + titleFs * 1.35);
       }
-    }
-  }
-  // рамки редкости (toggle «Рамки редкости»): по одному пути на цвет редкости, без новых объектов на кадр
-  if (framesOn && !trans) {
-    const dotMode = tileA <= 0.5;
-    const cell = PX * k, base = Math.max(0.9, Math.min(cell * 0.7, L.py * k * 0.55));
-    ctx.lineWidth = dotMode ? clamp(base * 0.28, 1, 2.2) : clamp(TW * k * 0.025, 1.2, 3);
-    for (let rr = 0; rr < 5; rr++) {
-      ctx.beginPath(); let any = false;
-      for (let i = 0; i < xs.length; i++) {
-        if (RAR_OF[i] !== rr) continue;
-        const x = xs[i], y = ys[i]; if (x < wx0 || x > wx1 || y < wy0 || y > wy1) continue;
-        any = true;
-        if (dotMode) { const sz = Math.max(0.8, base * ts[i]), rad = sz / 2 + Math.max(1.2, sz * 0.35), sx = x * k + vx, sy = y * k + vy; ctx.moveTo(sx + rad, sy); ctx.arc(sx, sy, rad, 0, 6.2832); }
-        else if (TW * k < 30) { const tw = TW * k, th = TH * k, sx = (x - TW / 2) * k + vx, sy = (y + TY) * k + vy; ctx.rect(sx + tw * 0.18 - 2, sy - 2, tw * 0.64 + 4, th + 4); }
-        else { const sx = (x - TW / 2) * k + vx, sy = (y + TY) * k + vy, rr2 = Math.min(8, 10 * k); ctx.roundRect(sx - 2.5, sy - 2.5, TW * k + 5, TH * k + 5, rr2 + 2); }
-      }
-      if (!any) continue;
-      ctx.strokeStyle = RAR_COLOR[rr]; ctx.globalAlpha = (rr === 0 ? 0.7 : 0.95) * (dotMode ? dotA : tileA) * (hlOn ? 0.6 : 1); ctx.stroke();
     }
   }
   ctx.globalAlpha = 1;
@@ -521,6 +537,7 @@ function endPtr(e) {
 }
 stage.addEventListener("pointerup", endPtr); stage.addEventListener("pointercancel", endPtr);
 stage.addEventListener("pointerleave", () => setHover(-1));
+addEventListener("wheel", hidePv, { passive: true });
 stage.addEventListener("wheel", (e) => {
   e.preventDefault(); const r = stage.getBoundingClientRect();
   const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
@@ -530,21 +547,41 @@ stage.addEventListener("dblclick", (e) => { const r = stage.getBoundingClientRec
 
 function hit(px, py) {
   if (!L) return -1; const k = view.k, wx = (px - view.x) / k, wy = (py - view.y) / k;
-  const i = L.hash.get(Math.round(wx / PX) * 65536 + Math.round((wy - L.oy) / L.py)); if (i === undefined) return -1;
+  const i = L.hash.get(Math.round(wx / PX) * 65536 + Math.round((wy - L.oy) / L.py)); if (i === undefined || !L.vis[i]) return -1;
   if (k >= Z.tiles) { const x = L.xs[i], y = L.ys[i]; if (Math.abs(wx - x) > TW / 2 + 8 || wy < y + TY - 8 || wy > y + TY + TH + (k >= Z.titles ? 70 : 8)) return -1; }
   return i;
 }
-const tip = $("#tip");
+/* предпросмотр при наведении: только крупная картина в рамке редкости, без текста (в духе общего hover card).
+   На canvas нет DOM-узлов под attachHoverCard, поэтому свой лёгкий узел; клик — общая модалка «Подробнее». */
+const PV_MQ = matchMedia("(hover: hover) and (pointer: fine)");
+const pv = document.createElement("div"); pv.className = "pv"; pv.setAttribute("aria-hidden", "true"); pv.innerHTML = "<img alt=\"\" decoding=\"async\">"; document.body.appendChild(pv);
+const pvImg = pv.firstChild; let pvT = 0, pvI = -1, pvX = 0, pvY = 0;
+function placePv() {
+  const w = pv.offsetWidth || 280, h = pv.offsetHeight || 340, r = stage.getBoundingClientRect();
+  let x = r.left + pvX + 22, y = r.top + pvY - h / 2;
+  if (x + w > innerWidth - 12) x = r.left + pvX - w - 22;
+  y = clamp(y, 60, innerHeight - h - 12);
+  pv.style.transform = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0)";
+}
+function showPv(i) {
+  const p = ITEMS[i] && ITEMS[i].real; if (!p) return;
+  pvI = i; const url = imageUrl(p.id, IMG_W.hover);
+  pv.style.setProperty("--rc", RAR_COLOR[RAR_OF[i]]); pv.style.setProperty("--ar", String(p.ar || 0.8));
+  pv.classList.remove("ld"); pvImg.onload = () => { if (pvI === i) pv.classList.add("ld"); };
+  pvImg.onerror = () => { const raw = metRawUrl(url); if (raw && pvImg.src !== raw) pvImg.src = raw; }; // wsrv не ответил — один раз исходный адрес Met
+  pvImg.src = url || ""; placePv(); pv.classList.add("on");
+}
+function hidePv() { clearTimeout(pvT); pvI = -1; pv.classList.remove("on"); }
 function setHover(i, px, py) {
-  if (i !== hover) { hover = i; stage.classList.toggle("over", i >= 0); dirty(); }
-  const showTip = i >= 0 && view.k < Z.titles;
-  if (showTip) {
-    const it = ITEMS[i]; tip.innerHTML = "<b>" + esc(it.title) + "</b><span>" + esc(it.by) + (it.year ? " · " + esc(it.year) : "") + "</span>";
-    tip.hidden = false; tip.style.left = Math.min(px + 14, W - 250) + "px"; tip.style.top = Math.max(8, py - 46) + "px";
-  } else tip.hidden = true;
+  pvX = px; pvY = py;
+  if (i !== hover) {
+    hover = i; stage.classList.toggle("over", i >= 0); dirty(); clearTimeout(pvT);
+    if (i >= 0 && PV_MQ.matches && !trans) { const quick = pv.classList.contains("on"); pvT = setTimeout(() => showPv(i), quick ? 40 : 240); } else hidePv();
+  } else if (pvI >= 0) placePv();
 }
 function press(px, py) {
-  const i = hit(px, py);
+  const i = hit(px, py); hidePv();
+  if (i >= 0) { select(i); return; } // клик по точке или плитке — общая модалка «Подробнее»
   if (view.k < Z.tiles) {
     const wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
     flyTo(wx, wy, Math.min(0.12, Math.max(view.k * 5, 0.06)), 650); return;
@@ -615,7 +652,7 @@ document.querySelectorAll("[data-top]").forEach((b) => b.addEventListener("click
 $("#ask").addEventListener("submit", (e) => { e.preventDefault(); runAsk(); });
 function runAsk() {
   const q = askQ.value.trim(); if (!q) return; const toks = tokens(q);
-  const ranked = ITEMS.filter((it) => it.real).map((it) => ({ it, s: score(it.real, toks, q) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || b.it.likes - a.it.likes).slice(0, topN);
+  const ranked = ITEMS.filter((it) => it.real && L.vis[it.i]).map((it) => ({ it, s: score(it.real, toks, q) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || b.it.likes - a.it.likes).slice(0, topN);
   hlList = ranked.map((x) => x.it.i); hl = new Set(hlList); hlPos = -1;
   const res = $("#results");
   if (!ranked.length) { res.hidden = false; res.innerHTML = '<span class="rq">Ничего не нашлось по «' + esc(q) + '» — попробуйте стиль, жанр или художника.</span><button type="button" class="rb" data-res="clear">Сбросить ✕</button>'; dirty(); return; }
@@ -634,34 +671,41 @@ $("#results").addEventListener("click", (e) => {
 });
 function clearAsk() { hl = new Set(); hlList = []; $("#results").hidden = true; askQ.value = ""; askGo.disabled = true; dirty(); }
 
-/* ================= рамки редкости (toggle) ================= */
-// Состояние хранится в localStorage; параметр ?frames=1 / ?frames=0 в адресе имеет приоритет.
-let framesOn = false;
-const framesBtn = $("#rarity-frames");
-try { framesOn = localStorage.getItem("hg-explore-frames") === "1"; } catch {}
-{ const q = new URLSearchParams(location.search).get("frames"); if (q === "1" || q === "0") framesOn = q === "1"; }
-function syncFrames() { if (!framesBtn) return; framesBtn.classList.toggle("on", framesOn); framesBtn.setAttribute("aria-pressed", String(framesOn)); }
-syncFrames();
-if (framesBtn) framesBtn.addEventListener("click", () => {
-  framesOn = !framesOn; syncFrames();
-  try { localStorage.setItem("hg-explore-frames", framesOn ? "1" : "0"); } catch {}
-  dirty();
-});
+/* ================= фильтр редкости: «Все» или одна редкость ================= */
+// Минималистичные переключатели вместо кнопки «Рамки редкости». По умолчанию «Все» — точки нейтральные.
+// Выбор редкости — те же знаки только из её точек, в цвете редкости; масштаб подстраивается (fitL).
+const rarBar = $("#rar");
+const RAR_N = RAR_KEYS.map((_, j) => { let n = 0; for (let i = 0; i < ITEMS.length; i++) if (RAR_OF[i] === j) n++; return n; });
+if (rarBar) {
+  rarBar.innerHTML = '<button type="button" class="rt" data-rar="-1" title="Все картины · ' + kartin(ITEMS.length) + '">Все</button>' +
+    RAR_KEYS.map((k, j) => (RAR_N[j] ? '<button type="button" class="rt" data-rar="' + j + '" style="--rc:' + RAR_COLOR[j] + '" title="' + esc(RAR_LABEL[j]) + " · " + kartin(RAR_N[j]) + '"><i aria-hidden="true"></i><span>' + esc(RAR_LABEL[j]) + "</span></button>" : "")).join("");
+  rarBar.addEventListener("click", (e) => { const b = e.target.closest("[data-rar]"); if (b) setRar(+b.dataset.rar); });
+}
+function syncRar() { if (!rarBar) return; rarBar.querySelectorAll("[data-rar]").forEach((b) => { const on = +b.dataset.rar === rarF; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); }
+syncRar();
+function setRar(r) {
+  if (r === rarF || trans) return;
+  const fromCol = dotColor(); rarF = r; syncRar(); hidePv();
+  if (hl.size) clearAsk(); if (selected >= 0) closePanel();
+  try { const u = new URL(location.href); if (r >= 0) u.searchParams.set("rar", RAR_KEYS[r]); else u.searchParams.delete("rar"); history.replaceState(history.state, "", u); } catch {}
+  relayout(world, mode, !RM, { fromCol, quick: true });
+}
 
 /* ================= вид, мир, масштаб ================= */
-function relayout(newWorld, newMode, animate = true) {
-  const prevX = Float32Array.from(posX), prevY = Float32Array.from(posY);
-  world = newWorld; mode = newMode; L = getLayout(world, mode);
+function relayout(newWorld, newMode, animate = true, o = {}) {
+  const prevX = Float32Array.from(posX), prevY = Float32Array.from(posY), prevVis = L ? L.vis : ALL_VIS;
+  const fromCol = o.fromCol || dotColor(), fromA = fromCol === "#09090b" ? 0.7 : 0.95;
+  world = newWorld; mode = newMode; L = getLayout(world, mode, rarF);
   document.querySelectorAll("[data-mode]").forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   document.querySelectorAll("[data-world]").forEach((b) => { const on = b.dataset.world === world; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   buildLabels(); lastCard = ""; hover = -1;
-  const f = fitOf(L.bounds); fitK = f.k;
+  const f = fitL(); fitK = f.k; const dur = o.quick ? 650 : 1100;
   if (animate) {
     const delay = new Float32Array(ITEMS.length); const R = rng(3);
     for (let i = 0; i < ITEMS.length; i++) delay[i] = R() * 0.35;
-    trans = { fx: prevX, fy: prevY, delay, t0: performance.now(), dur: 1100 };
-    if (selected >= 0) flyTo(L.xs[selected], L.ys[selected], view.k, 1100); else flyTo(f.cx, f.cy, f.k, 1100);
-  } else { posX.set(L.xs); posY.set(L.ys); }
+    trans = { fx: prevX, fy: prevY, delay, t0: performance.now(), dur, fv: prevVis, fromCol, fromA, u: 0 };
+    if (selected >= 0) flyTo(L.xs[selected], L.ys[selected], view.k, dur); else flyTo(f.cx, f.cy, f.k, dur);
+  } else { posX.set(L.xs); posY.set(L.ys); setCenter(f.cx, f.cy, f.k); }
   dirty();
 }
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.mode !== mode && !trans) relayout(world, b.dataset.mode); }));
@@ -671,7 +715,6 @@ $("#zoom-out").addEventListener("click", () => zoomBy(1 / 1.8));
 $("#zoom-fit").addEventListener("click", () => fit());
 $("#zoom-pct").addEventListener("click", () => { if (view.k < 0.9) { const c = center(); flyTo(c.cx, c.cy, 1, 700); } else fit(); });
 $("#cmdk").addEventListener("click", () => askQ.focus());
-$("#new-btn").addEventListener("click", () => toast("Подборки появятся позже — это демо-страница"));
 
 addEventListener("keydown", (e) => {
   const typing = e.target.closest && e.target.closest("input, textarea");
@@ -692,14 +735,14 @@ function toast(msg) { const t = document.createElement("div"); t.className = "to
 /* ================= старт ================= */
 new ResizeObserver(() => resize()).observe(stage);
 resize();
-L = getLayout(world, mode); posX.set(L.xs); posY.set(L.ys); buildLabels();
-{ const f = fitOf(L.bounds); fitK = f.k; setCenter(f.cx, f.cy, f.k * 6); flyTo(f.cx, f.cy, f.k, 1300); }
+L = getLayout(world, mode, rarF); posX.set(L.xs); posY.set(L.ys); buildLabels();
+{ const f = fitL(); fitK = f.k; setCenter(f.cx, f.cy, RM ? f.k : f.k * 6); flyTo(f.cx, f.cy, f.k, 1300); }
 const pParam = new URLSearchParams(location.search).get("p");
 const deep = resolveId(pParam) || (/^met-\d+$/.test(pParam || "") ? pParam : null); // старые id тоже; met-… — музейные картины
 if (deep) { const it = ITEMS.find((x) => x.real && x.real.id === deep); if (it) setTimeout(() => select(it.i, { flyIn: true }), 1350); }
 document.fonts && document.fonts.ready.then(() => { buildLabels(); clipCache.clear(); dirty(); });
 window.__ready = true;
-exposeDev("__hg", { view, items: () => ITEMS.length, real: REAL_COUNT, select: (id) => { const it = ITEMS.find((x) => x.real && x.real.id === id); if (it) select(it.i, { flyIn: true }); }, layout: () => L, state: () => ({ world, mode, k: view.k, fitK, selected, hl: hl.size, frames: framesOn }), layoutMs: () => ({ ...LAYOUT_MS }), symbols: () => (L ? L.regions.map((r) => [r.id, r.symbol ? symbolName(r.symbol) : null, r.count]) : []), rarity: () => RAR_OF });
+exposeDev("__hg", { view, items: () => ITEMS.length, real: REAL_COUNT, select: (id) => { const it = ITEMS.find((x) => x.real && x.real.id === id); if (it) select(it.i, { flyIn: true }); }, layout: () => L, state: () => ({ world, mode, k: view.k, fitK, selected, hl: hl.size, rarity: rarF }), layoutMs: () => ({ ...LAYOUT_MS }), symbols: () => (L ? L.regions.map((r) => [r.id, r.symbol ? symbolName(r.symbol) : null, r.count]) : []), rarOf: () => RAR_OF });
 
 bindHeader();
 bindLinks(toast); // Сообщество / X / Telegram / LinkedIn — адреса из core/links.js, пустые → «Скоро»

@@ -40,8 +40,6 @@ eq(Ec.DUP, { common: 5, rare: 12, superrare: 25, mythic: 60, legendary: 150 }, "
   ok(!/S\.(coins|shards|xp)\s*[-+]=/.test(s), "Profile: нет прямых изменений кошелька"); }
 for (const f of ["pages/store/assets/state.js", "pages/store/main.js", "pages/path/assets/store.js", "pages/arena/assets/ui.js", "pages/deep/main.js"])
   ok(!/\b(S|state|bal)\.(coins|shards|xp)\s*[-+]=/.test(src(f)), "нет прямых изменений кошелька: " + f);
-ok(!src("pages/leaderboard/main.js").includes("economy.js"), "Leaderboard не трогали (очки рейтинга свои)");
-
 /* 2. grant / spend / журнал */
 {
   const s = St.get(); const c0 = s.coins, sh0 = s.shards, x0 = s.xp, l0 = s.log.length;

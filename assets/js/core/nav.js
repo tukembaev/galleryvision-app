@@ -12,7 +12,6 @@ export const NAV_ITEMS = [
   { key: "author", name: "Автор", sub: "Музей художника" },
   { key: "world", name: "Галерея мира", sub: "Лента коллекций" },
   { key: "explore", name: "Обзор", sub: "Поиск карточек" },
-  { key: "leaderboard", name: "Лидерборд", sub: "Рейтинги и лиги" },
   { key: "store", name: "Магазин", sub: "Картины, паки, пути" },
   { key: "profile", name: "Профиль", sub: "Коллекция и статистика" },
 ];

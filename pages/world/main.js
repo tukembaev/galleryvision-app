@@ -1,7 +1,8 @@
 import { PAINTINGS as WORLD_PAINTINGS, ARTISTS, STYLES, GENRES } from "../../assets/js/catalog/data.js";
 // Только настоящие работы Метрополитен-музея (catalog/data.js строится из museum.js)
 const PAINTINGS = WORLD_PAINTINGS;
-import { drawGlobe } from "./assets/art.js";
+import { attachHoverCard } from "../../assets/js/hover-card.js";
+import { RAR } from "../store/assets/data.js";
 import { placeholder } from "../../assets/js/placeholder.js";
 import { resolveId, imageUrl, IMG_FAILED, IMG_W } from "../../assets/js/catalog/index.js";
 import { openPainting } from "../../assets/js/painting-modal.js";
@@ -65,6 +66,7 @@ const SPECIAL = {
   popular: { name: "Популярное", desc: "Сердца, поставленные здесь, плюс оценки каждой картины в музейных подборках.", list: () => [...PAINTINGS].sort(byLikes) },
   liked: { name: "Понравилось вам", desc: "Картины, которым вы поставили сердце, — сначала последние.", list: likedList },
   starters: { name: "Хорошо для начала", desc: "Небольшие работы из публичных музеев, с описанием и известным размером, — с них легко начать знакомство.", list: () => PAINTINGS.filter(starter).sort(byLikes) },
+  legendary: { name: "Легендарные", desc: "Самые редкие картины каталога — золотая рамка в магазине и в коллекции.", list: () => PAINTINGS.filter((p) => p.rarity === "legendary").sort(byLikes) },
   recent: { name: "Недавно добавленные", desc: "Свежие поступления в Галерею мира.", list: () => [...PAINTINGS].sort(byRecent) },
 };
 function starter(p) { const m = /^([\d,]+)\s*×\s*([\d,]+)$/.exec(p.size); if (!m) return false; const a = parseFloat(m[1].replace(",", ".")) * parseFloat(m[2].replace(",", "."));
@@ -152,7 +154,7 @@ const io = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIn
 function loadImg(img) { const p = BY_ID.get(img.dataset.pid); const px = +img.dataset.px || 300;
   // музейная ссылка не открылась (офлайн / сервер недоступен) — нейтральная заглушка с названием
   img.onerror = () => { img.onerror = null; if (p) IMG_FAILED.add(p.id); img.src = placeholder(p ? p.title : "", px, Math.round(px * 1.25)); };
-  img.src = (p && imageUrl(p.id)) || placeholder(p ? p.title : "", px, Math.round(px * 1.25)); img.decoding = "async"; img.classList.remove("loading"); }
+  img.src = (p && imageUrl(p.id, +img.dataset.w || undefined)) || placeholder(p ? p.title : "", px, Math.round(px * 1.25)); img.decoding = "async"; img.classList.remove("loading"); }
 function hydrate(root = document) { $$("img[data-pid]:not([src])", root).forEach((img) => io.observe(img)); }
 
 /* ============ шаблоны ============ */
@@ -160,8 +162,8 @@ const heartBtn = (p, extra = "") => '<button type="button" class="heart ' + extr
 const href = (params) => { const u = new URLSearchParams(params).toString(); return "index.html" + (u ? "?" + u : ""); };
 const pHref = (p) => href({ p: p.id });
 function card(p, { status = true, cls = "card" } = {}) {
-  return '<article role="listitem" class="' + cls + '"><a class="hit" href="' + pHref(p) + '" data-pp="' + p.id + '" aria-label="Открыть «' + esc(p.title) + '»"></a>' +
-    '<div class="stage"><img class="loading" data-pid="' + p.id + '" alt="" draggable="false"></div>' +
+  return '<article role="listitem" class="' + cls + (p.rarity === "legendary" ? " leg" : "") + '"><a class="hit" href="' + pHref(p) + '" data-pp="' + p.id + '" aria-label="Открыть «' + esc(p.title) + '»"></a>' +
+    '<div class="stage"><img class="loading" data-pid="' + p.id + '" alt="" draggable="false">' + (p.rarity === "legendary" ? '<span class="leg-b">Легендарная</span>' : "") + "</div>" +
     '<div class="c-body"><div class="c-title" title="' + esc(p.title) + '">' + esc(p.title) + '</div><div class="c-by">' + esc(p.artistName) + "</div>" +
     (status ? '<div class="c-status" title="Атрибуция подтверждена · ' + esc(p.museum) + '">' + I.check + "<span>Атрибуция ✓ · " + esc(p.museum) + "</span></div>" : "") +
     '<div class="c-foot"><span class="c-meta" title="' + esc(p.technique) + '">' + (p.size ? esc(p.size) + " см" : esc(p.year)) + "</span>" + heartBtn(p) + "</div></div></article>";
@@ -191,44 +193,112 @@ function rail(active) {
 function swatch(s) { const c = { renaissance: ["#8a6a3b", "#c9a46a", "#2c3e50"], baroque: ["#120d09", "#7a4a22", "#e8c890"], rococo: ["#f3d9d2", "#9fb7c9", "#e8d3a0"], classicism: ["#7b6650", "#8a1e1e", "#d8ccb4"], romanticism: ["#1b2330", "#a98b5c", "#c9d2d8"], realism: ["#5f5a44", "#b9ac80", "#4a5a3a"], impressionism: ["#7fa8d1", "#f2d36b", "#e88a6a"], postimpressionism: ["#1f3f8a", "#f2c12e", "#e8622c"], symbolism: ["#3d3a5c", "#c9b26a", "#2e4a4a"], modern: ["#c9a24a", "#2a2a2a", "#a83a2a"], expressionism: ["#d6332a", "#1d3a8a", "#f2b632"], cubism: ["#6b5a44", "#a8946a", "#7a8a8a"], abstractionism: ["#e63027", "#1d4ed8", "#f5c400"], surrealism: ["#d9b26a", "#5a8ac9", "#2a2a3a"], popart: ["#ff3b6b", "#ffd400", "#00a3e0"], ukiyoe: ["#1f3b6b", "#e9dfc6", "#c23b22"] }[s];
   return c.map((x) => '<i style="background:' + x + '"></i>').join(""); }
 
-/* ============ главная ============ */
-function renderHome() {
-  document.title = "Галерея мира · Heart Gallery";
-  const liked = likedList(); const because = shelfInfo("because");
-  const styleCounts = STYLES.map(([s, n]) => [s, n, PAINTINGS.filter((p) => p.style === s).length]);
-  const G = (slug) => shelfInfo(slug).list;
-  app.innerHTML =
-    '<section><div class="hero-grid"><div style="min-width:0">' +
-    '<div class="eyebrow max-sm-hidden rise">Heart Gallery · Галерея мира · Шедевры всех эпох</div>' +
-    '<h1 class="display rise" style="animation-delay:.05s">Галерея мира</h1>' +
-    '<p class="lede rise" style="animation-delay:.1s">Найдите картину по настроению, жанру или стилю — и начните с неё свою коллекцию.</p>' +
-    '<div class="links rise" style="animation-delay:.15s"><a class="ulink" href="' + href({ shelf: "popular" }) + '" data-nav><span>Все картины на карте мира</span>' + I.arrow + '</a><a class="ulink" href="' + href({ shelf: "starters" }) + '" data-nav><span>Листать картины по одной</span>' + I.arrow + "</a></div>" +
-    '<form class="search-wrap rise" style="animation-delay:.2s" role="search" id="hero-search"><span class="lens">' + I.lens + '</span><input class="input" id="hero-input" readonly autocomplete="off" placeholder="Опишите картину или найдите среди ' + fmt(TOTAL) + ' по названию" aria-label="Поиск картин"><kbd>/</kbd></form>' +
-    '<div class="trending rise max-sm-hidden" style="animation-delay:.25s"><span class="eyebrow">В тренде</span>' + TRENDING.slice(0, 5).map((t) => '<a class="tchip" href="' + href({ q: t }) + '" data-nav>' + esc(t) + "</a>").join("") + "</div>" +
-    rail(null) + "</div>" +
-    '<div class="globe-col" aria-hidden="true"><canvas class="globe" id="globe" title="Искусство живёт везде."></canvas><div class="globe-cap">ИСКУССТВО ЖИВЁТ ВЕЗДЕ.</div></div></div></section>' +
-    shelf("popular", "Популярное", SPECIAL.popular.desc, G("popular")) +
-    shelf("liked", "Понравилось вам", SPECIAL.liked.desc, liked, { seeAll: false }) +
-    (because.list.length ? shelf("because", because.name, because.desc, because.list) : "") +
-    shelf("depressive", "Депрессивные", GENRE.depressive.desc, G("depressive")) +
-    shelf("landscape", "Пейзажи", GENRE.landscape.desc, G("landscape")) +
-    '<section class="shelf max-sm-hidden" aria-labelledby="world-styles"><div class="shelf-head"><div><h2 id="world-styles">Обзор по стилям</h2><p>Картины, сгруппированные по художественному направлению.</p></div></div><ul class="tiles">' +
-    styleCounts.map(([s, n, c]) => '<li><a class="tile" href="' + href({ shelf: s }) + '" data-badge="' + s + '"><span class="mark" title="Палитра стиля «' + esc(n) + '»">' + swatch(s) + '</span><span style="min-width:0"><span class="nm">' + esc(n) + '</span><span class="ct">' + cnt(c) + "</span></span></a></li>").join("") +
-    '</ul><p class="fineprint">Названия стилей условны: многие художники работали в нескольких направлениях, здесь картина отнесена к одному — тому, что лучше всего описывает именно эту работу.</p></section>' +
-    shelf("cheerful", "Весёлые", GENRE.cheerful.desc, G("cheerful")) +
-    shelf("portrait", "Портреты", GENRE.portrait.desc, G("portrait")) +
-    shelf("marine", "Морские", GENRE.marine.desc, G("marine")) +
-    shelf("night", "Ночные", GENRE.night.desc, G("night")) +
-    shelf("myth", "Мифология", GENRE.myth.desc, G("myth")) +
-    shelf("stilllife", "Натюрморты", GENRE.stilllife.desc, G("stilllife")) +
-    shelf("city", "Городские", GENRE.city.desc, G("city")) +
-    shelf("winter", "Зимние", GENRE.winter.desc, G("winter")) +
-    shelf("starters", "Хорошо для начала", SPECIAL.starters.desc, G("starters")) +
-    shelf("recent", "Недавно добавленные", SPECIAL.recent.desc, G("recent"), { status: false }) +
-    '<p class="foot-note max-sm-hidden">Полки раскладывают картины по их собственным признакам — сюжету, настроению и стилю, а каждое число посчитано по всей галерее на <time>' +
-    new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + "</time>. Сердце, поставленное здесь, считается вместе с оценками картины в музейных подборках. Изображения в этом прототипе — сгенерированные заглушки.</p>";
-  const gl = $("#globe"); if (gl) drawGlobe(gl);
+/* ============ главная: экран «открытий» (DECISIONS.md, W1–W8) ============ */
+const EXPLORE = "../explore/index.html";
+// «Недавно смотрели» — общий для World и Explore ключ (не часть hg:v3, общие модули не менялись)
+const SEEN_KEY = "hg-seen-v1";
+function seenList() { try { const a = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"); return Array.isArray(a) ? a.filter((x) => x && BY_ID.has(x.id)) : []; } catch (e) { return []; } }
+function pushSeen(id) { if (!BY_ID.has(id)) return; const a = seenList().filter((x) => x.id !== id); a.unshift({ id, t: Date.now() }); try { localStorage.setItem(SEEN_KEY, JSON.stringify(a.slice(0, 40))); } catch (e) {} }
+const ownedIds = () => Object.keys(get().owned || {}).filter((id) => BY_ID.has(id));
+const DAY = Math.floor(Date.now() / 864e5);
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rarOf = (p) => RAR[p.rarity] || RAR.common;
+// вкус пользователя: что у него есть (owned), что понравилось (likes) и что он смотрел (hg-seen-v1)
+function taste() {
+  const st = {}, gn = {}, ar = {};
+  const add = (p, w) => { if (!p) return; st[p.style] = (st[p.style] || 0) + w; for (const g of p.genres) gn[g] = (gn[g] || 0) + w * 0.6; ar[p.artist] = (ar[p.artist] || 0) + w; };
+  for (const id of ownedIds()) add(BY_ID.get(id), 1);
+  for (const l of likes) add(BY_ID.get(l.id), 1.5);
+  seenList().slice(0, 20).forEach((x, i) => add(BY_ID.get(x.id), 1.2 - i * 0.04));
+  return { st, gn, ar };
 }
+const topOf = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+function forYou() {
+  const t = taste(), own = new Set(ownedIds());
+  const list = PAINTINGS.filter((p) => !own.has(p.id) && !isLiked(p.id))
+    .map((p) => ({ p, s: (t.st[p.style] || 0) + p.genres.reduce((a, g) => a + (t.gn[g] || 0), 0) + (t.ar[p.artist] || 0) * 1.5 + Math.log1p(p.likes) * 0.3 + (hash(p.id + DAY) % 100) / 60 }))
+    .sort((a, b) => b.s - a.s).slice(0, 16).map((x) => x.p);
+  const s1 = topOf(t.st)[0], g1 = topOf(t.gn)[0];
+  const why = s1 ? "Потому что в вашей коллекции и просмотрах больше всего — «" + STYLE_NAME[s1[0]] + "»" + (g1 && GENRE[g1[0]] ? " и «" + GENRE[g1[0]].name + "»" : "") + ". Обновляется каждый день." : "Соберите или отметьте сердцем пару картин — подборка подстроится под вас.";
+  return { list, why };
+}
+const CURATED = [
+  { slug: "marine", t: "Море и шторм", s: "Волны, паруса и берег — от голландских марин до японской гравюры" },
+  { slug: "night", t: "После заката", s: "Луна, фонари и сумерки: живопись ночи" },
+  { slug: "ukiyoe", t: "Плывущий мир", s: "Укиё-э: актёры, Фудзи и волны" },
+  { slug: "winter", t: "Тихая зима", s: "Снег, лёд и холодный свет" },
+  { slug: "myth", t: "Мифы и боги", s: "Античные сюжеты глазами мастеров" },
+  { slug: "city", t: "Город и люди", s: "Улицы, мосты и площади" },
+];
+function curCard(c, i) {
+  const info = shelfInfo(c.slug); if (!info || !info.list.length) return "";
+  return '<a class="cur" href="' + href({ shelf: c.slug }) + '" data-nav style="--i:' + i + '"><span class="cur-art">' +
+    info.list.slice(0, 3).map((p, k) => '<span class="cur-p p' + k + '"><img class="loading" data-pid="' + p.id + '" alt="" draggable="false"></span>').join("") +
+    '</span><span class="cur-b"><span class="eyebrow">Подборка · ' + cnt(info.list.length) + '</span><span class="cur-t">' + esc(c.t) + '</span><span class="cur-s">' + esc(c.s) + '</span><span class="cur-go">Открыть ' + I.arrow + "</span></span></a>";
+}
+function trackHTML(label, list) {
+  return '<div class="shelf-track"><div class="shelf-list" role="list" aria-label="' + esc(label) + '">' + list.map((p) => card(p, { status: false })).join("") +
+    '</div><button type="button" class="shelf-btn l" aria-label="Прокрутить назад">' + I.chevL + '</button><button type="button" class="shelf-btn r" aria-label="Прокрутить вперёд">' + I.chev + "</button></div>";
+}
+function continueHTML() {
+  const seen = seenList().map((x) => BY_ID.get(x.id)).slice(0, 12);
+  const t = taste(), own = new Set(ownedIds());
+  const styles = topOf(t.st).slice(0, 3).map(([s]) => { const all = PAINTINGS.filter((p) => p.style === s); return { s, all: all.length, got: all.filter((p) => own.has(p.id)).length, next: all.filter((p) => !own.has(p.id)).sort(byLikes)[0] }; });
+  if (!seen.length && !styles.length) return "";
+  return '<section class="shelf cont" aria-labelledby="w-cont"><div class="shelf-head"><div style="min-width:0"><h2 id="w-cont">Продолжить изучение</h2><p>' +
+    (seen.length ? "Направления, которые вы начали собирать, и картины, которые вы недавно открывали." : "Направления, которые вы начали собирать. Следующая картина — самая любимая из тех, что у вас ещё нет.") + "</p></div></div>" +
+    '<div class="cont-g">' + styles.map((x, i) => { const pct = Math.round((x.got / x.all) * 100);
+      return '<a class="cst" href="' + href({ shelf: x.s }) + '" data-nav style="--i:' + i + '"><span class="cst-sw">' + swatch(x.s) + '</span><span class="cst-b"><span class="cst-n">' + esc(STYLE_NAME[x.s]) + '</span><span class="cst-c mono">' + x.got + " из " + x.all + " · " + pct + '%</span><span class="cst-m"><i style="width:' + Math.max(2, pct) + '%"></i></span>' +
+        (x.next ? '<span class="cst-x">Дальше: «' + esc(x.next.title) + "»</span>" : "") + "</span>" + (x.next ? '<span class="cst-th"><img class="loading" data-pid="' + x.next.id + '" alt=""></span>' : "") + "</a>"; }).join("") + "</div>" +
+    (seen.length ? '<div class="cont-l eyebrow">Недавно смотрели</div>' + trackHTML("Недавно смотрели", seen) : "") + "</section>";
+}
+function dayPick() { const pool = PAINTINGS.filter((p) => p.rarity === "legendary" || p.rarity === "mythic"); return pool.length ? pool[hash("d" + DAY) % pool.length] : PAINTINGS[0]; }
+
+/* ленивые секции: строятся при подходе к экрану, место зарезервировано, после создания не удаляются */
+const LZ = new Map(); let lzId = 0;
+const lzIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) buildLz(e.target); }), { rootMargin: "900px 0px" });
+function lz(fn, h = 380) { const k = "z" + (++lzId); LZ.set(k, fn); return '<div class="lzs" data-lz="' + k + '" style="min-height:' + h + 'px" aria-hidden="true"></div>'; }
+function buildLz(ph) {
+  lzIO.unobserve(ph); const fn = LZ.get(ph.dataset.lz); if (!fn || !ph.isConnected) return; LZ.delete(ph.dataset.lz);
+  const t = document.createElement("div"); t.innerHTML = fn(); const nodes = [...t.children]; ph.replaceWith(...nodes);
+  nodes.forEach((n) => { n.classList.add("lz-in"); hydrate(n); wireScrollers(n); });
+}
+
+function renderHome() {
+  document.title = "Галерея мира — открытия · Heart Gallery";
+  LZ.clear(); lzIO.disconnect();
+  const G = (slug) => shelfInfo(slug).list;
+  const fy = forYou(), pick = dayPick(), pr = rarOf(pick), because = shelfInfo("because");
+  const styleCounts = STYLES.map(([s, n]) => [s, n, PAINTINGS.filter((p) => p.style === s).length]);
+  const gshelf = (slug) => () => shelf(slug, GENRE[slug].name, GENRE[slug].desc, G(slug));
+  app.innerHTML =
+    '<section class="dhero"><div class="dh-l" style="min-width:0">' +
+    '<div class="eyebrow max-sm-hidden rise">Heart Gallery · Галерея мира · Открытия</div>' +
+    '<h1 class="display rise" style="animation-delay:.05s">Откройте <em>новое</em> сегодня</h1>' +
+    '<p class="lede rise" style="animation-delay:.1s">Кураторские подборки, полки по настроению и картины, подобранные под вашу коллекцию, — ' + cnt(TOTAL) + " Метрополитен-музея.</p>" +
+    '<form class="search-wrap rise" style="animation-delay:.15s" role="search" id="hero-search"><span class="lens">' + I.lens + '</span><input class="input" id="hero-input" readonly autocomplete="off" placeholder="Опишите картину или найдите среди ' + fmt(TOTAL) + ' по названию" aria-label="Поиск картин"><kbd>/</kbd></form>' +
+    '<p class="dh-note rise" style="animation-delay:.18s">Все картины на одной карте, где точки складываются в знаки стилей, — в <a href="' + EXPLORE + '">Обзоре</a>.</p>' +
+    '<div class="trending rise max-sm-hidden" style="animation-delay:.22s"><span class="eyebrow">Часто ищут</span>' + TRENDING.slice(0, 5).map((t) => '<a class="tchip" href="' + href({ q: t }) + '" data-nav>' + esc(t) + "</a>").join("") + "</div>" +
+    rail(null) + "</div>" +
+    '<a class="dpick rise' + (pick.rarity === "legendary" ? " leg" : "") + '" style="animation-delay:.12s;--rc:' + pr.color + '" href="' + pHref(pick) + '" data-pp="' + pick.id + '" aria-label="Картина дня: «' + esc(pick.title) + '»"><span class="dp-art"><img class="loading" data-pid="' + pick.id + '" data-w="' + IMG_W.card + '" data-px="600" alt="" draggable="false"></span>' +
+    '<span class="dp-cap"><span class="eyebrow">Картина дня · <b style="color:var(--rc)">' + esc(pr.label) + '</b></span><span class="dp-t">' + esc(pick.title) + '</span><span class="dp-by">' + esc(pick.artistName) + " · " + esc(pick.year) + "</span></span></a></section>" +
+    shelf("foryou", "Для вас", fy.why, fy.list, { seeAll: false, status: false }) +
+    continueHTML() +
+    '<section class="shelf" aria-labelledby="w-cur"><div class="shelf-head"><div style="min-width:0"><h2 id="w-cur">Кураторские подборки</h2><p>Небольшие выставки по одной теме — начните с любой.</p></div></div><div class="cur-g">' + CURATED.map(curCard).join("") + "</div></section>" +
+    lz(() => shelf("popular", "Популярное", SPECIAL.popular.desc, G("popular"))) +
+    lz(() => shelf("legendary", "Легендарные", SPECIAL.legendary.desc, G("legendary"), { status: false })) +
+    lz(() => shelf("liked", "Понравилось вам", SPECIAL.liked.desc, likedList(), { seeAll: false })) +
+    (because.list.length ? lz(() => shelf("because", because.name, because.desc, because.list)) : "") +
+    lz(() => '<section class="shelf max-sm-hidden" aria-labelledby="world-styles"><div class="shelf-head"><div><h2 id="world-styles">Полки по стилям</h2><p>Картины, сгруппированные по художественному направлению.</p></div></div><ul class="tiles">' +
+      styleCounts.map(([s, n, c]) => '<li><a class="tile" href="' + href({ shelf: s }) + '" data-badge="' + s + '"><span class="mark" title="Палитра стиля «' + esc(n) + '»">' + swatch(s) + '</span><span style="min-width:0"><span class="nm">' + esc(n) + '</span><span class="ct">' + cnt(c) + "</span></span></a></li>").join("") +
+      '</ul><p class="fineprint">Названия стилей условны: многие художники работали в нескольких направлениях, здесь картина отнесена к одному — тому, что лучше всего описывает именно эту работу.</p></section>', 260) +
+    ["landscape", "portrait", "cheerful", "stilllife", "depressive"].filter((g) => GENRE[g]).map((g) => lz(gshelf(g))).join("") +
+    lz(() => shelf("starters", "Хорошо для начала", SPECIAL.starters.desc, G("starters"))) +
+    lz(() => shelf("recent", "Недавно добавленные", SPECIAL.recent.desc, G("recent"), { status: false })) +
+    '<section class="ex-cta"><div style="min-width:0"><span class="eyebrow">Обзор · Карта стилей</span><h2>Вся галерея — <em>на одной карте</em></h2><p>' + cnt(TOTAL) + ' точками: каждая стилевая группа складывается в свой знак. Фильтр по редкости, приближение до самих картин.</p></div><a class="btn-ex" href="' + EXPLORE + '">Открыть карту ' + I.arrow + "</a></section>";
+  armLz();
+}
+function armLz() { $$(".lzs", app).forEach((n) => lzIO.observe(n)); }
 
 /* ============ обзор (?q) и категория (?shelf) ============ */
 let view = null;
@@ -284,6 +354,7 @@ function setParam(k, v, def) { const u = new URL(location.href); if (v === def |
 function openP(id, { push = true } = {}) {
   const p = BY_ID.get(id); if (!p) { toast("Картина не найдена"); return; }
   if (push) setParam("p", id, "");
+  pushSeen(id);
   openPainting(id, { img: imageUrl(id, IMG_W.large) || placeholder(p.title, 640, 800), onClose: () => setParam("p", "", "") });
 }
 
@@ -292,7 +363,7 @@ function render() {
   closeModal();
   const params = new URLSearchParams(location.search);
   view = null;
-  if (params.has("q") || params.get("shelf")) renderList(params);
+  if (params.has("q") || params.get("shelf")) renderList(params); // поиск по каталогу снова живёт в Галерее мира (W9)
   else renderHome();
   hydrate(app); wireScrollers();
   if (params.get("p")) openP(resolveId(params.get("p")) || params.get("p"), { push: false }); // старые id (starry, pearl…) тоже открываются
@@ -304,14 +375,14 @@ function navigate(url, { replace = false } = {}) {
 }
 window.addEventListener("popstate", render);
 
-function wireScrollers() {
-  $$(".shelf-track").forEach((t) => {
+function wireScrollers(root = document) {
+  $$(".shelf-track", root).forEach((t) => {
     const list = $(".shelf-list", t), l = $(".shelf-btn.l", t), r = $(".shelf-btn.r", t);
     const upd = () => { l.classList.toggle("show", list.scrollLeft > 4); r.classList.toggle("show", list.scrollLeft + list.clientWidth < list.scrollWidth - 4); };
     list.addEventListener("scroll", upd, { passive: true }); upd();
     r.onclick = () => list.scrollBy({ left: list.clientWidth * 0.8 }); l.onclick = () => list.scrollBy({ left: -list.clientWidth * 0.8 });
   });
-  $$(".rail-wrap").forEach((w) => {
+  $$(".rail-wrap", root).forEach((w) => {
     const rl = $(".rail", w), l = $(".rail-btn.l", w), r = $(".rail-btn.r", w);
     const upd = () => { const b = rl.scrollLeft > 4, a = rl.scrollLeft + rl.clientWidth < rl.scrollWidth - 4; rl.dataset.moreBefore = b; rl.dataset.moreAfter = a; l.classList.toggle("show", b); r.classList.toggle("show", a); };
     rl.addEventListener("scroll", upd, { passive: true });
@@ -416,6 +487,9 @@ document.addEventListener("keydown", (e) => {
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
 
 render();
+// hover card на любой картине страницы; клик — общая модалка «Подробнее» (openP)
+attachHoverCard(app, { selector: "a[data-pp]", getPainting: (el) => { const p = BY_ID.get(el.dataset.pp); if (!p) return null; const r = rarOf(p);
+  return { img: imageUrl(p.id, IMG_W.hover), title: p.title, artist: p.artistName, year: p.year, movement: STYLE_NAME[p.style] || "", rarity: { label: r.label, color: r.color }, owned: !!(get().owned || {})[p.id], extra: p.genres.slice(0, 2).map((g) => (GENRE[g] ? GENRE[g].name : g)).join(" · ") }; } });
 
 bindHeader();
 bindLinks(toast); // Сообщество / X / LinkedIn — адреса из core/links.js, пустые → «Скоро»

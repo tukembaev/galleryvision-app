@@ -1,13 +1,12 @@
-// Режим «С друзьями»: друзья и сравнение, челленджи, рейтинг, лента. Сегменты внутри режима — вместо отдельной вкладки «Друзья» и таблицы лидеров с бывшей «Главной».
+// Режим «С друзьями»: друзья и сравнение, челленджи, лента.
 import * as D from "./data.js";
 import { $, $$, ic, ava, secH, subTabs, toast, rw } from "./ui.js";
 import { userName } from "../../../assets/js/core/state.js";
 import { quickRun } from "./flows.js";
-import { boardSection, initBoard } from "./extras.js";
 
 const fById = (id) => D.FRIENDS.find((f) => f.id === id);
 const KIND_IC = { path: "book", legend: "star", trial: "tower", record: "trophy" };
-const SEGS = [["list", "Друзья"], ["challenges", "Челленджи"], ["board", "Рейтинг"], ["feed", "Лента"]];
+const SEGS = [["list", "Друзья"], ["challenges", "Челленджи"], ["feed", "Лента"]];
 const CHALS = [
   { id: "duel", t: "Дуэль знаний", d: "5 вопросов по картинам — друг отвечает на те же", n: 5, kinds: ["title", "author", "year"], rw: { coins: 30, xp: 40 } },
   { id: "authors", t: "Кто автор?", d: "7 вопросов о художниках: у кого точнее", n: 7, kinds: ["author"], rw: { coins: 25, xp: 35 } },
@@ -99,8 +98,7 @@ function challengesView(body, ctx, api) {
   };
 }
 
-/* ---------- сегмент «Рейтинг» и «Лента» ---------- */
-function boardView(body) { body.innerHTML = boardSection(); initBoard(); }
+/* ---------- сегмент «Лента» ---------- */
 function feedView(body) {
   body.innerHTML = `<section class="sec first">${secH("Лента", "Что нового у <em>друзей</em>")}
     <div class="feed">${D.FEED.map((x, k) => { const f = fById(x.who); return `<div class="fd" style="animation-delay:${k * 60}ms">${ava(f, "sm")}<span class="fd-i">${ic(KIND_IC[x.kind], 13)}</span><div><b>${f.name}</b> ${x.text}<time>${x.time}</time></div></div>`; }).join("")}</div></section>`;
@@ -108,8 +106,8 @@ function feedView(body) {
 
 export function render(root, ctx) {
   const ids = SEGS.map((s) => s[0]); let seg = ids.includes(ctx.sub) ? ctx.sub : "list"; const api = { pre: ctx.params.friend || null };
-  root.innerHTML = `${secH("С друзьями", "Знания <em>вместе</em>", D.FRIENDS.length + " друзей · " + D.FRIENDS.filter((f) => f.online).length + " в сети. Сравнивайте знания, бросайте вызовы и следите за рейтингом.")}<div class="lb-top"><div class="stabs lg" id="fr-seg"></div></div><div id="fr-body"></div>`;
-  const body = $("#fr-body"); const views = { list: listView, challenges: challengesView, board: boardView, feed: feedView };
+  root.innerHTML = `${secH("С друзьями", "Знания <em>вместе</em>", D.FRIENDS.length + " друзей · " + D.FRIENDS.filter((f) => f.online).length + " в сети. Сравнивайте знания и бросайте вызовы.")}<div class="lb-top"><div class="stabs lg" id="fr-seg"></div></div><div id="fr-body"></div>`;
+  const body = $("#fr-body"); const views = { list: listView, challenges: challengesView, feed: feedView };
   const draw = () => { body.onclick = null; body.classList.remove("anim"); void body.offsetWidth; body.classList.add("anim"); views[seg](body, ctx, api); };
   subTabs($("#fr-seg"), SEGS, seg, (s) => { seg = s; ctx.setSub(s); api.pre = null; draw(); });
   api.go = (s, friend) => { seg = s; api.pre = friend || null; $$("#fr-seg .stab").forEach((b) => b.classList.toggle("on", b.dataset.s === s)); ctx.setSub(s); draw(); window.scrollTo({ top: 0, behavior: "smooth" }); };

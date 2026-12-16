@@ -1,5 +1,5 @@
 // Единые правила экономики пользователя: цены, редкости, шансы паков, награды, энергия, уровень по XP, серия дней.
-// Все страницы (Store, Profile, Arena, Deep, Path) берут числа только отсюда. Очки рейтинга Leaderboard — отдельно, в pages/leaderboard.
+// Все страницы (Store, Profile, Arena, Deep, Path) берут числа только отсюда.
 import { dayKey, daysBetween } from "./format.js";
 import { plural } from "./format.js";
 

@@ -69,17 +69,6 @@ export const RECENT = [
   { kind: "trial", title: "Испытание «Эпоха Возрождения» — этаж 3", meta: "8 из 10 · 40 монет, 1 осколок", time: "сегодня, 19:12" },
   { kind: "record", title: "Новый рекорд: 60 секунд, авторы", meta: "14 верных · прошлый рекорд 11", time: "вчера, 18:30" },
 ];
-const LB_NAMES = ["Aigerim", "Dina_R", "kolya.art", "Anna K.", "marta_v", "Timur B.", "sasha_e", YOU, "Leya M.", "Dan_R", "olga.k", "Marat S."];
-export function leaderboard(tab, mov) {
-  const seed = { friends: 0, week: 3, month: 5, all: 8, mov: 2 }[tab] || 0; const rows = [];
-  const base = tab === "friends" ? ["Aigerim", "Anna K.", "Timur B.", YOU, "Dan_R", "Leya M.", "Marat S.", "Oleg V."] : LB_NAMES.map((_, i) => LB_NAMES[(i + seed) % LB_NAMES.length]);
-  const uniq = [...new Set(base)];
-  const me = uniq.indexOf(YOU) < 0 ? uniq.splice(Math.min(6, uniq.length), 0, YOU) : 0;
-  const top = { friends: 1521, week: 940, month: 2860, all: 18420, mov: 612 }[tab] || 1000;
-  uniq.slice(0, 8).forEach((n, i) => rows.push({ n, v: Math.round(top * (1 - i * (tab === "friends" ? 0.045 : 0.07)) + ((n.length * 7 + seed * 3) % 11)), me: n === YOU, d: ((i * 5 + seed) % 7) - 3 }));
-  if (tab === "mov") rows.forEach((r) => (r.v = Math.round(r.v * (0.9 + (mov.length % 5) * 0.03))));
-  return rows;
-}
 export const RIDDLE = { art: "starry-night", day: "№ 346", qs: ["great-wave", "starry-night"], friends: [{ id: "anna", s: 3 }, { id: "timur", s: 2 }, { id: "aigerim", s: 3 }, { id: "marat", s: 1 }] };
 export const HALLS = [
   { n: "Средние века и Ранний Ренессанс", mov: "до 1500", done: 5, of: 5, state: "done" }, { n: "Высокое Возрождение", mov: "1500–1550", done: 7, of: 8, state: "done" },

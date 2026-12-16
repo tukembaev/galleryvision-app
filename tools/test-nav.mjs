@@ -10,14 +10,14 @@ class FakeStorage { constructor() { this.m = new Map(); } get length() { return 
 
 /* 1. меню: порядок и названия, активный пункт, пути существуют */
 const Nav = await import(core + "nav.js"); const L = await import(core + "links.js");
-eq(Nav.NAV_ITEMS.map((i) => i.name), ["Главная", "Учебный путь", "Арена", "Глубокое изучение", "Автор", "Галерея мира", "Обзор", "Лидерборд", "Магазин", "Профиль"], "меню: пункты и порядок");
+eq(Nav.NAV_ITEMS.map((i) => i.name), ["Главная", "Учебный путь", "Арена", "Глубокое изучение", "Автор", "Галерея мира", "Обзор", "Магазин", "Профиль"], "меню: пункты и порядок");
 for (const i of Nav.NAV_ITEMS) ok(fs.existsSync(new URL("../" + L.PAGES[i.key], import.meta.url)), "меню: страница существует " + i.key);
 const html = Nav.navHTML("arena");
 ok((html.match(/class="cur"/g) || []).length === 1 && /class="cur" aria-current="page" href="[^"]*pages\/arena\/index.html"/.test(html), "меню: подсвечен ровно один пункт — текущий");
 ok(/<div class="pm"><button class="cmdk" id="proj-btn"/.test(html) && /<nav class="pm-pop" id="proj-menu" hidden aria-label="Разделы Heart Gallery">/.test(html) && /<b>Арена<\/b><small>Испытания и тренировка<\/small>/.test(html), "меню: разметка как в Arena (.pm / .cmdk / .pm-pop, <b> + <small>)");
 const css = src("assets/css/nav.css");
 for (const rule of [".pm-pop a:hover{background:var(--bg-hover)}", ".pm-pop a.cur{background:var(--bg-soft)}", ".pm-pop b{font-size:13px;font-weight:500}"]) ok(css.includes(rule), "nav.css: правило 1:1 " + rule);
-for (const p of ["arena", "author", "deep", "leaderboard"]) { const s = src("pages/" + p + "/style.css"); ok(!/\.pm-pop|^\.pm\{|^\.cmdk\{/m.test(s), p + ": своя копия CSS меню удалена"); ok(src("pages/" + p + "/index.html").includes('data-navmenu="' + p + '"'), p + ": меню из core/nav.js"); }
+for (const p of ["arena", "author", "deep"]) { const s = src("pages/" + p + "/style.css"); ok(!/\.pm-pop|^\.pm\{|^\.cmdk\{/m.test(s), p + ": своя копия CSS меню удалена"); ok(src("pages/" + p + "/index.html").includes('data-navmenu="' + p + '"'), p + ": меню из core/nav.js"); }
 for (const [p, k] of [["explore", "explore"], ["world", "world"], ["profile", "profile"], ["store", "store"]]) ok(src("pages/" + p + "/index.html").includes('data-navmenu="' + k + '"') && src("pages/" + p + "/index.html").includes("core/nav.js"), p + ": меню добавлено");
 ok(src("index.html").includes('data-navmenu="home"') && src("pages/path/assets/ui.js").includes('data-navmenu="path"'), "лендинг и Path: меню добавлено");
 
@@ -34,7 +34,7 @@ globalThis.localStorage = new FakeStorage(); const St = await import(core + "sta
 eq([St.userName(), St.userLetter()], ["lilrain", "L"], "user: lilrain / L");
 St.setUserName("Ариф"); eq([St.userName(), St.userLetter()], ["Ариф", "А"], "user: буква берётся от имени"); St.setUserName("lilrain");
 ok(!/Ариф Тукембаев/.test(src("pages/world/index.html")) && src("pages/world/index.html").includes('title="lilrain">L<'), "World: хардкод «А» / «Ариф Тукембаев» убран");
-for (const f of ["pages/arena/assets/data.js", "pages/arena/assets/home.js", "pages/arena/assets/trials.js", "pages/deep/assets/community.js", "pages/leaderboard/assets/data.js", "pages/leaderboard/main.js"]) ok(!/["']lilrain["']/.test(src(f)), "имя из state: " + f);
+for (const f of ["pages/arena/assets/data.js", "pages/arena/assets/home.js", "pages/arena/assets/trials.js", "pages/deep/assets/community.js"]) ok(!/["']lilrain["']/.test(src(f)), "имя из state: " + f);
 ok(src("assets/js/core/header.js").includes("fillUser"), "header.js: аватар из state");
 
 /* 4. ссылки */
