@@ -8,8 +8,9 @@ import { museumPainting, isMuseumId } from "./catalog/museum-lib.js";
 import PROFILE_SRC from "./catalog/sources/profile.js";
 import { get, commit } from "./core/state.js";
 import { spend } from "./core/rewards.js";
-import { authorHref } from "./core/links.js";
-import { RARITY_RULES, coinPrice, shardPrice, stylePoints, CRAFT } from "./core/economy.js";
+import { authorHref, pageHref, bindLinks } from "./core/links.js";
+import { RARITY_RULES, coinPrice, shardPrice, stylePoints, CRAFT, normalizeRarity, channels } from "./core/economy.js";
+import { aspectOf, FAMILIES } from "./core/aspects.js";
 
 import { BY_ID as STORE_BY, RAR as STORE_RAR } from "../../pages/store/assets/data.js";
 
@@ -36,7 +37,17 @@ const ICON = {
 };
 const coin = (n, old) => '<span class="price"><i class="ic-coin" aria-hidden="true"></i>' + (old ? "<s>" + fmt(old) + "</s> " : "") + fmt(n) + '<span class="sr">&nbsp;монет</span></span>';
 const shard = (n) => '<span class="price"><i class="ic-shard" aria-hidden="true"></i>' + fmt(n) + '<span class="sr">&nbsp;осколков</span></span>';
-const rlab = (r) => '<span class="chip" style="--rc:' + RAR[r].color + '" title="Редкость — игровой атрибут: шанс выпадения и очки стиля, а не художественная ценность"><i class="rdot"></i><span class="rlab">' + RAR[r].label + "</span></span>";
+const rlab = (r) => { const x = RAR[normalizeRarity(r)] || RAR.common; return '<span class="chip" data-r="' + x.key + '" style="--rc:' + x.css + '" title="Редкость отражает значимость работы"><i class="rdot"></i><span class="rlab">' + x.label + '</span><span class="rrank">' + x.rank + "</span></span>"; };
+function aspectsHtml(list) {
+  const rows = (list || []).map((row) => {
+    if (!Array.isArray(row)) return "";
+    const a = aspectOf(row[0]); if (!a) return "";
+    const face = RAR[normalizeRarity(row[1])] || RAR.common;
+    const fam = FAMILIES[a.family];
+    return '<span class="chip asp' + (row[2] ? " main" : "") + '" data-r="' + face.key + '" style="--rc:' + face.css + ";--ac:" + (fam ? fam.css : "currentColor") + '" title="' + esc(a.desc) + '">' + a.glyph + '<span class="rlab">' + a.label + '</span><span class="rrank">' + face.rank + "</span></span>";
+  }).filter(Boolean);
+  return rows.length ? '<div class="pm-as"><p class="eyebrow">Аспекты</p><div class="pm-as-row">' + rows.join("") + "</div></div>" : "";
+}
 
 /* ---------- друзья (мок): у кого есть эта карточка ---------- */
 const FRIENDS = [["Анна К.", "#a0522d"], ["Тимур Б.", "#2f5fa8"], ["Айгерим Н.", "#7c5cd6"], ["Марат С.", "#2fa36b"], ["Даниил Р.", "#c2412d"], ["Лея М.", "#d38fa0"], ["Олег В.", "#8c7b5a"], ["Мария Л.", "#b8861a"]];
@@ -51,14 +62,16 @@ export function paintingInfo(ref) {
   // музейная картина из манифеста (id met-…): данных каталога нет — показываем метаданные музея и его изображение
   const mid = raw ? (isMuseumId(raw.id) ? raw.id : null) : (isMuseumId(ref) ? ref : null);
   const mp = mid ? museumPainting(mid) : null;
-  if (mp) raw = { ...(raw || {}), id: mp.id, museumId: true, title: mp.title, artistName: mp.artistName, year: mp.year, museum: mp.museum, movement: mp.movement, text: (raw && raw.text) || mp.desc, img: (raw && raw.img) || mp.img, rarity: mp.rarity };
+  if (mp) raw = { ...(raw || {}), id: mp.id, museumId: true, title: mp.title, artistName: mp.artistName, year: mp.year, museum: mp.museum, movement: mp.movement, text: (raw && raw.text) || mp.desc, img: (raw && raw.img) || mp.img, rarity: mp.rarity, aspects: mp.aspects || [] };
   const id = raw ? (raw.demo ? null : raw.id && CAT.has(raw.id) ? raw.id : findPaintingId(raw.title)) : resolveId(ref) || (CAT.has(ref) ? ref : null);
   const p = id ? CAT.get(id) : null, s = id ? STORE_BY[id] : null, pr = id ? PROF_BY[id] : null, wd = id ? WORLD_BY[id] : null;
+  const cat = mp || (id ? museumPainting(id) : null);
   const a = p ? ARTIST[p.artist] : null, mvKey = p ? p.movement : raw && raw.movement || null, mv = mvKey ? MOVEMENT[mvKey] : null;
-  const rarity = (s && s.rarity) || (pr && RAR[pr.rarity] && pr.rarity) || (raw && raw.museumId && raw.rarity) || "common";
+  const rarity = normalizeRarity((cat && cat.rarity) || (s && s.rarity) || (pr && pr.rarity) || (raw && raw.rarity) || "common");
+  const aspects = (cat && cat.aspects) || (s && s.aspects) || [];
   const title = (p && p.title) || (raw && raw.title) || "Картина";
   return {
-    id, known: !!p, title, rarity,
+    id, known: !!p, title, rarity, aspects,
     artist: (p && p.artistName) || (raw && raw.artistName) || (pr && pr.artist) || "Неизвестный автор",
     life: (a && a.life) || (pr && pr.life) || "", artistId: p ? p.artist : null, year: (p && p.year) || (raw && raw.year) || "",
     museum: (p && p.museum) || (raw && raw.museum) || (pr && pr.museum) || "—",
@@ -81,6 +94,7 @@ function addOwned(info, how) {
 }
 function defaultBuy(info, cur) {
   const price = cur === "coins" ? coinPrice(info.rarity) : shardPrice(info.rarity);
+  if (price == null) return toast(cur === "coins" ? "Эту редкость нельзя купить за монеты" : "Эту редкость нельзя купить за осколки");
   if (!spend(cur === "coins" ? { coins: price } : { shards: price }, "«" + info.title + "»", { save: false })) {
     const have = cur === "coins" ? get().coins || 0 : get().shards || 0;
     return toast("Не хватает " + fmt(price - have) + (cur === "coins" ? " монет" : " осколков"));
@@ -91,6 +105,7 @@ function defaultBuy(info, cur) {
 }
 function defaultCraft(info) {
   const cost = CRAFT[info.rarity];
+  if (cost == null || !channels(info.rarity).craft) return toast("Эту редкость нельзя скрафтить");
   if (!spend({ shards: cost }, "Крафт «" + info.title + "»", { save: false })) return toast("Не хватает " + fmt(cost - (get().shards || 0)) + " осколков для крафта");
   addOwned(info, "craft"); commit(); toast(ICON.check + " Скрафчено: «" + esc(info.title) + "»");
   return true;
@@ -137,6 +152,7 @@ function ensure() {
   root = document.createElement("div"); root.className = "pmod"; root.id = "hg-pmodal"; root.hidden = true;
   root.innerHTML = '<div class="pmod-scrim" data-pm-close></div><article class="pmod-sheet dsheet" role="dialog" aria-modal="true" aria-labelledby="pm-title"><button class="pmod-x" type="button" data-pm-close aria-label="Закрыть">×</button><div class="pmod-body"></div></article>';
   document.body.appendChild(root);
+  bindLinks(toast, root);
   root.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !root.hidden) { e.stopPropagation(); if (full) setFull(false, true); else closePainting(); } }, true);
   addEventListener("resize", () => { if (!root.hidden) fitStage(); }, { passive: true });
@@ -144,7 +160,7 @@ function ensure() {
 }
 function render() {
   const { info, o } = cur; const owned = own(info.id), mvName = info.mov;
-  const price = o.price || { coins: coinPrice(info.rarity) }, sh = o.shardPrice || shardPrice(info.rarity), craft = CRAFT[info.rarity], pts = stylePoints(info.rarity);
+  const price = o.price || { coins: coinPrice(info.rarity) }, sh = o.shardPrice != null ? o.shardPrice : shardPrice(info.rarity), craft = CRAFT[info.rarity], pts = stylePoints(info.rarity);
   const avail = o.avail || info.avail || "store", s = get();
   const ptsLine = owned ? "Уже получены" : "+" + pts + " " + ptsWord(pts) + (mvName !== "—" ? " · " + mvName : "");
   const fr = friendsWith(info.id || info.title);
@@ -156,14 +172,23 @@ function render() {
       ? '<button type="button" class="btn ghost" disabled title="Глава об этой картине появится позже">' + ICON.book + "Глубокое изучение · скоро</button>"
       : '<button type="button" class="btn ghost" disabled title="' + (info.known ? "Откроется, когда карточка будет в коллекции" : "Этой картины пока нет среди карточек") + '">' + ICON.lock + "Глубокое изучение</button>";
   let act = "";
-  if (owned) act = '<div class="owned-box">' + ICON.check + "<span><b>В вашей коллекции</b> · экземпляров: " + owned.n + "</span></div>" + deepBtn +
-    '<p class="note">Если картина выпадет снова, повтор автоматически превратится в ' + RARITY_RULES[info.rarity].dup + " осколков.</p>";
+  const dupN = RARITY_RULES[info.rarity] && RARITY_RULES[info.rarity].dup;
+  const artQ = "art=" + encodeURIComponent(info.id || "");
+  if (owned && info.rarity === "divine") act = '<div class="owned-box">' + ICON.check + "<span><b>Получена в Мастерской</b> · экземпляров: " + owned.n + "</span></div>" + deepBtn +
+    '<a class="btn ghost" href="' + pageHref("workshop") + '?tab=chests">Сундуки Откровения</a>' +
+    '<p class="note">Божественные картины не перегоняются и не выпадают повторно из Сундуков Откровения.</p>';
+  else if (owned) act = '<div class="owned-box">' + ICON.check + "<span><b>В вашей коллекции</b> · экземпляров: " + owned.n + "</span></div>" + deepBtn +
+    '<a class="btn ghost" href="' + pageHref("workshop") + "?tab=distill&" + artQ + '">Растворить</a>' +
+    '<a class="btn ghost" href="' + pageHref("workshop") + "?tab=transmute&" + artQ + '">В трансмутацию</a>' +
+    '<p class="note">' + (dupN == null ? "Повтор этой редкости не даёт осколков." : "Если картина выпадет снова, повтор автоматически превратится в " + dupN + " осколков.") + "</p>";
   else if (!info.known) act = deepBtn + '<p class="note">Этой работы пока нет среди карточек Heart Gallery — купить или скрафтить её нельзя.</p>';
+  else if (avail === "chest" || info.rarity === "divine") act = deepBtn + '<p class="note">Только Сундуки Откровения</p><a class="btn ghost" href="' + pageHref("workshop") + '?tab=chests">Сундуки Откровения</a>';
   else {
-    const lackC = price.coins - (s.coins || 0), lackS = sh - (s.shards || 0), lackK = craft - (s.shards || 0);
-    if (avail === "store") act += '<button type="button" class="btn" data-pm-buy="coins"' + (lackC > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lackC) + ' монет"' : "") + ">Купить за " + coin(price.coins, price.old) + "</button>";
-    if (avail !== "soon") act += '<button type="button" class="btn ghost" data-pm-buy="shards"' + (lackS > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lackS) + ' осколков"' : "") + ">За " + shard(sh) + "</button>";
-    act += '<button type="button" class="btn ghost" data-pm-craft' + (lackK > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lackK) + ' осколков"' : "") + ">" + ICON.craft + "Скрафтить · " + shard(craft) + "</button>" + deepBtn;
+    const lackC = (price.coins || 0) - (s.coins || 0), lackS = (sh || 0) - (s.shards || 0), lackK = (craft || 0) - (s.shards || 0);
+    if (avail === "store" && price.coins != null) act += '<button type="button" class="btn" data-pm-buy="coins"' + (lackC > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lackC) + ' монет"' : "") + ">Купить за " + coin(price.coins, price.old) + "</button>";
+    if (avail !== "soon" && sh != null) act += '<button type="button" class="btn ghost" data-pm-buy="shards"' + (lackS > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lackS) + ' осколков"' : "") + ">За " + shard(sh) + "</button>";
+    if (craft != null && channels(info.rarity).craft) act += '<button type="button" class="btn ghost" data-pm-craft' + (lackK > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lackK) + ' осколков"' : "") + ">" + ICON.craft + "Скрафтить · " + shard(craft) + "</button>";
+    act += deepBtn;
     if (avail === "soon") act += '<p class="note">Пока недоступна в магазине — работа вернётся в одной из ближайших ротаций. Скрафтить можно уже сейчас.</p>';
     if (avail === "pack" && o.packs && o.packs.length) act += '<p class="note">За монеты — только в паках:</p>' + o.packs.slice(0, 3).map((p) => '<button type="button" class="btn ghost sm" data-pm-pack="' + esc(p.id) + '">Пак «' + esc(p.name) + "»</button>").join("");
     act += '<p class="note">' + (price.label ? esc(price.label) + ". " : "") + "Новая картина даст +" + pts + " " + ptsWord(pts) + " стиля" + (mvName !== "—" ? " в направление «" + esc(mvName) + "»." : ".") + "</p>";
@@ -180,7 +205,7 @@ function render() {
     (info.real || !img ? "" : '<p class="pm-gen">Иллюстрация-заглушка: оригинал защищён авторским правом</p>') +
     '<button type="button" class="pm-tog" data-pm-full aria-pressed="' + full + '" aria-label="' + (full ? "Свернуть картину" : "Развернуть картину на всё окно") + '">' + (full ? ICON.shrink : ICON.expand) + "<span>" + (full ? "Свернуть" : "Во всё окно") + "</span></button></div>" +
     '<div class="pm-info"' + (full ? " inert" : "") + '><p class="eyebrow">' + esc(mvName) + (info.epoch ? " · " + esc(info.epoch) : "") + '</p><h2 id="pm-title">' + esc(info.title) + "</h2><dl>" +
-    rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("") + "</dl>" +
+    rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("") + "</dl>" + aspectsHtml(info.aspects) +
     '<div class="pm-friends"><span class="pm-fl">' + (fr.length ? "Есть у друзей" : "У друзей пока нет") + '</span><span class="pm-avas">' + fr.map(([n, c]) => '<span class="pm-ava" style="--c:' + c + '" title="' + esc(n) + '">' + esc(n.charAt(0)) + "</span>").join("") + "</span></div>" +
     (txt.length ? '<div class="dtx">' + txt.map(([h, t]) => "<div><h5>" + h + "</h5><p>" + esc(t) + "</p></div>").join("") + "</div>" : "") +
     '<div class="dact">' + act + "</div></div>";

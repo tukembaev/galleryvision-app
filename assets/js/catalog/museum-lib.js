@@ -4,6 +4,9 @@
 import { MUSEUM, MUSEUM_BASE, MUSEUM_MATCH } from "./museum.js";
 export { MUSEUM_COUNTS } from "./museum.js";
 import { MOVEMENT } from "./movements.js";
+import { CURATION } from "./curation.js";
+import { normalizeRarity } from "../core/economy.js";
+import { isDev } from "../core/dev.js";
 
 // Направления каталога, которых нет среди 16 стилей «Галереи мира»/Explore, показываются в ближайшем стиле
 export const STYLE_OF = { medieval: "renaissance", japonism: "ukiyoe", fauvism: "expressionism", futurism: "expressionism" };
@@ -53,12 +56,12 @@ const MATCH = new Map(Object.entries(MUSEUM_MATCH || {})); // старый id к
 export const matchedId = (cid) => MATCH.get(cid) || null;
 export const matchedImageUrl = (cid) => { const m = MATCH.get(cid); const p = m ? MUSEUM.find((x) => x.id === m) : null; return p ? museumImageUrl(p.u) : null; };
 
-// Редкость новых картин: детерминированно по id, в основном «обычная»; highlights музея чуть чаще редкие.
-const RAR = ["common", "rare", "superrare", "mythic", "legendary"];
-export function museumRarity(x) {
-  const h = hash(x.id + ":rar") % 1000;
-  const t = x.hl ? [560, 800, 930, 985] : [780, 930, 985, 998];
-  return RAR[h < t[0] ? 0 : h < t[1] ? 1 : h < t[2] ? 2 : h < t[3] ? 3 : 4];
+// Редкость и аспекты — из curation.js. Нет записи: прежнее значение через normalizeRarity и пустые аспекты.
+function curatedOf(x) {
+  const c = CURATION[x.id];
+  if (c && c.r) return { rarity: normalizeRarity(c.r), aspects: Array.isArray(c.as) ? c.as : [] };
+  if (isDev()) console.warn("curation: нет записи для " + x.id);
+  return { rarity: normalizeRarity(x.rarity), aspects: [] };
 }
 
 function toPainting(x) {
@@ -74,7 +77,7 @@ function toPainting(x) {
     style, movement: x.m, genres: x.g.length ? x.g : ["landscape"],
     desc: x.a + (x.y ? ", " + x.y : "") + ". " + mvName + (g0 ? " · " + g0 : "") + ". Из открытой коллекции Метрополитен-музея (Open Access, CC0). Название — на языке оригинала.",
     seed, likes: 40 + (seed % 900) + (x.hl ? 600 : 0), added: "2026-12-14", forks: seed % 40,
-    museumWork: true, img: museumImageUrl(x.u), ar: x.ar || 0.8, rarity: museumRarity(x),
+    museumWork: true, img: museumImageUrl(x.u), ar: x.ar || 0.8, ...curatedOf(x),
   };
 }
 

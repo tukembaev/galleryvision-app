@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мастерская — Heart Gallery</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@600;700;800&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+<!-- Шрифты названий карточек по направлениям (assets/js/cards.js → TITLE_FONTS) -->
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&amp;family=Cormorant+SC:wght@700&amp;family=Playfair+Display+SC:wght@900&amp;family=Marck+Script&amp;family=Forum&amp;family=Prata&amp;family=PT+Serif:wght@700&amp;family=Amatic+SC:wght@700&amp;family=Underdog&amp;family=Cormorant+Unicase:wght@700&amp;family=Poiret+One&amp;family=Kurale&amp;family=Rubik+Wet+Paint&amp;family=Rubik+Dirt&amp;family=Rubik+Mono+One&amp;family=Russo+One&amp;family=Unbounded:wght@800&amp;family=Rubik+Puddles&amp;family=Lobster&amp;family=Yuji+Syuku&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="../../assets/css/cards.css">
+<link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="../../assets/css/painting-modal.css">
+<link rel="stylesheet" href="../../assets/css/hover-card.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div data-navmenu="workshop" data-nav-mode="float"></div>
+<main class="workshop">
+  <header class="head">
+    <a class="hero-rise logo" href="../../index.html" aria-label="Heart Gallery — на главную">
+      <svg viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><path class="tile" fill-rule="evenodd" d="M0 0H512V512H0ZM113 113V399H399V113Z"/><path class="die" d="M256 372 L150 268 A58 58 0 0 1 256 186 A58 58 0 0 1 362 268 Z"/></svg>
+    </a>
+    <h1 class="hero-slide" style="animation-delay:80ms"><em>Мастерская.</em></h1>
+    <p class="hero-rise sub" style="animation-delay:160ms">Алхимия коллекции</p>
+    <a class="streak-chip" id="streak-chip" href="../profile/index.html?tab=stats" title="Серия дней"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg><span>0</span></a>
+  </header>
+
+  <div class="bar hero-rise" style="animation-delay:220ms" id="bar">
+    <div class="tabs" role="tablist" aria-label="Разделы мастерской">
+      <button class="tab" role="tab" id="t-distill" aria-controls="tab-distill" data-tab="distill">Перегонка</button>
+      <button class="tab" role="tab" id="t-transmute" aria-controls="tab-transmute" data-tab="transmute">Трансмутация</button>
+      <button class="tab" role="tab" id="t-tree" aria-controls="tab-tree" data-tab="tree">Древо Эха</button>
+      <button class="tab" role="tab" id="t-chests" aria-controls="tab-chests" data-tab="chests">Сундуки<span class="tab-badge" id="t-chests-badge" hidden>0</span></button>
+      <span class="tab-ind" aria-hidden="true"></span>
+    </div>
+    <div class="wallet">
+      <span class="bal" id="bal-coins" title="Монеты — покупка картин, паков и учебных путей"><i class="ic-coin" aria-hidden="true"></i><b>0</b><small>монет</small></span>
+      <span class="bal" id="bal-shards" title="Осколки — дают повторы; ими можно скрафтить картину"><i class="ic-shard" aria-hidden="true"></i><b>0</b><small>осколков</small></span>
+      <span class="bal" id="bal-echo" title="Эхо — ресурс Мастерской для узлов Древа Эха; добывается в Перегонке"><i class="ic-echo" aria-hidden="true"></i><b>0</b><small>эха</small></span>
+      <button class="info-btn" id="ws-info" type="button" aria-label="Как устроена Мастерская" aria-expanded="false">i</button>
+      <div class="pop" id="ws-pop" role="dialog" aria-label="Правила Мастерской" hidden></div>
+    </div>
+  </div>
+
+  <section class="shelf hero-rise" style="animation-delay:280ms" id="shelf" aria-label="Полка эссенций"></section>
+
+  <section class="panel" id="tab-distill" role="tabpanel" aria-labelledby="t-distill" hidden></section>
+  <section class="panel" id="tab-transmute" role="tabpanel" aria-labelledby="t-transmute" hidden></section>
+  <section class="panel" id="tab-tree" role="tabpanel" aria-labelledby="t-tree" hidden></section>
+  <section class="panel" id="tab-chests" role="tabpanel" aria-labelledby="t-chests" hidden></section>
+
+  <footer class="foot">
+    <span>Heart Gallery · мастерская коллекции · аспекты и редкости единого каталога</span>
+    <div><a href="../store/index.html">Магазин</a><a href="../profile/index.html">Профиль</a><a href="../explore/index.html">Обзор</a></div>
+  </footer>
+</main>
+
+<div class="page-flash" id="page-flash" aria-hidden="true"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script type="module" src="../../assets/js/core/nav.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

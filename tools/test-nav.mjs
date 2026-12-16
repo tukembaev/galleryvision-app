@@ -10,7 +10,7 @@ class FakeStorage { constructor() { this.m = new Map(); } get length() { return 
 
 /* 1. меню: порядок и названия, активный пункт, пути существуют */
 const Nav = await import(core + "nav.js"); const L = await import(core + "links.js");
-eq(Nav.NAV_ITEMS.map((i) => i.name), ["Главная", "Учебный путь", "Арена", "Глубокое изучение", "Автор", "Галерея мира", "Обзор", "Магазин", "Профиль"], "меню: пункты и порядок");
+eq(Nav.NAV_ITEMS.map((i) => i.name), ["Главная", "Учебный путь", "Арена", "Глубокое изучение", "Автор", "Галерея мира", "Обзор", "Магазин", "Мастерская", "Профиль"], "меню: пункты и порядок");
 for (const i of Nav.NAV_ITEMS) ok(fs.existsSync(new URL("../" + L.PAGES[i.key], import.meta.url)), "меню: страница существует " + i.key);
 const html = Nav.navHTML("arena");
 ok((html.match(/class="cur"/g) || []).length === 1 && /class="cur" aria-current="page" href="[^"]*pages\/arena\/index.html"/.test(html), "меню: подсвечен ровно один пункт — текущий");
@@ -18,7 +18,7 @@ ok(/<div class="pm"><button class="cmdk" id="proj-btn"/.test(html) && /<nav clas
 const css = src("assets/css/nav.css");
 for (const rule of [".pm-pop a:hover{background:var(--bg-hover)}", ".pm-pop a.cur{background:var(--bg-soft)}", ".pm-pop b{font-size:13px;font-weight:500}"]) ok(css.includes(rule), "nav.css: правило 1:1 " + rule);
 for (const p of ["arena", "author", "deep"]) { const s = src("pages/" + p + "/style.css"); ok(!/\.pm-pop|^\.pm\{|^\.cmdk\{/m.test(s), p + ": своя копия CSS меню удалена"); ok(src("pages/" + p + "/index.html").includes('data-navmenu="' + p + '"'), p + ": меню из core/nav.js"); }
-for (const [p, k] of [["explore", "explore"], ["world", "world"], ["profile", "profile"], ["store", "store"]]) ok(src("pages/" + p + "/index.html").includes('data-navmenu="' + k + '"') && src("pages/" + p + "/index.html").includes("core/nav.js"), p + ": меню добавлено");
+for (const [p, k] of [["explore", "explore"], ["world", "world"], ["profile", "profile"], ["store", "store"], ["workshop", "workshop"]]) ok(src("pages/" + p + "/index.html").includes('data-navmenu="' + k + '"') && src("pages/" + p + "/index.html").includes("core/nav.js"), p + ": меню добавлено");
 ok(src("index.html").includes('data-navmenu="home"') && src("pages/path/assets/ui.js").includes('data-navmenu="path"'), "лендинг и Path: меню добавлено");
 
 /* 2. Автор */
@@ -69,8 +69,9 @@ ok(src("pages/path/assets/ui.js").includes('export { isDev }') && !/function isD
   ok(keys.length === 20 && keys.every((k) => new RegExp("\\b" + k + ": \\{ fam: ").test(fontsBlock)), "шаг 8: у каждого из 20 направлений свой шрифт названия");
   const fams = [...fontsBlock.matchAll(/fam: "([^"]+)"/g)].map((m) => m[1]);
   ok(new Set(fams).size === fams.length, "шаг 8: шрифты названий не повторяются");
-  for (const p of ["store", "profile"]) ok(src("pages/" + p + "/index.html").includes("family=Ruslan+Display"), "шаг 8: шрифты названий подключены: " + p);
-  for (const p of ["store", "profile", "explore", "author", "world", "deep"]) { ok(src("pages/" + p + "/index.html").includes("assets/css/painting-modal.css"), "шаг 8: стили модалки: " + p); ok(src("pages/" + p + "/main.js").includes("assets/js/painting-modal.js"), "шаг 8: модалка картины: " + p); }
+  for (const p of ["store", "profile", "workshop"]) ok(src("pages/" + p + "/index.html").includes("family=Ruslan+Display"), "шаг 8: шрифты названий подключены: " + p);
+  for (const p of ["store", "profile", "explore", "author", "world", "deep", "workshop"]) { ok(src("pages/" + p + "/index.html").includes("assets/css/painting-modal.css"), "шаг 8: стили модалки: " + p); ok(src("pages/" + p + "/main.js").includes("assets/js/painting-modal.js"), "шаг 8: модалка картины: " + p); }
+  ok(src("assets/js/painting-modal.js").includes('pageHref("workshop")') && !src("assets/js/painting-modal.js").includes('data-link="workshop"'), "workshop: в модалке реальная ссылка вместо заглушки");
   ok(!/id="panel"/.test(src("pages/explore/index.html")) && !exists("pages/author/assets/panel.js") && !/renderDetail/.test(src("pages/world/main.js")), "шаг 8: боковые панели и страница картины убраны");
   ok(!/id="modal"/.test(src("pages/store/index.html") + src("pages/profile/index.html")), "шаг 8: свои модалки Store / Profile заменены общей");
   ok(!/rays-spin|halo-pulse/.test(src("assets/css/cards.css")) && !/particles: \{/.test(cards), "шаг 8: без лучей и частиц у эпических / легендарных");

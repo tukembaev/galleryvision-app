@@ -90,7 +90,7 @@ for (const [dir, src, al] of [["pages/store", "store", ALLOW.store], ["pages/pro
   const D = await imp("assets/js/catalog/data.js");
   const keys = new Set(["medieval","renaissance","baroque","rococo","classicism","romanticism","realism","impressionism","postimpressionism","symbolism","modern","japonism","fauvism","expressionism","cubism","futurism","abstractionism","surrealism","popart","ukiyoe"]);
   const genres = new Set(D.GENRES.map((g) => g[0]));
-  ok(M.MUSEUM.length >= 800, "museum: at least 800 paintings (" + M.MUSEUM.length + ")");
+  ok(M.MUSEUM.length >= 1600, "museum: at least 1600 paintings (" + M.MUSEUM.length + ")");
   eq(new Set(M.MUSEUM.map((x) => x.id)).size, M.MUSEUM.length, "museum: unique ids");
   ok(M.MUSEUM.every((x) => /^met-\d+$/.test(x.id) && BY_ID.has(x.id)), "museum: ids are met-<n> and are the catalog ids");
   ok(M.MUSEUM.every((x) => keys.has(x.m)), "museum: movement keys are canonical");
@@ -99,10 +99,15 @@ for (const [dir, src, al] of [["pages/store", "store", ALLOW.store], ["pages/pro
   ok(L.MUSEUM_PAINTINGS.every((p) => /^https:\/\/images\.metmuseum\.org\/CRDImages\/.+\.jpe?g$/i.test(p.img)), "museum: image URLs point to images.metmuseum.org");
   ok(Object.values(M.MUSEUM_MATCH).every((id) => BY_ID.has(id)), "museum: matched Met ids exist in catalog");
   eq(Object.values(M.MUSEUM_COUNTS).reduce((a, b) => a + b, 0), M.MUSEUM.length, "museum: counts sum equals length");
-  ok(fs.statSync(path.join(ROOT, "assets/js/catalog/museum.js")).size < 1024 * 1024, "museum: manifest < 1 MB");
+  ok(fs.statSync(path.join(ROOT, "assets/js/catalog/museum.js")).size < 5 * 1024 * 1024, "museum: manifest < 5 MB");
   const worldStyles = new Set(D.STYLES.map((s) => s[0]));
   ok(L.MUSEUM_PAINTINGS.every((p) => worldStyles.has(p.style)), "museum: world style is one of the 16 styles");
-  ok(L.MUSEUM_PAINTINGS.filter((p) => p.rarity === "common").length > L.MUSEUM_PAINTINGS.length * 0.6, "museum: most new paintings are common");
+  const N = L.MUSEUM_PAINTINGS.length;
+  const cnt = {};
+  for (const p of L.MUSEUM_PAINTINGS) cnt[p.rarity] = (cnt[p.rarity] || 0) + 1;
+  const share = { common: 0.45, uncommon: 0.24, rare: 0.14, epic: 0.085, iconic: 0.045, sublime: 0.024, legendary: 0.012 };
+  for (const [k, s] of Object.entries(share)) ok(cnt[k] >= N * s * 0.9 && cnt[k] <= N * s * 1.1, "museum: " + k + " quota (" + (cnt[k] || 0) + ")");
+  ok((cnt.divine || 0) >= 12 && cnt.divine <= 16, "museum: divine 12–16 (" + (cnt.divine || 0) + ")");
 }
 console.log((fail ? "FAILED" : "OK") + ": " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

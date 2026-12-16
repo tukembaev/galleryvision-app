@@ -4,6 +4,7 @@ import { WORKS, BY_ID, RAR, MOVE, MOVES, PATH_POINTS, PATH_PRICE, PACK, packPool
 import { get, update, commit, view, mergeOwned, pathAccess } from "../../../assets/js/core/state.js";
 import { grant as grantReward, spend } from "../../../assets/js/core/rewards.js";
 import { isDev } from "../../../assets/js/core/dev.js";
+import { planPackRarities, commitPity, rankIndex } from "../../../assets/js/core/economy.js";
 const START_OWNED = ["met-437879", "met-437881", "met-436535", "met-436947", "met-438817", "met-437430", "met-459110", "met-437299", "met-436964", "met-435876", "met-459092", "met-435868", "met-435844", "met-438822", "met-437835", "met-435882", "met-438417", "met-435896", "met-436819"];
 const DAY = 864e5;
 function fresh() {
@@ -47,15 +48,16 @@ export function buyWork(id, cur, price) {
 }
 // Реальные шансы пака: если в пуле нет какой-то редкости, её шанс переходит к ближайшей доступной
 function byRarity(p) { const by = {}; packPool(p).forEach((w) => (by[w.rarity] ||= []).push(w)); return by; }
-function nearest(by, r) { if (by[r]) return r; const i = RORDER.indexOf(r); for (let d = 1; d < 5; d++) { if (by[RORDER[i - d]]) return RORDER[i - d]; if (by[RORDER[i + d]]) return RORDER[i + d]; } return null; }
+function nearest(by, r) { if (by[r]) return r; const i = RORDER.indexOf(r); for (let d = 1; d < RORDER.length; d++) { if (by[RORDER[i - d]]) return RORDER[i - d]; if (by[RORDER[i + d]]) return RORDER[i + d]; } return null; }
 export function effOdds(p) { const by = byRarity(p); const e = {}; for (const r of RORDER) { const n = nearest(by, r); if (n) e[n] = (e[n] || 0) + p.odds[r]; } return e; }
 export function guaranteeOk(p) { if (!p.guarantee) return null; const by = byRarity(p); const gi = RORDER.indexOf(p.guarantee); return RORDER.some((r) => RORDER.indexOf(r) >= gi && by[r]) ? p.guarantee : null; }
 export function roll(p) {
   const by = byRarity(p); const pick = (arr, out) => { const c = arr.filter((w) => !out.includes(w)); const a = c.length ? c : arr; return a[(Math.random() * a.length) | 0]; };
   const out = [];
-  for (let i = 0; i < p.count; i++) { let x = Math.random() * 100, r = "common"; for (const k of RORDER) { x -= p.odds[k]; if (x <= 0) { r = k; break; } } out.push(pick(by[nearest(by, r)], out)); }
+  for (const r of planPackRarities(p.odds, p.count, get().pity, guaranteeOk(p))) { const n = nearest(by, r); if (n) out.push(pick(by[n], out)); }
   const g = guaranteeOk(p);
-  if (g) { const gi = RORDER.indexOf(g); if (!out.some((w) => RORDER.indexOf(w.rarity) >= gi)) { const r = RORDER.find((k) => RORDER.indexOf(k) >= gi && by[k]); out[out.length - 1] = pick(by[r], out); } }
+  if (g) { const gi = RORDER.indexOf(g); if (!out.some((w) => RORDER.indexOf(w.rarity) >= gi)) { const r = RORDER.find((k) => RORDER.indexOf(k) >= gi && by[k]); if (r) out[out.length - 1] = pick(by[r], out); } }
+  commitPity(get().pity, out.map((w) => w.rarity));
   return out.sort((a, b) => RORDER.indexOf(a.rarity) - RORDER.indexOf(b.rarity));
 }
 export function buyPack(id) {
@@ -76,7 +78,7 @@ export function stats() {
   const arts = {}; WORKS.forEach((w) => { const a = (arts[w.artist] ||= [0, 0]); a[1]++; if (S.owned[w.id]) a[0]++; });
   const multi = Object.entries(arts).filter(([, v]) => v[1] >= 3);
   const best = multi.map(([, v]) => v).sort((a, b) => b[0] / b[1] - a[0] / a[1])[0] || [0, 3];
-  return { owned: ws.length, byMov, movs: Object.keys(byMov).length, leg: ws.filter((w) => w.rarity === "legendary").length,
+  return { owned: ws.length, byMov, movs: Object.keys(byMov).length, leg: ws.filter((w) => rankIndex(w.rarity) >= rankIndex("legendary")).length,
     epochs: new Set(ws.map((w) => w.epoch)).size, paths: Object.keys(S.paths).length, fullArtist: multi.some(([, v]) => v[0] === v[1]), bestArtist: best };
 }
 // Возвращает список только что полученных достижений

@@ -69,6 +69,7 @@ function fill(d, el) {
   const loSrc = ownOk ? ownOk.currentSrc : small;
   const rar = d.rarity && typeof d.rarity === "object" ? d.rarity : null;
   node.style.setProperty("--hc-rc", (rar && rar.color) || "#8a7a66");
+  node.dataset.r = (rar && rar.key) || "";
   node.dataset.glow = rar && rar.color ? "1" : "";
   const known = ownOk ? ownOk.naturalWidth / ownOk.naturalHeight : 0;
   if (lo.getAttribute("src") !== loSrc) lo.src = loSrc;

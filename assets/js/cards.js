@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { BY_ID as CATALOG, resolveId, movementKey } from "./catalog/index.js";
 import { metImg, IMG_W } from "./catalog/museum-lib.js";
+import { RARITIES, RARITY_FACE } from "./core/economy.js";
 
 /* ---------- Шрифт названия по направлению (20 направлений каталога) ---------- */
 // fam — семейство Google Fonts (все с кириллицей), w — начертание, upper — писать ли верхним регистром
@@ -53,49 +54,62 @@ function loadTitleFont(f) {
   return fontJobs.get(spec);
 }
 
-/* ---------- Данные и единый конфиг редкостей ---------- */
-const RARITY = {
+/* ---------- Данные и единый конфиг редкостей (8 ступеней; подписи и цвета — economy.js) ---------- */
+const LOOK = {
   common: {
-    key: "common", label: "Обычная", color: null, capColor: "#8a7a66", hoverGlow: "#c4a680",
-    borderWidth: 1.6, borderStyle: "plain",
+    borderWidth: 1.6, borderStyle: "plain", hoverGlow: "#c4a680",
     edgeColor: 0x5a3d26, edgeMetalness: 0, edgeRoughness: 0.6,
     foil: null, sheenPeriod: 0, particles: null, rays: false,
     flipDur: 0.8, reveal: { kind: "cloud", burst: 0, shake: null, pageFlash: false, vibrate: null },
   },
-  rare: {
-    key: "rare", label: "Необычная", color: "#2fa36b", capColor: "#2fa36b", hoverGlow: "#2fa36b",
-    borderWidth: 1.6, borderStyle: "glow",
+  uncommon: {
+    borderWidth: 1.6, borderStyle: "glow", hoverGlow: "#2fa36b",
     edgeColor: 0x164e35, edgeMetalness: 0.05, edgeRoughness: 0.65,
     foil: null, sheenPeriod: 0, particles: null, rays: false,
     flipDur: 0.8, reveal: { kind: "ring", burst: 0, shake: null, pageFlash: false, vibrate: null },
   },
-  superrare: {
-    key: "superrare", label: "Редкая", color: "#3b82f6", capColor: "#3b82f6", hoverGlow: "#3b82f6",
-    borderWidth: 1.8, borderStyle: "double-brackets",
+  rare: {
+    borderWidth: 1.8, borderStyle: "double-brackets", hoverGlow: "#3b82f6",
     edgeColor: 0x2563eb, edgeMetalness: 0.5, edgeRoughness: 0.42,
-    foil: "sheen", sheenPeriod: 8, particles: null, rays: false,
+    foil: "sheen", foilTint: [0.68, 0.86, 1.0], sheenPeriod: 8, particles: null, rays: false,
     flipDur: 0.8, reveal: { kind: "ring-glints", burst: 0, shake: null, pageFlash: false, vibrate: null },
   },
-  mythic: {
-    key: "mythic", label: "Эпическая", color: "#a855f7", capColor: "#a855f7", hoverGlow: "#a855f7",
-    borderWidth: 2.0, borderStyle: "gradient-ornament",
+  epic: {
+    borderWidth: 2.0, borderStyle: "gradient-ornament", hoverGlow: "#a855f7",
     edgeColor: 0x9333ea, edgeMetalness: 0.7, edgeRoughness: 0.35,
-    foil: "holo", sheenPeriod: 5,
-    particles: null, // шаг 8: без плавающих частиц — только мягкое свечение
-    rays: false,
-    flipDur: 0.8, reveal: { kind: "mythic", burst: 20, shake: "shaking", pageFlash: false, vibrate: [25, 30, 45] },
+    foil: "holo", sheenPeriod: 5, particles: null, rays: false,
+    flipDur: 0.8, reveal: { kind: "epic", burst: 20, shake: "shaking", pageFlash: false, vibrate: [25, 30, 45] },
+  },
+  iconic: {
+    borderWidth: 2.1, borderStyle: "ruby-ornament", hoverGlow: "#e11d48",
+    edgeColor: 0xe11d48, edgeMetalness: 0.85, edgeRoughness: 0.3,
+    foil: "ruby-sheen", foilTint: [0.95, 0.28, 0.38], sheenPeriod: 2.4, particles: null, rays: false,
+    flipDur: 0.9, reveal: { kind: "ring-glints", burst: 0, shake: null, pageFlash: false, vibrate: [20, 30] },
+  },
+  sublime: {
+    borderWidth: 2.15, borderStyle: "moon-ornament", hoverGlow: "#8e9aaf",
+    edgeColor: 0x8e9aaf, edgeMetalness: 0.92, edgeRoughness: 0.28,
+    foil: "moon-holo", sheenPeriod: 4.2, particles: null, rays: false,
+    flipDur: 1.0, reveal: { kind: "ring-glints", burst: 0, shake: null, pageFlash: false, vibrate: [18, 24] },
   },
   legendary: {
-    key: "legendary", label: "Легендарная", color: "#f5c542", capColor: "#f5c542", hoverGlow: "#f5c542",
-    borderWidth: 2.2, borderStyle: "gold-ornament",
+    borderWidth: 2.2, borderStyle: "gold-ornament", hoverGlow: "#f5c542",
     edgeColor: 0xf5c542, edgeMetalness: 1.0, edgeRoughness: 0.25,
-    foil: "gold-holo", sheenPeriod: 3.5,
-    particles: null, // шаг 8: без искр и вращающихся лучей — только мягкое свечение
-    rays: false,
+    foil: "gold-holo", sheenPeriod: 3.5, particles: null, rays: false,
     flipDur: 1.3, reveal: { kind: "legendary", burst: 50, shake: "shaking-hard", pageFlash: true, vibrate: [40, 30, 80, 30, 120] },
   },
+  divine: {
+    borderWidth: 2.3, borderStyle: "prism-ornament", hoverGlow: "#fffdf5",
+    edgeColor: 0xfffdf5, edgeMetalness: 0.9, edgeRoughness: 0.18,
+    foil: "prism", sheenPeriod: 3.2, particles: null, rays: false,
+    flipDur: 1.15, reveal: { kind: "divine", burst: 0, shake: null, pageFlash: false, illuminate: true, vibrate: [12, 20, 12] },
+  },
 };
-const RARITY_ORDER = ["common", "rare", "superrare", "mythic", "legendary"];
+const RARITY = Object.fromEntries(RARITIES.map((k) => {
+  const f = RARITY_FACE[k];
+  return [k, { key: k, label: f.label, rank: f.rank, color: f.color, capColor: f.color, css: f.css, ...LOOK[k] }];
+}));
+const RARITY_ORDER = RARITIES;
 
 
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -264,6 +278,24 @@ function poster({ heading, img, focusY, vertical, red, redSmall, lines, rarityCo
     g.strokeStyle = "#fff1a8"; g.lineWidth = 0.22 * MM; g.strokeRect(2.25 * MM, 2.25 * MM, CW - 4.5 * MM, CH - 4.5 * MM);
     g.strokeStyle = gr; g.lineWidth = 0.42 * MM; g.strokeRect(2.95 * MM, 2.95 * MM, CW - 5.9 * MM, CH - 5.9 * MM);
     drawCornerBrackets(g, 3.35 * MM, 3.35 * MM, CW - 6.7 * MM, CH - 6.7 * MM, 4.6 * MM, 0.52 * MM, gr, 2);
+  } else if (style === "ruby-ornament") {
+    const gr = g.createLinearGradient(0, 0, CW, CH);
+    gr.addColorStop(0, "#7f1239"); gr.addColorStop(0.28, "#e11d48"); gr.addColorStop(0.5, "#fecdd3"); gr.addColorStop(0.72, "#be123c"); gr.addColorStop(1, "#4c0519");
+    g.strokeStyle = gr; g.lineWidth = 2.1 * MM; g.strokeRect(1.05 * MM, 1.05 * MM, CW - 2.1 * MM, CH - 2.1 * MM);
+    g.strokeStyle = "#fda4af"; g.lineWidth = 0.28 * MM; g.strokeRect(2.5 * MM, 2.5 * MM, CW - 5 * MM, CH - 5 * MM);
+    drawCornerBrackets(g, 2.9 * MM, 2.9 * MM, CW - 5.8 * MM, CH - 5.8 * MM, 4.3 * MM, 0.48 * MM, gr, 2);
+  } else if (style === "moon-ornament") {
+    const gr = g.createLinearGradient(0, 0, CW, CH);
+    gr.addColorStop(0, "#475569"); gr.addColorStop(0.3, "#cbd5e1"); gr.addColorStop(0.5, "#f8fafc"); gr.addColorStop(0.72, "#8e9aaf"); gr.addColorStop(1, "#334155");
+    g.strokeStyle = gr; g.lineWidth = 2.15 * MM; g.strokeRect(1.05 * MM, 1.05 * MM, CW - 2.1 * MM, CH - 2.1 * MM);
+    g.strokeStyle = "#e2e8f0"; g.lineWidth = 0.26 * MM; g.strokeRect(2.5 * MM, 2.5 * MM, CW - 5 * MM, CH - 5 * MM);
+    drawCornerBrackets(g, 2.9 * MM, 2.9 * MM, CW - 5.8 * MM, CH - 5.8 * MM, 4.3 * MM, 0.46 * MM, gr, 1);
+  } else if (style === "prism-ornament") {
+    const gr = g.createLinearGradient(0, 0, CW, CH);
+    gr.addColorStop(0, "#fffdf5"); gr.addColorStop(0.18, "#fecdd3"); gr.addColorStop(0.36, "#fde68a"); gr.addColorStop(0.54, "#bbf7d0"); gr.addColorStop(0.72, "#bfdbfe"); gr.addColorStop(0.88, "#e9d5ff"); gr.addColorStop(1, "#fffdf5");
+    g.strokeStyle = gr; g.lineWidth = 2.3 * MM; g.strokeRect(1.05 * MM, 1.05 * MM, CW - 2.1 * MM, CH - 2.1 * MM);
+    g.strokeStyle = "#fff"; g.lineWidth = 0.22 * MM; g.strokeRect(2.55 * MM, 2.55 * MM, CW - 5.1 * MM, CH - 5.1 * MM);
+    drawCornerBrackets(g, 3.0 * MM, 3.0 * MM, CW - 6 * MM, CH - 6 * MM, 4.4 * MM, 0.46 * MM, gr, 1);
   }
 
   const pad = 6 * MM;
@@ -428,13 +460,14 @@ function makePackBackCanvas() {
   drawHeartLogo(g, PW / 2, PH / 2 - 4 * MM, 26 * MM, "#0a0a0b");
 
   // Ряд из 5 цветных точек-редкостей под ним
-  const dotColors = ["#8a7a66", "#2fa36b", "#3b82f6", "#a855f7", "#f5c542"];
-  const dotY = PH / 2 + 16 * MM, dotGap = 6.2 * MM, startX = PW / 2 - 2 * dotGap;
+  const dotColors = RARITY_ORDER.map((k) => RARITY[k].color);
+  const dotY = PH / 2 + 16 * MM, dotGap = 4.15 * MM, startX = PW / 2 - ((dotColors.length - 1) * dotGap) / 2;
   dotColors.forEach((col, i) => {
     g.beginPath();
     g.arc(startX + i * dotGap, dotY, 1.8 * MM, 0, Math.PI * 2);
     g.fillStyle = col;
     g.fill();
+    g.strokeStyle = "rgba(90,61,38,.4)"; g.lineWidth = 0.16 * MM; g.stroke();
   });
   return c;
 }
@@ -465,7 +498,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const UPRIGHT = { elevation: 8, azimuth: 152 }, FOV = 26;
 
 function createFoilMaterial(rarity) {
-  const mode = rarity.foil === "sheen" ? 1 : rarity.foil === "holo" ? 2 : 3;
+  const mode = { sheen: 1, "ruby-sheen": 1, holo: 2, "gold-holo": 3, "moon-holo": 4, prism: 5 }[rarity.foil] || 1;
+  const tint = rarity.foilTint || [0.68, 0.86, 1];
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -477,6 +511,7 @@ function createFoilMaterial(rarity) {
       uHover: { value: 0 },
       uMode: { value: mode },
       uPeriod: { value: rarity.sheenPeriod || 8.0 },
+      uTint: { value: new THREE.Vector3(tint[0], tint[1], tint[2]) },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -492,6 +527,7 @@ function createFoilMaterial(rarity) {
       uniform float uHover;
       uniform int uMode;
       uniform float uPeriod;
+      uniform vec3 uTint;
       varying vec2 vUv;
 
       vec3 rainbow(float t) {
@@ -516,18 +552,27 @@ function createFoilMaterial(rarity) {
         float alpha = 0.0;
 
         if (uMode == 1) {
-          // superrare: чистый диагональный блик
-          col = vec3(0.68, 0.86, 1.0) * sweepVis * 0.55;
+          col = uTint * sweepVis * 0.55;
           alpha = sweepVis * mix(0.65, 0.28, artMask);
         } else if (uMode == 2) {
-          // mythic: радужная голографическая фольга на рамке/полях + блик
           float shift = vUv.x * 1.15 + vUv.y * 0.85 + uAngle * 0.55 + uTilt * 1.4;
           vec3 holo = mix(rainbow(shift), vec3(0.75, 0.45, 1.0), 0.35);
           float shimmer = 0.26 + 0.18 * sin(uAngle * 2.0 + vUv.y * 5.0);
           col = holo * shimmer * foilStrength + vec3(0.92, 0.82, 1.0) * sweepVis * 0.62;
           alpha = shimmer * foilStrength * 0.78 + sweepVis * mix(0.6, 0.25, artMask);
+        } else if (uMode == 4) {
+          float shift = vUv.x * 1.1 + vUv.y * 0.8 + uAngle * 0.5 + uTilt * 1.3;
+          vec3 silver = mix(vec3(0.62, 0.7, 0.82), vec3(0.96, 0.97, 1.0), 0.5 + 0.5 * sin(shift * 3.2));
+          float shimmer = 0.3 + 0.16 * sin(uAngle * 2.1 + vUv.y * 4.0);
+          col = silver * shimmer * foilStrength + vec3(0.9, 0.94, 1.0) * sweepVis * 0.6;
+          alpha = shimmer * foilStrength * 0.72 + sweepVis * mix(0.55, 0.22, artMask);
+        } else if (uMode == 5) {
+          float shift = vUv.x * 1.3 + vUv.y * 0.95 + uAngle * 0.7 + uTilt * 1.5;
+          vec3 prism = mix(vec3(1.0, 0.992, 0.96), rainbow(shift), 0.62);
+          float shimmer = (0.36 + 0.16 * sin(uAngle * 2.2 + vUv.x * 5.0)) * (1.0 + uHover * 0.3);
+          col = prism * shimmer * foilStrength + vec3(1.0) * sweepVis * 0.7;
+          alpha = shimmer * foilStrength * 0.8 + sweepVis * mix(0.62, 0.2, artMask);
         } else {
-          // legendary: тёплый золотой перелив + лёгкая радужность на рамке + частый блик
           float shift = vUv.x * 1.2 + vUv.y * 0.9 + uAngle * 0.65 + uTilt * 1.6;
           vec3 gold = mix(vec3(1.0, 0.82, 0.32), vec3(1.0, 0.95, 0.72), 0.5 + 0.5 * sin(shift * 4.0));
           vec3 irid = rainbow(shift * 0.8);
@@ -919,7 +964,7 @@ function turntable(el, frontCanvas, backCanvas, onClick, opts = {}) {
    перенесена из присланных файлов без изменений, кроме метода dispose() у turntable
    (освобождает WebGL-контекст, чтобы в сетке могло быть много карточек).
    ====================================================================== */
-export { RARITY, RARITY_ORDER, REDUCED_MOTION, poster, turntable, makeCard, makePack, loadImg, makePackFrontCanvas };
+export { RARITY, RARITY_ORDER, REDUCED_MOTION, poster, turntable, makeCard, makePack, loadImg, makePackFrontCanvas, makeCardBackCanvas };
 
 export const fontsReady = Promise.all([
   "800 40px Montserrat", "700 40px Montserrat", "600 40px 'Noto Serif JP'", "italic 400 40px 'Instrument Serif'",
@@ -930,7 +975,7 @@ export async function buildCard(c) {
   const hf = titleFontOf(c);
   await Promise.all([fontsReady, loadTitleFont(hf)]);
   const [img, por] = await Promise.all([loadImg(c.img), loadImg(c.portrait)]);
-  const rarity = RARITY[c.rarity];
+  const rarity = RARITY[c.rarity] || RARITY.common;
   // шаг 8: без вертикальной надписи бренда справа сверху и подписи бренда справа снизу; шрифт названия — по направлению
   const front = poster({ heading: hf.upper ? c.title.toUpperCase() : c.title, headFont: hf, img, focusY: 0.5, vertical: c.id === "great-wave" ? "富嶽三十六景" : "",
     redSmall: c.native, red: c.year, lines: [c.artistUp, c.technique.toUpperCase()],
@@ -954,7 +999,7 @@ export function getStill(c) {
 // Плитка карточки — та же разметка, что в магазине (a.tile > .turn > img.still + .cap)
 // still: true — статичная плитка (только картинка лицевой стороны, без 3D-вращения): профиль, «Недавно из паков»
 export function makeTile(c, { index = 0, animate = true, onOpen, still: isStatic = false } = {}) {
-  const rarity = RARITY[c.rarity];
+  const rarity = RARITY[c.rarity] || RARITY.common;
   const a = document.createElement("a"); a.className = "tile"; a.href = "#" + c.id; a.draggable = false; a.dataset.storeTile = c.id;
   a.dataset.rarity = c.rarity;
   if (rarity.color) a.style.setProperty("--rarity", rarity.color);
@@ -1119,7 +1164,9 @@ export function openPackFlow(built, { packName = "Шедевры", subtitle = ""
           fx.appendChild(gl);
         });
       }
-    } else if (rev.kind === "mythic" || rev.kind === "legendary") {
+    } else if (rev.kind === "divine") {
+      const fl = document.createElement("div"); fl.className = "fx-illume"; fx.appendChild(fl);
+    } else if (rev.kind === "epic" || rev.kind === "legendary") {
       const fl = document.createElement("div"); fl.className = "fx-flash"; fx.appendChild(fl);
       const rg = document.createElement("div"); rg.className = "fx-ring"; fx.appendChild(rg);
       const count = rev.burst;

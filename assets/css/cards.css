@@ -46,32 +46,32 @@ a{color:inherit;text-decoration:none}
 
 /* Ореолы и лучи за карточкой (.turn::before / ::after) */
 .turn::before,.turn::after{content:"";position:absolute;pointer-events:none;z-index:0;opacity:0;transition:opacity .35s ease,filter .35s ease}
-.tile[data-rarity="rare"] .turn::before{
+.tile[data-rarity="uncommon"] .turn::before{
   inset:-15%;border-radius:50%;opacity:1;
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 16%, transparent) 0%, color-mix(in srgb, var(--rarity) 7%, transparent) 48%, transparent 74%);
   filter:blur(10px);
 }
-.tile[data-rarity="rare"]:hover .turn::before{
+.tile[data-rarity="uncommon"]:hover .turn::before{
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 25%, transparent) 0%, color-mix(in srgb, var(--rarity) 11%, transparent) 50%, transparent 75%);
 }
 
 @keyframes halo-breath{0%,100%{opacity:.78;transform:scale(.97)}50%{opacity:1.05;transform:scale(1.04)}}
 
-.tile[data-rarity="superrare"] .turn::before{
+.tile[data-rarity="rare"] .turn::before{
   inset:-18%;border-radius:50%;opacity:.9;
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 24%, transparent) 0%, color-mix(in srgb, var(--rarity) 10%, transparent) 50%, transparent 76%);
   filter:blur(12px);
   animation:halo-breath 6s ease-in-out infinite;
 }
-.tile[data-rarity="superrare"]:hover .turn::before{filter:blur(12px) brightness(1.18)}
+.tile[data-rarity="rare"]:hover .turn::before{filter:blur(12px) brightness(1.18)}
 
-.tile[data-rarity="mythic"] .turn::before{
+.tile[data-rarity="epic"] .turn::before{
   inset:-22%;border-radius:50%;opacity:.92;
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 34%, transparent) 0%, color-mix(in srgb, var(--rarity) 15%, transparent) 50%, transparent 76%);
   filter:blur(15px);
   animation:halo-breath 7s ease-in-out infinite; /* шаг 8: мягкое свечение вместо пульса и частиц */
 }
-.tile[data-rarity="mythic"]:hover .turn::before{filter:blur(15px) brightness(1.22)}
+.tile[data-rarity="epic"]:hover .turn::before{filter:blur(15px) brightness(1.22)}
 
 .tile[data-rarity="legendary"] .turn::before{
   inset:-26%;border-radius:50%;opacity:.96;
@@ -80,6 +80,27 @@ a{color:inherit;text-decoration:none}
   animation:halo-breath 7s ease-in-out infinite; /* шаг 8: мягкое свечение вместо вращающихся лучей */
 }
 .tile[data-rarity="legendary"]:hover .turn::before{filter:blur(16px) brightness(1.2)}
+.tile[data-rarity="iconic"] .turn::before{
+  inset:-20%;border-radius:50%;opacity:.94;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 36%, transparent) 0%, color-mix(in srgb, var(--rarity) 14%, transparent) 50%, transparent 76%);
+  filter:blur(13px);
+  animation:halo-breath 4.2s ease-in-out infinite;
+}
+.tile[data-rarity="iconic"]:hover .turn::before{filter:blur(13px) brightness(1.2)}
+.tile[data-rarity="sublime"] .turn::before{
+  inset:-24%;border-radius:50%;opacity:.95;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 40%, transparent) 0%, color-mix(in srgb, var(--rarity) 16%, transparent) 48%, transparent 76%);
+  filter:blur(15px);
+  animation:halo-breath 6.4s ease-in-out infinite;
+}
+.tile[data-rarity="sublime"]:hover .turn::before{filter:blur(15px) brightness(1.18)}
+.tile[data-rarity="divine"] .turn::before{
+  inset:-28%;border-radius:50%;opacity:1;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 70%, #fff) 0%, color-mix(in srgb, #e9d5ff 28%, transparent) 42%, transparent 76%);
+  filter:blur(16px);
+  animation:halo-breath 5.5s ease-in-out infinite;
+}
+.tile[data-rarity="divine"]:hover .turn::before{filter:blur(16px) brightness(1.16)}
 
 /* Статичная плитка (makeTile({ still: true })): только лицевая сторона во всю высоту, без 3D-вращения */
 .tile.is-static .turn{aspect-ratio:63/88;cursor:pointer}
@@ -286,18 +307,18 @@ a{color:inherit;text-decoration:none}
   opacity:0;
   transition:opacity .6s ease;
 }
-.pcard.is-flipped[data-rarity="rare"] .pcard-halo{
+.pcard.is-flipped[data-rarity="uncommon"] .pcard-halo{
   inset:-16%;border-radius:50%;opacity:1;
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 20%, transparent) 0%, color-mix(in srgb, var(--rarity) 8%, transparent) 48%, transparent 74%);
   filter:blur(10px);
 }
-.pcard.is-flipped[data-rarity="superrare"] .pcard-halo{
+.pcard.is-flipped[data-rarity="rare"] .pcard-halo{
   inset:-20%;border-radius:50%;opacity:.92;
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 28%, transparent) 0%, color-mix(in srgb, var(--rarity) 12%, transparent) 50%, transparent 75%);
   filter:blur(12px);
   animation:halo-breath 6s ease-in-out infinite;
 }
-.pcard.is-flipped[data-rarity="mythic"] .pcard-halo{
+.pcard.is-flipped[data-rarity="epic"] .pcard-halo{
   inset:-24%;border-radius:50%;opacity:.95;
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 38%, transparent) 0%, color-mix(in srgb, var(--rarity) 16%, transparent) 50%, transparent 76%);
   filter:blur(14px);
@@ -308,6 +329,24 @@ a{color:inherit;text-decoration:none}
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 48%, transparent) 0%, color-mix(in srgb, var(--rarity) 22%, transparent) 48%, transparent 76%);
   filter:blur(16px);
   animation:halo-breath 7s ease-in-out infinite;
+}
+.pcard.is-flipped[data-rarity="iconic"] .pcard-halo{
+  inset:-22%;border-radius:50%;opacity:.96;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 40%, transparent) 0%, color-mix(in srgb, var(--rarity) 16%, transparent) 50%, transparent 76%);
+  filter:blur(13px);
+  animation:halo-breath 4.2s ease-in-out infinite;
+}
+.pcard.is-flipped[data-rarity="sublime"] .pcard-halo{
+  inset:-26%;border-radius:50%;opacity:.98;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, var(--rarity) 46%, transparent) 0%, color-mix(in srgb, var(--rarity) 18%, transparent) 48%, transparent 76%);
+  filter:blur(15px);
+  animation:halo-breath 6.4s ease-in-out infinite;
+}
+.pcard.is-flipped[data-rarity="divine"] .pcard-halo{
+  inset:-30%;border-radius:50%;opacity:1;
+  background:radial-gradient(ellipse at center, color-mix(in srgb, #fffdf5 80%, transparent) 0%, color-mix(in srgb, #e9d5ff 22%, transparent) 46%, transparent 76%);
+  filter:blur(16px);
+  animation:halo-breath 5.5s ease-in-out infinite;
 }
 /* шаг 8: вращающиеся лучи у легендарных убраны — остаётся мягкое свечение .pcard-halo */
 .pcard-rays{display:none}
@@ -354,7 +393,7 @@ a{color:inherit;text-decoration:none}
   transition:opacity .45s ease;
   /* Ослабляем фольгу на области картины (12.7%..87.3% по X, 23.3%..76.7% по Y) */
 }
-.pcard.is-flipped[data-rarity="mythic"] .pcard-foil{
+.pcard.is-flipped[data-rarity="epic"] .pcard-foil{
   opacity:.72;
   background:
     radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.35) 0%, transparent 55%),
@@ -391,6 +430,23 @@ a{color:inherit;text-decoration:none}
   mask-composite:subtract;
 }
 
+.pcard.is-flipped[data-rarity="iconic"] .pcard-foil{
+  opacity:.7;
+  background:radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,220,226,.4) 0%, transparent 55%), linear-gradient(115deg, rgba(127,18,57,.35), rgba(225,29,72,.28) 50%, rgba(254,205,211,.4));
+  mix-blend-mode:screen;
+}
+.pcard.is-flipped[data-rarity="sublime"] .pcard-foil{
+  opacity:.78;
+  background:radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(248,250,252,.5) 0%, transparent 55%), linear-gradient(calc(118deg + (var(--mx-n, 0) * 40deg)), rgba(71,85,105,.35) 0%, rgba(226,232,240,.55) 40%, rgba(142,154,175,.4) 100%);
+  mix-blend-mode:soft-light;
+}
+.pcard.is-flipped[data-rarity="divine"] .pcard-foil{
+  opacity:.88;
+  background:radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,253,245,.7) 0%, transparent 52%), linear-gradient(calc(120deg + (var(--mx-n, 0) * 50deg)), #fffdf5 0%, #fecdd3 18%, #fde68a 36%, #bbf7d0 54%, #bfdbfe 72%, #e9d5ff 88%, #fffdf5 100%);
+  mix-blend-mode:soft-light;
+}
+.fx-illume{position:absolute;inset:0;z-index:6;pointer-events:none;background:#fffdf5;animation:illume .55s var(--ease-out-expo) forwards}
+@keyframes illume{0%{opacity:0}18%{opacity:.92}100%{opacity:0}}
 .pcard-sheen{overflow:hidden}
 .pcard-sheen::after{
   content:"";
@@ -412,7 +468,7 @@ a{color:inherit;text-decoration:none}
   100%{left:155%;opacity:0}
 }
 
-/* Постоянные CSS-частицы на открытых mythic / legendary карточках — шаг 8: отключены (мягкое свечение вместо них) */
+/* Постоянные CSS-частицы на открытых высоких редкостях — шаг 8: отключены (мягкое свечение вместо них) */
 .pcard-ambient{display:none;
   position:absolute;
   inset:-14%;
@@ -565,9 +621,10 @@ a{color:inherit;text-decoration:none}
   .pcard-halo,.pcard-rays,.pcard-wrap.floating,
   .pcard-sheen::after,.pcard-dot,
   .pack-stage.shaking,.pack-stage.shaking-hard,
-  .pack-flash.boom,.pack-holder.drop-in,.page-flash.active{
+  .pack-flash.boom,.pack-holder.drop-in,.page-flash.active,.fx-illume{
     animation:none !important;
   }
+  .fx-illume{display:none}
   .tile[data-rarity="legendary"] .turn::after,
   .pcard.is-flipped[data-rarity="legendary"] .pcard-rays,
   .pcard-ambient{display:none !important}

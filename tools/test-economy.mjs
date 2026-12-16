@@ -33,8 +33,33 @@ for (const r of Ec.RARITIES) for (const k of ["pts", "coins", "shards", "dup"]) 
 eq(D.RORDER, Ec.RARITIES, "Store: порядок редкостей");
 eq([D.PATH_POINTS, D.PATH_PRICE], [Ec.PATH_POINTS, Ec.PATH_PRICE], "Store: правила пути из economy");
 eq(Ec.packPrice(Ec.PROFILE_PACK), 550, "Profile: «Шедевры» = 550 (как в Store)");
-eq(Ec.CRAFT, { common: 30, rare: 70, superrare: 150, mythic: 320, legendary: 700 }, "Profile: крафт = цены Store за осколки");
-eq(Ec.DUP, { common: 5, rare: 12, superrare: 25, mythic: 60, legendary: 150 }, "Profile: повторы = осколки Store");
+eq(Ec.CRAFT, { common: 30, uncommon: 70, rare: 150, epic: 320, iconic: 650, sublime: 1300, legendary: 2800, divine: null }, "крафт из RARITY_RULES");
+eq(Ec.DUP, { common: 5, uncommon: 12, rare: 25, epic: 60, iconic: 120, sublime: 240, legendary: 500, divine: null }, "повторы из RARITY_RULES");
+eq([Ec.normalizeRarity("superrare"), Ec.normalizeRarity("mythic"), Ec.normalizeRarity("rare"), Ec.normalizeRarity("legendary")], ["rare", "epic", "rare", "legendary"], "старые ключи через LEGACY_RARITY; действующий ключ rare не сдвигается");
+ok(!Ec.channels("legendary").buy && Ec.channels("legendary").pack && Ec.channels("legendary").craft && Ec.channels("legendary").workshop, "legendary: не за монеты");
+ok(Ec.channels("divine").chest && !Ec.channels("divine").pack && !Ec.channels("divine").buy && !Ec.channels("divine").craft && !Ec.channels("divine").workshop, "divine: только сундук");
+{
+  const tiers = Ec.RARITIES.filter((r) => r !== "divine");
+  const shares = [45, 24, 14, 8.5, 4.5, 2.4, 1.2];
+  for (const [name, table] of Object.entries(Ec.PACK_ODDS)) {
+    const sum = Ec.RARITIES.reduce((s, r) => s + (table[r] || 0), 0);
+    ok(Math.abs(sum - 100) < 1e-6 && table.divine === 0, "шансы " + name + " = 100, divine 0");
+  }
+  for (const name of ["intro", "std"]) {
+    const pc = shares.map((sh, i) => Ec.PACK_ODDS[name][tiers[i]] / sh);
+    ok(pc.every((v, i) => i === 0 || v < pc[i - 1] - 1e-9), "шанс конкретной карты падает: " + name);
+  }
+}
+{
+  const rng = () => 0;
+  const pity = Ec.freshPity(); pity.sinceIconic = 15;
+  const rolled = Ec.rollPackRarities(Ec.PACK_ODDS.std, 5, pity, null, rng);
+  ok(Ec.rankIndex(rolled[0]) >= Ec.rankIndex("iconic") && pity.sinceIconic === 0, "pity: 15 паков без Знаковой");
+  const p2 = Ec.freshPity(); p2.sinceLegend = 150;
+  const planned = Ec.planPackRarities(Ec.PACK_ODDS.std, 3, p2, null, rng);
+  ok(planned[0] === "legendary" && p2.sinceLegend === 150, "pity: 150 паков без Легендарной, план не пишет счётчик");
+  Ec.commitPity(p2, planned); eq(p2.sinceLegend, 0, "pity: Легендарная обнуляет счётчик");
+}
 { const s = src("pages/profile/main.js");
   ok(s.includes("E.packPrice(E.PROFILE_PACK)") && !/PACK_PRICE = 250/.test(s) && !/CRAFT = \{ common/.test(s), "Profile: цены импортируются из economy");
   ok(!/S\.(coins|shards|xp)\s*[-+]=/.test(s), "Profile: нет прямых изменений кошелька"); }

@@ -26,12 +26,12 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
 /* 1. значения по умолчанию */
 {
   const ls = new FakeStorage(); const s = St._setup({ storage: ls, win: null, now: NOW });
-  eq([s.v, s.coins, s.shards, s.xp, s.streak, s.energy, s.freezes], [4, 1240, 85, 1130, 0, 18, 0], "defaults: wallet (схема 4)");
+  eq([s.v, s.coins, s.shards, s.xp, s.streak, s.energy, s.freezes], [5, 1240, 85, 1130, 0, 18, 0], "defaults: wallet (схема 5)");
   eq(s.level, Ec.levelOf(1130), "defaults: level from XP"); eq(s.level, 7, "defaults: level 7 for 1130 XP (порог 7-го уровня — 1050)");
   ok(ls.getItem(St.KEY) !== null, "defaults: written under hg:v3");
   const common = St.PROFILE_START_OWNED.filter((id) => St.STORE_START_OWNED.includes(id)).length;
   eq(Object.keys(s.owned).length, 17 + 19 - common, "defaults: owned union size");
-  eq(s.owned["met-436947"].n, 3, "defaults: copies = max"); ok(!s.owned.sunrise && !s.owned.pearl && !!s.owned["met-437879"], "defaults: canonical ids only"); ok(s.owned["met-437430"].vis === "private", "defaults: vis for store-only cards");
+  eq(s.owned["met-436819"].n, 3, "defaults: copies = max"); ok(!s.owned.sunrise && !s.owned.pearl && !!s.owned["met-436819"], "defaults: canonical ids only"); ok(s.owned["met-437430"].vis === "private", "defaults: vis for store-only cards");
   eq(s.likes.length, 9, "defaults: likes profile 6 ∪ world 6 (great-wave и kiss-klimt теперь один id)"); ok(s.likes.includes("met-459080") && s.saved === undefined, "defaults: likes canonical, no saved");
   eq([s.meta.migratedFrom.length, s.store, s.profile], [0, null, null], "defaults: nothing migrated, page parts seeded lazily");
 }
@@ -110,7 +110,7 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   v3.store = { pts: { postimp: 5, abstract: 2, neoclassicism: 1 }, paths: { postimp: { t: 1 } }, hist: [], packs: 0, shardsEarned: 0, noteSeen: false, ach: {}, achInit: false };
   v3.author.add = { selfear: 1 };
   const ls = new FakeStorage({ [St.KEY]: JSON.stringify(v3) }); const s = St._setup({ storage: ls, win: null, now: NOW });
-  eq(s.v, 4, "v3→v4: schema bumped");
+  eq(s.v, 5, "v3→v5: schema bumped");
   eq(Object.keys(s.owned).sort(), ["medusa", "met-435844", "met-437879"], "v3→v4: owned → Met ids (неизвестный medusa остаётся как есть)");
   eq(s.likes, ["met-459080", "medusa", "met-436535", "met-36491", "met-436819"], "v3→v4: likes → Met ids; explore saved merged");
   eq([s.likesAt["met-436535"], s.likesAt["met-436819"], s.saved], [5, NOW, undefined], "v3→v4: like times kept, saved removed");
@@ -118,7 +118,7 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   eq([Object.keys(s.pathProgress.seen), Object.keys(s.pathProgress.boxes)], [["city"], ["city"]], "v3→v4: path seen/boxes");
   eq(s.store.pts, { postimpressionism: 5, abstractionism: 2, classicism: 1 }, "v3→v4: store movement keys");
   eq(s.author.add, { "met-436532": 1 }, "v3→v4: author selfear → ear");
-  eq(JSON.parse(ls.getItem(St.KEY)).v, 4, "v3→v4: written back as schema 4");
+  eq(JSON.parse(ls.getItem(St.KEY)).v, 5, "v3→v5: written back as schema 5");
   // лайк картины World с id medusa (Караваджо) остаётся medusa
   const w3 = St.defaults(NOW); w3.v = 3; w3.likes = ["medusa"]; w3.likesAt = { medusa: 9 };
   const s2 = St._setup({ storage: new FakeStorage({ [St.KEY]: JSON.stringify(w3) }), win: null, now: NOW });
@@ -148,6 +148,16 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   ok(Ec.markActive(s, t.getTime()) && s.streak === 4 && s.lastDay === "2026-12-12", "streak: next local day +1 (even though UTC date is the same)");
   Ec.markActive(s, t.getTime() + 2 * 864e5); eq([s.streak, s.freezes], [5, 0], "streak: one missed day covered by a freeze");
   Ec.markActive(s, t.getTime() + 5 * 864e5); eq(s.streak, 1, "streak: gap without freezes resets to 1");
+}
+/* 6. старые ключи редкости в сохранённом состоянии */
+{
+  const raw = St.defaults(NOW); raw.v = 4;
+  raw.profile = { pulls: [{ id: "met-1", t: 1, src: "old", dup: 0, rarity: "mythic" }] };
+  raw.store = { hist: [{ t: 1, kind: "pack", text: "old", rarity: "superrare" }] };
+  const s = St._setup({ storage: new FakeStorage({ [St.KEY]: JSON.stringify(raw) }), win: null, now: NOW });
+  eq(s.profile.pulls[0].rarity, "epic", "legacy: mythic в pulls → epic");
+  eq(s.store.hist[0].rarity, "rare", "legacy: superrare в hist → rare");
+  eq([s.pity.sinceIconic, s.pity.sinceLegend], [0, 0], "pity: счётчики по умолчанию");
 }
 console.log((fail ? "FAILED" : "OK") + ": " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

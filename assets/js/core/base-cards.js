@@ -1,8 +1,14 @@
 // Карточки профиля Heart Gallery: все настоящие работы Метрополитен-музея (те же карточки, что в Store).
 // Сами карточки — в едином каталоге: assets/js/catalog/sources/profile.js. Изображения — ссылки на images.metmuseum.org (Open Access, CC0).
 import PROFILE from "../catalog/sources/profile.js";
-import { metImg, IMG_W } from "../catalog/museum-lib.js";
-const CARDS = PROFILE.map((c) => (c.img ? { ...c, img: metImg(c.img, IMG_W.card) } : c)); // лица карточек через wsrv.nl, 600 px
+import { metImg, IMG_W, museumPainting } from "../catalog/museum-lib.js";
+import { normalizeRarity } from "./economy.js";
+const CARDS = PROFILE.map((c) => {
+  const p = museumPainting(c.id);
+  const rarity = p ? p.rarity : normalizeRarity(c.rarity);
+  const aspects = p && p.aspects ? p.aspects : [];
+  return { ...c, rarity, aspects, img: c.img ? metImg(c.img, IMG_W.card) : c.img };
+});
 import { BY_ID } from "../catalog/index.js";
 import { MUSEUM } from "../catalog/museum.js";
 import { monogram } from "./gen.js";

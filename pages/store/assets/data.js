@@ -1,19 +1,11 @@
-// Heart Gallery — данные магазина. Факты (название, автор, год, музей) — реальные; цены, редкость и очки — игровые (мок).
+// Heart Gallery — данные магазина. Факты (название, автор, год, музей) — реальные; редкость отражает значимость работы.
 import { CARDS as BASE } from "../../../assets/js/core/base-cards.js";
 import STORE from "../../../assets/js/catalog/sources/store.js";
-import { imageUrl, metImg, IMG_W } from "../../../assets/js/catalog/index.js";
-import { RARITIES, RARITY_RULES, PACK_ODDS, PACK_SIZE, packPrice, PATH_POINTS, PATH_PRICE } from "../../../assets/js/core/economy.js";
+import { imageUrl, metImg, IMG_W, museumPainting } from "../../../assets/js/catalog/index.js";
+import { RARITIES, RARITY_FACE, RARITY_RULES, channels, normalizeRarity, PACK_ODDS, PACK_SIZE, packPrice, PATH_POINTS, PATH_PRICE } from "../../../assets/js/core/economy.js";
 
-// Редкость — игровой атрибут (шанс выпадения), а не оценка художественной ценности.
-// Числа (очки стиля, цены, осколки за повтор) — из core/economy.js; здесь только подписи и цвета Store.
-const RAR_LOOK = {
-  common:    { label: "Обычная",     color: "#8a7a66" },
-  rare:      { label: "Необычная",   color: "#2fa36b" },
-  superrare: { label: "Редкая",      color: "#3b82f6" },
-  mythic:    { label: "Эпическая",   color: "#a855f7" },
-  legendary: { label: "Легендарная", color: "#e0a91b" },
-};
-export const RAR = Object.fromEntries(RARITIES.map((r) => [r, { label: RAR_LOOK[r].label, ...RARITY_RULES[r], color: RAR_LOOK[r].color }]));
+// Редкость — значимость работы. Числа, подписи и цвета — из core/economy.js.
+export const RAR = Object.fromEntries(RARITIES.map((r) => [r, { key: r, label: RARITY_FACE[r].label, rank: RARITY_FACE[r].rank, css: RARITY_FACE[r].css, ...RARITY_RULES[r], color: RARITY_FACE[r].color }]));
 export const RORDER = RARITIES;
 export { PATH_POINTS, PATH_PRICE };
 export { MOVES };
@@ -91,9 +83,16 @@ export const EPOCHS = ["Средние века", "Ренессанс", "XVII–
 // Игровые поля Store остаются здесь: id -> [редкость, доступность: store — в магазине, pack — только в паках, soon — временно недоступна].
 // Карточки — все работы Метрополитен-музея из единого каталога (catalog/sources/store.js). Редкость — детерминированная музейная (museum-lib.js).
 const works = STORE.map((r) => ({ ...r, img: r.img ? metImg(r.img, IMG_W.card) : r.img })); // через wsrv.nl, 600 px — и миниатюры, и лица карточек
-for (const w of works) { w.epoch = epochOf(w.year); w.yearN = yearNum(w.year); w.pts = RAR[w.rarity].pts; w.price = RAR[w.rarity].coins; w.shardPrice = RAR[w.rarity].shards; w.avail = w.rarity === "legendary" ? "pack" : "store"; }
+const availFor = (r) => { const ch = channels(r); if (!ch.buy && ch.chest && !ch.pack) return "chest"; if (!ch.buy) return "pack"; return "store"; };
+for (const w of works) {
+  const mp = museumPainting(w.id);
+  w.rarity = mp ? mp.rarity : normalizeRarity(w.rarity);
+  w.aspects = mp && mp.aspects ? mp.aspects : [];
+  const face = RAR[w.rarity] || RAR.common;
+  w.epoch = epochOf(w.year); w.yearN = yearNum(w.year); w.pts = face.pts; w.price = face.coins; w.shardPrice = face.shards; w.avail = availFor(w.rarity);
+}
 // Доступность отдельных работ, на которые ссылается интерфейс магазина (предложения, набор «Голландский золотой век»)
-for (const id of ["met-437879", "met-437881", "met-437394"]) if (works.find((w) => w.id === id)) works.find((w) => w.id === id).avail = "store";
+for (const id of ["met-437879", "met-437881", "met-437394"]) { const w = works.find((x) => x.id === id); if (w && channels(w.rarity).buy) w.avail = "store"; }
 export const WORKS = works;
 export const BY_ID = Object.fromEntries(works.map((w) => [w.id, w]));
 // Прежние id мок-каталога, которые ещё записаны в коде страницы магазина (избранное, предложения, стартовая коллекция):
@@ -136,20 +135,20 @@ export const PACK_CATS = [
 ];
 export const PACKS = [
   P({ id: "intro", cat: "standard", name: "Знакомство", sub: "First look", count: 3, odds: ODDS.intro, desc: "Три картины из всей коллекции — недорогой старт.", theme: "Вся коллекция", pool: () => true }),
-  P({ id: "masters", cat: "standard", name: "Шедевры", sub: "Masterpieces", desc: "Пять картин и шансы выше обычного.", theme: "Вся коллекция", guarantee: "superrare", pool: () => true }),
-  P({ id: "museum", cat: "standard", name: "Музейная коллекция", sub: "Museum edition", odds: ODDS.premium, desc: "Премиальный пак: лучшие шансы на Эпическую и Легендарную.", theme: "Вся коллекция", guarantee: "mythic", pool: () => true }),
-  ...["impressionism", "postimpressionism", "renaissance", "ukiyoe", "baroque"].map((m) => P({ id: "m-" + m, cat: "moves", mov: m, name: MOVE[m].name, sub: "Movement", desc: "Все картины пака дают очки стиля в направление «" + MOVE[m].name + "».", theme: MOVE[m].name + " · " + MOVE[m].period, guarantee: "rare", pool: (w) => w.mov === m })),
+  P({ id: "masters", cat: "standard", name: "Шедевры", sub: "Masterpieces", desc: "Пять картин и шансы выше обычного.", theme: "Вся коллекция", guarantee: "rare", pool: () => true }),
+  P({ id: "museum", cat: "standard", name: "Музейная коллекция", sub: "Museum edition", odds: ODDS.premium, desc: "Премиальный пак: лучшие шансы на Эпическую и Легендарную.", theme: "Вся коллекция", guarantee: "epic", pool: () => true }),
+  ...["impressionism", "postimpressionism", "renaissance", "ukiyoe", "baroque"].map((m) => P({ id: "m-" + m, cat: "moves", mov: m, name: MOVE[m].name, sub: "Movement", desc: "Все картины пака дают очки стиля в направление «" + MOVE[m].name + "».", theme: MOVE[m].name + " · " + MOVE[m].period, guarantee: "uncommon", pool: (w) => w.mov === m })),
   ...[["vangogh", "Ван Гог", "Винсент Ван Гог"], ["cezanne", "Сезанн", "Поль Сезанн"], ["hals", "Франс Хальс", "Франс Хальс"], ["monet", "Дега", "Эдгар Дега"], ["hokusai", "Хокусай", "Кацусика Хокусай"]]
     .map(([id, n, full]) => P({ id: "a-" + id, cat: "artists", name: n, sub: "Artist", count: 3, odds: ODDS.themed, desc: "Три работы: " + full + ".", theme: full, pool: (w) => w.artist === full })),
-  P({ id: "t-mystery", cat: "themes", name: "Тайны и загадки", sub: "Mysteries", odds: ODDS.themed, desc: "Картины с неразгаданными историями.", theme: "Загадки", guarantee: "rare", pool: (w) => w.themes.includes("mystery") }),
-  P({ id: "t-love", cat: "themes", name: "Любовь в искусстве", sub: "Love", odds: ODDS.themed, desc: "Пары, объятия, нежность и драма.", theme: "Любовь", guarantee: "rare", pool: (w) => LOVE.includes(w.id) || LOVE_RE.test(w.title) }),
-  P({ id: "t-myth", cat: "themes", name: "Мифы и легенды", sub: "Myths", odds: ODDS.themed, desc: "Боги, святые и герои.", theme: "Мифология и религия", guarantee: "rare", pool: (w) => w.themes.includes("myth") }),
-  P({ id: "t-night", cat: "themes", name: "Ночные пейзажи", sub: "Nocturnes", odds: ODDS.themed, desc: "Звёзды, фонари и темнота.", theme: "Ночь", guarantee: "rare", pool: (w) => w.themes.includes("night") }),
-  P({ id: "t-portrait", cat: "themes", name: "Портреты великих", sub: "Portraits", odds: ODDS.themed, desc: "Лица, которые знает весь мир.", theme: "Портрет", guarantee: "rare", pool: (w) => w.themes.includes("portrait") }),
-  P({ id: "t-famous", cat: "themes", name: "Самые известные картины мира", sub: "Icons", odds: ODDS.premium, desc: "Только самые узнаваемые работы.", theme: "Иконы искусства", guarantee: "superrare", pool: (w) => FAMOUS.includes(w.id) || w.hl }),
+  P({ id: "t-mystery", cat: "themes", name: "Тайны и загадки", sub: "Mysteries", odds: ODDS.themed, desc: "Картины с неразгаданными историями.", theme: "Загадки", guarantee: "uncommon", pool: (w) => w.themes.includes("mystery") }),
+  P({ id: "t-love", cat: "themes", name: "Любовь в искусстве", sub: "Love", odds: ODDS.themed, desc: "Пары, объятия, нежность и драма.", theme: "Любовь", guarantee: "uncommon", pool: (w) => LOVE.includes(w.id) || LOVE_RE.test(w.title) }),
+  P({ id: "t-myth", cat: "themes", name: "Мифы и легенды", sub: "Myths", odds: ODDS.themed, desc: "Боги, святые и герои.", theme: "Мифология и религия", guarantee: "uncommon", pool: (w) => w.themes.includes("myth") }),
+  P({ id: "t-night", cat: "themes", name: "Ночные пейзажи", sub: "Nocturnes", odds: ODDS.themed, desc: "Звёзды, фонари и темнота.", theme: "Ночь", guarantee: "uncommon", pool: (w) => w.themes.includes("night") }),
+  P({ id: "t-portrait", cat: "themes", name: "Портреты великих", sub: "Portraits", odds: ODDS.themed, desc: "Лица, которые знает весь мир.", theme: "Портрет", guarantee: "uncommon", pool: (w) => w.themes.includes("portrait") }),
+  P({ id: "t-famous", cat: "themes", name: "Самые известные картины мира", sub: "Icons", odds: ODDS.premium, desc: "Только самые узнаваемые работы.", theme: "Иконы искусства", guarantee: "rare", pool: (w) => FAMOUS.includes(w.id) || w.hl }),
   P({ id: "s-autumn", cat: "seasonal", name: "Осенняя коллекция", sub: "Autumn", odds: ODDS.themed, desc: "Тёплые пейзажи и золото листвы.", theme: "Природа", season: "Сентябрь — ноябрь", pool: (w) => w.themes.includes("nature") && ["impressionism", "realism", "postimpressionism", "romanticism"].includes(w.mov) }),
-  P({ id: "s-xmas", cat: "seasonal", name: "Рождественский выпуск", sub: "Winter", odds: ODDS.themed, desc: "Зима, свет и праздник.", theme: "Зима и Рождество", season: "Декабрь — январь", guarantee: "rare", pool: (w) => /winter|snow|christmas|nativity|adoration of the shepherds/i.test(w.title) || w.genres && w.genres.includes("winter") }),
-  P({ id: "s-ren", cat: "seasonal", name: "Неделя Ренессанса", sub: "Renaissance week", odds: ODDS.premium, desc: "Возрождение с повышенными шансами.", theme: "Возрождение", season: "Каждый апрель", guarantee: "superrare", pool: (w) => w.mov === "renaissance" }),
+  P({ id: "s-xmas", cat: "seasonal", name: "Рождественский выпуск", sub: "Winter", odds: ODDS.themed, desc: "Зима, свет и праздник.", theme: "Зима и Рождество", season: "Декабрь — январь", guarantee: "uncommon", pool: (w) => /winter|snow|christmas|nativity|adoration of the shepherds/i.test(w.title) || w.genres && w.genres.includes("winter") }),
+  P({ id: "s-ren", cat: "seasonal", name: "Неделя Ренессанса", sub: "Renaissance week", odds: ODDS.premium, desc: "Возрождение с повышенными шансами.", theme: "Возрождение", season: "Каждый апрель", guarantee: "rare", pool: (w) => w.mov === "renaissance" }),
   P({ id: "s-vg", cat: "seasonal", name: "Месяц Ван Гога", sub: "Van Gogh month", odds: ODDS.themed, count: 3, desc: "Пак ко дню рождения Ван Гога (30 марта).", theme: "Винсент Ван Гог", season: "Каждый март", pool: (w) => w.artist === "Винсент Ван Гог" }),
 ];
 export const PACK = Object.fromEntries(PACKS.map((p) => [p.id, p]));

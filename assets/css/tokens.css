@@ -26,4 +26,16 @@
   --font-display:"Instrument Serif","Cormorant Garamond",Georgia,"Times New Roman",serif;
   --font-sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --rar-common:#8a7a66;
+  --rar-uncommon:#2fa36b;
+  --rar-rare:#3b82f6;
+  --rar-epic:#a855f7;
+  --rar-iconic:#e11d48;
+  --rar-sublime:#8e9aaf;
+  --rar-legendary:#f5c542;
+  --rar-divine:#fffdf5;
+  --asp-elements:#9c6b4a;
+  --asp-world:#5f7d6a;
+  --asp-human:#8d6b78;
+  --asp-spirit:#6d6a86;
 }

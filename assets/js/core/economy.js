@@ -58,31 +58,128 @@ export function markActive(s, now = Date.now()) {
   s.lastDay = today; return true;
 }
 
-/* ---------- редкости: цены и правила (значения Store, шаг 6) ---------- */
-// Ключи общие для Store и Profile; подписи («Необычная»/«Редкая»…) остаются на страницах.
-export const RARITIES = ["common", "rare", "superrare", "mythic", "legendary"];
-export const RARITY_RULES = {
-  common: { pts: 1, coins: 120, shards: 30, dup: 5 },
-  rare: { pts: 3, coins: 260, shards: 70, dup: 12 },
-  superrare: { pts: 7, coins: 520, shards: 150, dup: 25 },
-  mythic: { pts: 20, coins: 1100, shards: 320, dup: 60 },
-  legendary: { pts: 50, coins: 2400, shards: 700, dup: 150 },
+/* ---------- редкости: 8 ступеней. Числа — только здесь. Подписи и цвета лестницы — тоже здесь, чтобы тексты правил не расходились со страницами. ---------- */
+export const RARITIES = ["common", "uncommon", "rare", "epic", "iconic", "sublime", "legendary", "divine"];
+// Старые ключи (до лестницы из 8). Единственное место, где они записаны: любые сохранённые и пришедшие из источников значения пропускать через normalizeRarity.
+export const LEGACY_RARITY = { common: "common", rare: "uncommon", superrare: "rare", mythic: "epic", legendary: "legendary" };
+export const RARITY_FACE = {
+  common: { label: "Обычная", rank: "I", n: 1, color: "#8a7a66", css: "var(--rar-common)" },
+  uncommon: { label: "Необычная", rank: "II", n: 2, color: "#2fa36b", css: "var(--rar-uncommon)" },
+  rare: { label: "Редкая", rank: "III", n: 3, color: "#3b82f6", css: "var(--rar-rare)" },
+  epic: { label: "Эпическая", rank: "IV", n: 4, color: "#a855f7", css: "var(--rar-epic)" },
+  iconic: { label: "Знаковая", rank: "V", n: 5, color: "#e11d48", css: "var(--rar-iconic)" },
+  sublime: { label: "Возвышенная", rank: "VI", n: 6, color: "#8e9aaf", css: "var(--rar-sublime)" },
+  legendary: { label: "Легендарная", rank: "VII", n: 7, color: "#f5c542", css: "var(--rar-legendary)" },
+  divine: { label: "Божественная", rank: "VIII", n: 8, color: "#fffdf5", css: "var(--rar-divine)" },
 };
-export const coinPrice = (r) => RARITY_RULES[r].coins; // покупка картины за монеты
-export const shardPrice = (r) => RARITY_RULES[r].shards; // покупка / крафт за осколки
-export const dupShards = (r) => RARITY_RULES[r].dup; // повтор превращается в осколки
-export const stylePoints = (r) => RARITY_RULES[r].pts; // очки стиля Store (не рейтинг Leaderboard)
+// coins · shards (крафт) · dup · pts. null — канал закрыт (монеты / крафт / осколки за повтор).
+export const RARITY_RULES = {
+  common: { coins: 120, shards: 30, dup: 5, pts: 1 },
+  uncommon: { coins: 260, shards: 70, dup: 12, pts: 3 },
+  rare: { coins: 520, shards: 150, dup: 25, pts: 7 },
+  epic: { coins: 1100, shards: 320, dup: 60, pts: 15 },
+  iconic: { coins: 2200, shards: 650, dup: 120, pts: 30 },
+  sublime: { coins: 4200, shards: 1300, dup: 240, pts: 60 },
+  legendary: { coins: null, shards: 2800, dup: 500, pts: 120 },
+  divine: { coins: null, shards: null, dup: null, pts: 300 },
+};
+// Откуда картина этой редкости может прийти. Не указанные ступени — все каналы открыты.
+const CHANNEL_OPEN = { pack: true, buy: true, craft: true, workshop: true, chest: true };
+export const CHANNELS = Object.fromEntries(RARITIES.map((r) => [r, { ...CHANNEL_OPEN }]));
+CHANNELS.legendary = { pack: true, buy: false, craft: true, workshop: true, chest: true };
+CHANNELS.divine = { pack: false, buy: false, craft: false, workshop: false, chest: true };
+export const PRICE_BADGE = { legendary: "Паки и Мастерская", divine: "Только Древо Эха" };
+
+export function normalizeRarity(r) {
+  if (typeof r === "string" && RARITY_RULES[r]) return r;
+  if (typeof r === "string" && LEGACY_RARITY[r]) return LEGACY_RARITY[r];
+  return "common";
+}
+export const rankOf = (r) => RARITY_FACE[normalizeRarity(r)].n;
+export const rankIndex = (r) => RARITIES.indexOf(normalizeRarity(r));
+export const channels = (r) => CHANNELS[normalizeRarity(r)];
+export const coinPrice = (r) => RARITY_RULES[normalizeRarity(r)].coins;
+export const shardPrice = (r) => RARITY_RULES[normalizeRarity(r)].shards;
+export const dupShards = (r) => RARITY_RULES[normalizeRarity(r)].dup;
+export const stylePoints = (r) => RARITY_RULES[normalizeRarity(r)].pts;
 export const CRAFT = Object.fromEntries(RARITIES.map((r) => [r, RARITY_RULES[r].shards]));
 export const DUP = Object.fromEntries(RARITIES.map((r) => [r, RARITY_RULES[r].dup]));
+const craftable = () => RARITIES.filter((r) => RARITY_RULES[r].shards != null);
+export const craftRuleText = () => craftable().map((r) => RARITY_RULES[r].shards + " " + RARITY_FACE[r].label.toLowerCase()).join(" · ");
+export function craftSpanText() {
+  const rs = craftable(); const a = rs[0], b = rs[rs.length - 1];
+  return "от " + RARITY_RULES[a].shards + " (" + RARITY_FACE[a].label.toLowerCase() + ") до " + RARITY_RULES[b].shards + " (" + RARITY_FACE[b].label.toLowerCase() + ")";
+}
 
-/* ---------- паки: шансы и цены ---------- */
+/* ---------- паки: шансы, жалость, цены ---------- */
 export const PACK_SIZE = 5;
+const odds = (a, b, c, d, e, f, g) => ({ common: a, uncommon: b, rare: c, epic: d, iconic: e, sublime: f, legendary: g, divine: 0 });
 export const PACK_ODDS = {
-  intro: { common: 60, rare: 28, superrare: 9, mythic: 2.5, legendary: 0.5 },
-  std: { common: 45, rare: 30, superrare: 16, mythic: 7, legendary: 2 },
-  premium: { common: 20, rare: 32, superrare: 28, mythic: 14, legendary: 6 },
-  themed: { common: 38, rare: 30, superrare: 20, mythic: 9, legendary: 3 },
+  intro: odds(68, 22, 7, 2.2, 0.6, 0.17, 0.03),
+  std: odds(56.5, 24, 11.3, 5.1, 2.1, 0.75, 0.25),
+  themed: odds(48, 26, 14, 7, 3.3, 1.2, 0.5),
+  premium: odds(36.5, 28, 18, 10, 4.8, 2, 0.7),
 };
+// Паки подряд без порога. 15 без карты ≥ Знаковой — следующая карта ≥ Знаковой. 150 без Легендарной — следующая Легендарная.
+export const PITY_PACKS = { iconic: 15, legendary: 150 };
+export const freshPity = () => ({ sinceIconic: 0, sinceLegend: 0 });
+export function rollRarity(oddsTable, rng = Math.random) {
+  let x = rng() * 100;
+  for (const k of RARITIES) {
+    if (!CHANNELS[k].pack) continue;
+    x -= oddsTable[k] || 0;
+    if (x <= 0) return k;
+  }
+  return "common";
+}
+export function rollAtLeast(oddsTable, min, rng = Math.random) {
+  const i0 = rankIndex(min);
+  const keys = RARITIES.filter((k, i) => i >= i0 && CHANNELS[k].pack && (oddsTable[k] || 0) > 0);
+  if (!keys.length) return normalizeRarity(min);
+  let x = rng() * keys.reduce((s, k) => s + oddsTable[k], 0);
+  for (const k of keys) { x -= oddsTable[k]; if (x <= 0) return k; }
+  return keys[keys.length - 1];
+}
+/** Редкости одного пака. pity не меняется — счётчик закрывает commitPity по тем картам, которые игрок реально получил. */
+export function planPackRarities(oddsTable, count, pity, guarantee = null, rng = Math.random) {
+  const p = pity || freshPity();
+  const out = [];
+  let used = false;
+  const legDue = (p.sinceLegend || 0) >= PITY_PACKS.legendary;
+  const icoDue = (p.sinceIconic || 0) >= PITY_PACKS.iconic;
+  for (let i = 0; i < count; i++) {
+    if (!used && legDue) { out.push("legendary"); used = true; continue; }
+    if (!used && icoDue) { out.push(rollAtLeast(oddsTable, "iconic", rng)); used = true; continue; }
+    out.push(rollRarity(oddsTable, rng));
+  }
+  if (guarantee) {
+    const g = rankIndex(guarantee);
+    if (!out.some((r) => rankIndex(r) >= g)) {
+      const up = RARITIES.find((k, i) => i >= g && CHANNELS[k].pack && (oddsTable[k] || 0) > 0) || RARITIES[g];
+      out[out.length - 1] = up;
+    }
+  }
+  return out;
+}
+export function commitPity(pity, rarities) {
+  const hit = (min) => (rarities || []).some((r) => rankIndex(r) >= rankIndex(min));
+  pity.sinceIconic = hit("iconic") ? 0 : (pity.sinceIconic || 0) + 1;
+  pity.sinceLegend = hit("legendary") ? 0 : (pity.sinceLegend || 0) + 1;
+  return pity;
+}
+/** Ролл редкостей пака и шаг счётчиков жалости. Общий для Магазина и Профиля. */
+export function rollPackRarities(oddsTable, count, pity, guarantee = null, rng = Math.random) {
+  const out = planPackRarities(oddsTable, count, pity, guarantee, rng);
+  commitPity(pity, out);
+  return out;
+}
+const packWord = (n) => plural(Math.abs(n), "пак", "пака", "паков");
+export function pityText(pity) {
+  const p = pity || freshPity();
+  const line = (have, need, ready, wait) => { const n = need - (have || 0); return n <= 0 ? ready : wait + " " + n + " " + packWord(n); };
+  return "Гарантия · " + line(p.sinceIconic, PITY_PACKS.iconic, "следующая карта — Знаковая или выше", "Знаковая или выше через")
+    + " · " + line(p.sinceLegend, PITY_PACKS.legendary, "следующая карта — Легендарная", "Легендарная через");
+}
 export const PACK_PRICES = {
   intro: 200, masters: 550, museum: 1200, movement: 650, artist: 480,
   "t-mystery": 600, "t-love": 600, "t-myth": 600, "t-night": 600, "t-portrait": 600, "t-famous": 900,

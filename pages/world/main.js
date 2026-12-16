@@ -3,6 +3,7 @@ import { PAINTINGS as WORLD_PAINTINGS, ARTISTS, STYLES, GENRES } from "../../ass
 const PAINTINGS = WORLD_PAINTINGS;
 import { attachHoverCard } from "../../assets/js/hover-card.js";
 import { RAR } from "../store/assets/data.js";
+import { rankIndex } from "../../assets/js/core/economy.js";
 import { placeholder } from "../../assets/js/placeholder.js";
 import { resolveId, imageUrl, IMG_FAILED, IMG_W } from "../../assets/js/catalog/index.js";
 import { openPainting } from "../../assets/js/painting-modal.js";
@@ -252,7 +253,7 @@ function continueHTML() {
         (x.next ? '<span class="cst-x">Дальше: «' + esc(x.next.title) + "»</span>" : "") + "</span>" + (x.next ? '<span class="cst-th"><img class="loading" data-pid="' + x.next.id + '" alt=""></span>' : "") + "</a>"; }).join("") + "</div>" +
     (seen.length ? '<div class="cont-l eyebrow">Недавно смотрели</div>' + trackHTML("Недавно смотрели", seen) : "") + "</section>";
 }
-function dayPick() { const pool = PAINTINGS.filter((p) => p.rarity === "legendary" || p.rarity === "mythic"); return pool.length ? pool[hash("d" + DAY) % pool.length] : PAINTINGS[0]; }
+function dayPick() { const pool = PAINTINGS.filter((p) => rankIndex(p.rarity) >= rankIndex("epic")); return pool.length ? pool[hash("d" + DAY) % pool.length] : PAINTINGS[0]; }
 
 /* ленивые секции: строятся при подходе к экрану, место зарезервировано, после создания не удаляются */
 const LZ = new Map(); let lzId = 0;
@@ -489,7 +490,7 @@ function toast(msg) { const t = document.createElement("div"); t.className = "to
 render();
 // hover card на любой картине страницы; клик — общая модалка «Подробнее» (openP)
 attachHoverCard(app, { selector: "a[data-pp]", getPainting: (el) => { const p = BY_ID.get(el.dataset.pp); if (!p) return null; const r = rarOf(p);
-  return { img: imageUrl(p.id, IMG_W.hover), title: p.title, artist: p.artistName, year: p.year, movement: STYLE_NAME[p.style] || "", rarity: { label: r.label, color: r.color }, owned: !!(get().owned || {})[p.id], extra: p.genres.slice(0, 2).map((g) => (GENRE[g] ? GENRE[g].name : g)).join(" · ") }; } });
+  return { img: imageUrl(p.id, IMG_W.hover), title: p.title, artist: p.artistName, year: p.year, movement: STYLE_NAME[p.style] || "", rarity: { key: p.rarity, label: r.label, rank: r.rank, color: r.color }, owned: !!(get().owned || {})[p.id], extra: p.genres.slice(0, 2).map((g) => (GENRE[g] ? GENRE[g].name : g)).join(" · ") }; } });
 
 bindHeader();
 bindLinks(toast); // Сообщество / X / LinkedIn — адреса из core/links.js, пустые → «Скоро»

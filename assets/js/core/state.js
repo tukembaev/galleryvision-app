@@ -1,23 +1,25 @@
 // Единое состояние пользователя Heart Gallery: один объект, один ключ localStorage "hg:v3" (имя ключа прежнее; версия схемы — поле v).
 // Списки картин (owned, likes, studied) — по каноническим id каталога (assets/js/catalog/). Схема 4: id переведены со старых (см. migrateIds).
+// Схема 5: state.workshop — Эхо, эссенции, Древо Эха (старые сохранения получают пустую Мастерскую, остальное не теряется).
 // API: get(), update(fn), save(), subscribe(fn), view(ns, map, computed, custom) — «окно» для старого кода страниц,
 // kvGet/kvSet — старые ключи deep/author (hg-deep-*, hg-author-*), которые теперь живут внутри состояния.
 // Изменения сразу видны на других вкладках (событие storage): подписчики получают meta.remote = true.
 // Правила миграции со старых ключей — docs/MIGRATION.md. Старые ключи НЕ удаляются.
-import { ENERGY_START, ENERGY_MAX, tickEnergy, setEnergy, levelOf, pathAccess } from "./economy.js";
+import { ENERGY_START, ENERGY_MAX, tickEnergy, setEnergy, levelOf, pathAccess, freshPity, normalizeRarity } from "./economy.js";
 import { dayKey } from "./format.js";
+import { ASPECT_KEYS } from "./aspects.js";
 import { ALIASES } from "../catalog/aliases.js";
 import { movementKey } from "../catalog/movements.js";
 
 export const KEY = "hg:v3";
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 const HOUR = 3600e3, DAY = 24 * HOUR;
 
 /* ---------- стартовые наборы (перенесены из стартовых моков profile, store, world) ---------- */
-export const PROFILE_START_OWNED = ["met-437879", "met-436819", "met-436535", "met-36491", "met-436918", "met-437394", "met-437881", "met-437869", "met-436947", "met-436532", "met-435809", "met-437854", "met-436524", "met-436545", "met-459052", "met-437654", "met-438817"];
-const PROFILE_PUBLIC = new Set(["met-36491", "met-436535", "met-437394", "met-436819", "met-437869", "met-436947"]);
-const PROFILE_TWO = new Set(["met-437394", "met-436947", "met-436532"]);
-export const STORE_START_OWNED = ["met-437879", "met-437881", "met-436535", "met-436947", "met-438817", "met-437430", "met-459110", "met-437299", "met-436964", "met-435876", "met-459092", "met-435868", "met-435844", "met-438822", "met-437835", "met-435882", "met-438417", "met-435896", "met-436819"];
+export const PROFILE_START_OWNED = ["met-459082", "met-436819", "met-436528", "met-36492", "met-436918", "met-437326", "met-435908", "met-436622", "met-436121", "met-436532", "met-437487", "met-437854", "met-436524", "met-438814", "met-459052", "met-436446", "met-436944"];
+const PROFILE_PUBLIC = new Set(["met-436819", "met-436918", "met-437854", "met-459052"]);
+const PROFILE_TWO = new Set(["met-436532", "met-436819"]);
+export const STORE_START_OWNED = ["met-437971", "met-435817", "met-435877", "met-437680", "met-436950", "met-437430", "met-459110", "met-437299", "met-436964", "met-435876", "met-459092", "met-436529", "met-437532", "met-438822", "met-437835", "met-435882", "met-436176", "met-435896", "met-436819"];
 export const PROFILE_START_LIKES = ["met-459080", "met-437394", "met-36491", "met-437854", "met-436819", "met-436037"];
 export const WORLD_START_LIKES = ["met-436535", "met-36491", "met-436819", "met-436121", "met-437854", "met-438417"];
 export const START = { coins: 1240, shards: 85, xp: 1130, streak: 0, energy: ENERGY_START };
@@ -31,12 +33,17 @@ export function mergeOwned(map, id, e) {
 export const freshPath = () => ({ done: {}, attempts: {}, seen: {}, boxes: {}, unlockAll: false, log: [], days: {}, lastRun: null });
 const freshDeep = () => ({ read: {}, mine: [], votes: {}, mode: "base" });
 const freshAuthor = () => ({ fav: {}, add: {} });
+// Мастерская: ресурсы (echo, ess) меняются только через grant()/spend() в rewards.js.
+export function freshWorkshop() {
+  const ess = {}; for (const k of ASPECT_KEYS) ess[k] = 0;
+  return { echo: 0, ess, tree: {}, chests: [], cycle: 0, seals: 0, pity: { rev: 0 }, lastMagnum: 0, log: [] };
+}
 
 export function defaults(now = Date.now()) {
   const owned = {};
   PROFILE_START_OWNED.forEach((id, i) => { owned[id] = { n: PROFILE_TWO.has(id) ? 2 : 1, vis: PROFILE_PUBLIC.has(id) ? "public" : "private", t: now - (i < 6 ? (2 + i * 3) * HOUR : (i * 1.7) * DAY) }; });
   const t0 = now - 21 * DAY;
-  STORE_START_OWNED.forEach((id, i) => mergeOwned(owned, id, { n: id === "met-437879" ? 2 : id === "met-436947" ? 3 : 1, t: t0 + i * HOUR }));
+  STORE_START_OWNED.forEach((id, i) => mergeOwned(owned, id, { n: id === "met-435876" ? 2 : id === "met-436819" ? 3 : 1, t: t0 + i * HOUR }));
   const likesAt = {}; WORLD_START_LIKES.forEach((id, i) => { likesAt[id] = now - i * DAY; });
   return {
     v: SCHEMA, user: { name: "lilrain" },
@@ -44,7 +51,7 @@ export function defaults(now = Date.now()) {
     streak: START.streak, lastDay: null, freezes: 0,
     owned, likes: [...new Set([...PROFILE_START_LIKES, ...WORLD_START_LIKES])], likesAt, studied: {},
     pathProgress: freshPath(), deep: freshDeep(), author: freshAuthor(),
-    store: null, profile: null, arena: {}, log: [],
+    store: null, profile: null, arena: {}, log: [], pity: freshPity(), workshop: freshWorkshop(),
     meta: { createdAt: now, migratedFrom: [] },
   };
 }
@@ -139,9 +146,38 @@ let WIN = typeof window !== "undefined" ? window : null;
 let S, lastRaw = null, pending = false, timer = null;
 const subs = new Set();
 
+function ensureWorkshop(s) {
+  const f = freshWorkshop();
+  if (!s.workshop || typeof s.workshop !== "object" || Array.isArray(s.workshop)) s.workshop = f;
+  const w = s.workshop;
+  for (const k of Object.keys(f)) if (w[k] === undefined) w[k] = f[k];
+  if (!w.ess || typeof w.ess !== "object" || Array.isArray(w.ess)) w.ess = f.ess;
+  else for (const k of ASPECT_KEYS) if (typeof w.ess[k] !== "number" || !isFinite(w.ess[k])) w.ess[k] = 0;
+  if (!w.tree || typeof w.tree !== "object" || Array.isArray(w.tree)) w.tree = {};
+  if (!Array.isArray(w.chests)) w.chests = [];
+  if (!Array.isArray(w.log)) w.log = [];
+  if (!w.pity || typeof w.pity !== "object" || Array.isArray(w.pity)) w.pity = { rev: 0 };
+  else if (typeof w.pity.rev !== "number" || !isFinite(w.pity.rev)) w.pity.rev = 0;
+  if (typeof w.echo !== "number" || !isFinite(w.echo)) w.echo = 0;
+  if (typeof w.cycle !== "number" || !isFinite(w.cycle)) w.cycle = 0;
+  if (typeof w.seals !== "number" || !isFinite(w.seals)) w.seals = 0;
+  if (typeof w.lastMagnum !== "number" || !isFinite(w.lastMagnum)) w.lastMagnum = 0;
+}
+function scrubRarity(s) {
+  const fix = (row) => { if (row && typeof row.rarity === "string") row.rarity = normalizeRarity(row.rarity); };
+  if (s.profile && Array.isArray(s.profile.pulls)) s.profile.pulls.forEach(fix);
+  if (s.store && Array.isArray(s.store.hist)) s.store.hist.forEach(fix);
+  if (!s.pity || typeof s.pity !== "object") s.pity = freshPity();
+  else {
+    if (typeof s.pity.sinceIconic !== "number") s.pity.sinceIconic = 0;
+    if (typeof s.pity.sinceLegend !== "number") s.pity.sinceLegend = 0;
+  }
+}
 function normalize(s, now) {
   const d = defaults(now);
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
+  scrubRarity(s);
+  ensureWorkshop(s);
   for (const k of ["pathProgress", "deep", "author"]) { const f = k === "pathProgress" ? freshPath() : k === "deep" ? freshDeep() : freshAuthor(); for (const x of Object.keys(f)) if (s[k][x] === undefined) s[k][x] = f[x]; }
   for (const o of Object.values(s.owned)) if (o && !o.vis) o.vis = "private";
   s.v = SCHEMA; return s;
@@ -149,8 +185,13 @@ function normalize(s, now) {
 function load(now = Date.now()) {
   let s;
   const raw = LS ? LS.getItem(KEY) : null;
-  if (raw != null) { const x = parse(raw); if (x && x.v === 3) s = normalize(migrateIds(x, now), now); else if (x && x.v === SCHEMA) s = normalize(x, now); }
+  if (raw != null) {
+    const x = parse(raw);
+    if (x && x.v === 3) s = migrateIds(x, now);
+    else if (x && (x.v === 4 || x.v === SCHEMA)) s = x; // схема 4 → 5: normalize допишет workshop, поля не затирает
+  }
   if (!s) s = LS && raw == null ? migrate(LS, now) : defaults(now);
+  s = normalize(s, now);
   tickEnergy(s, now); s.level = levelOf(s.xp);
   return s;
 }

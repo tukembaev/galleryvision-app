@@ -13,6 +13,7 @@ import { bindLinks } from "../../assets/js/core/links.js";
 import { exposeDev } from "../../assets/js/core/dev.js";
 import { openPainting, closePainting, isPaintingOpen } from "../../assets/js/painting-modal.js";
 import { BY_ID as STORE_BY, RAR as STORE_RAR } from "../store/assets/data.js";
+import { RARITIES, LEGACY_RARITY } from "../../assets/js/core/economy.js";
 import { symbolCells, depthOrder, symbolFor, symbolName } from "./assets/symbols.js?v=wx2";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -61,12 +62,10 @@ const ITEMS = [];
   }
   ITEMS.forEach((it, i) => { it.i = i; const pal = TONE[it.style] || TONE.realism; it.tone = pal[it.seed % pal.length]; });
 })();
-// Редкость точки — та же, что показывает общая модалка: редкость работы в магазине, иначе «обычная».
-// 0 обычная, 1 необычная, 2 редкая, 3 эпическая, 4 легендарная.
-const RAR_KEYS = ["common", "rare", "superrare", "mythic", "legendary"];
-const RAR_COLOR = ["#8a7a66", "#2fa36b", "#3b82f6", "#a855f7", "#f5c542"]; // цвета редкостей карточек (cards.js / магазин)
-RAR_KEYS.forEach((k, j) => { if (STORE_RAR && STORE_RAR[k] && STORE_RAR[k].color) RAR_COLOR[j] = STORE_RAR[k].color; }); // те же цвета, что у рамок карточек
-const RAR_LABEL = RAR_KEYS.map((k) => (STORE_RAR && STORE_RAR[k] && STORE_RAR[k].label) || k);
+// Редкость точки — та же, что в каталоге (8 ступеней). Неизвестный ключ в адресе не становится «обычной».
+const RAR_KEYS = RARITIES;
+const RAR_COLOR = RAR_KEYS.map((k) => (STORE_RAR[k] && STORE_RAR[k].color) || "#8a7a66");
+const RAR_LABEL = RAR_KEYS.map((k) => (STORE_RAR[k] ? STORE_RAR[k].label + " · " + STORE_RAR[k].rank : k));
 const RAR_OF = new Uint8Array(ITEMS.length);
 const ALL_VIS = new Uint8Array(ITEMS.length).fill(1);
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -230,7 +229,7 @@ let fly = null;   // { from:{cx,cy,k}, to:{cx,cy,k}, t0, dur }
 let hover = -1, selected = -1;
 let hl = new Set(), hlList = [], hlPos = -1;
 let rarF = -1; // фильтр редкости: -1 — все (точки нейтральные), 0…4 — одна редкость в её цвете
-{ const q = new URLSearchParams(location.search).get("rar"); const j = RAR_KEYS.indexOf(q); if (j >= 0) rarF = j; }
+{ const q = new URLSearchParams(location.search).get("rar"); const key = q && (RARITIES.includes(q) ? q : LEGACY_RARITY[q]); const j = key ? RAR_KEYS.indexOf(key) : -1; if (j >= 0) rarF = j; }
 let raf = 0;
 const posX = new Float32Array(ITEMS.length), posY = new Float32Array(ITEMS.length);
 

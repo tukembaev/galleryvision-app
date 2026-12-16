@@ -2,10 +2,11 @@
 // Только разметка (строки HTML) и CSS из museum.css: картины настоящие (Met через imageUrl → wsrv.nl), без 3D, изображения ленивые.
 import { imageUrl, IMG_W } from "../../../assets/js/catalog/index.js";
 import { RARITY } from "../../../assets/js/cards.js";
+import { RARITIES } from "../../../assets/js/core/economy.js";
 import { icon } from "./achievements.js";
 
 export const MAX_PINS = 5;
-export const RAR_ORDER = ["legendary", "mythic", "superrare", "rare", "common"];
+export const RAR_ORDER = [...RARITIES].reverse();
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
@@ -15,7 +16,8 @@ export const imgOf = (c, w) => imageUrl(c.id, w) || c.img;
 /** Одна картина в раме. c — карточка; o: { h, mx, w, lamp, tag, tools } */
 export function frameHtml(c, o = {}) {
   const h = o.h || 200, mx = o.mx || Math.round(h * 1.35), w = o.w || IMG_W.thumb;
-  const rl = RARITY[c.rarity].label;
+  const face = RARITY[c.rarity] || RARITY.common;
+  const rl = face.label + " · " + face.rank;
   const tag = o.tag === "liked" ? `<span class="tg" title="Понравившаяся">${icon("heart", 11)}</span>` : o.tag === "private" ? `<span class="tg" title="Приватная — не попадёт в ссылку">${icon("lock", 11)}</span>` : "";
   return `<figure class="hang ${o.lamp ? "lamp" : ""}" style="--h:${h}px;--mx:${mx}px">
     ${o.tools || ""}

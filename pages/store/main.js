@@ -2,7 +2,7 @@
 import { buildCard, getStill, releaseTiles, openPackFlow, makePackFrontCanvas, loadImg, fontsReady, titleFontOf, poster, RARITY } from "../../assets/js/cards.js";
 import { attachHoverCard, hideHoverCard } from "../../assets/js/hover-card.js";
 import { openPainting, closePainting, isPaintingOpen } from "../../assets/js/painting-modal.js";
-import { CRAFT } from "../../assets/js/core/economy.js";
+import { CRAFT, channels, pityText, PRICE_BADGE } from "../../assets/js/core/economy.js";
 import * as D from "./assets/data.js";
 import { S, save, reset, owns, ptsOf, pathOpen, pathReady, pathSoon, pathSince, ownedIn, totalIn, buyWork, buyPack, unlockPath, effOdds, guaranteeOk, stats, checkAch, dev } from "./assets/state.js";
 import { genArt, monogram } from "../../assets/js/core/gen.js";
@@ -25,7 +25,7 @@ const cardOf = (w) => Object.assign({}, w, { img: imgOf(w), portrait: porOf(w) }
 const rc = (r) => D.RAR[r].color;
 const coin = (n, old) => '<span class="price"><i class="ic-coin" aria-hidden="true"></i>' + (old ? "<s>" + fmt(old) + "</s> " : "") + fmt(n) + '<span class="sr">&nbsp;монет</span></span>';
 const shard = (n) => '<span class="price"><i class="ic-shard" aria-hidden="true"></i>' + fmt(n) + '<span class="sr">&nbsp;осколков</span></span>';
-const rlab = (r) => '<span class="chip" style="--rc:' + rc(r) + '" title="Редкость — игровой атрибут: шанс выпадения и очки стиля, а не художественная ценность"><i class="rdot"></i><span class="rlab">' + D.RAR[r].label + "</span></span>";
+const rlab = (r) => { const x = D.RAR[r]; return '<span class="chip" style="--rc:' + rc(r) + '" title="Редкость отражает значимость работы"><i class="rdot"></i><span class="rlab">' + x.label + '</span><span class="rrank">' + x.rank + "</span></span>"; };
 const meter = (v, max, color) => '<span class="meter" style="--p:' + Math.min(100, (v / max) * 100).toFixed(1) + "%;" + (color ? "--mc:" + color : "") + '"><i></i></span>';
 const ICON = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -63,8 +63,9 @@ const SPOT = { artist: "Клод Моне", short: "Моне" };
 const DUTCH = ["pearl-earring", "milkmaid", "night-watch"];
 const RETURNING = "isle-dead";
 const isFeatured = (w) => featured().includes(w);
-function availOf(w) { if (isFeatured(w) || w.id === weekly().id || DUTCH.includes(w.id) || w.id === RETURNING) return "store"; return w.avail; }
+function availOf(w) { if (w.avail === "soon" || w.avail === "chest" || !channels(w.rarity).buy) return w.avail; if (isFeatured(w) || w.id === weekly().id || DUTCH.includes(w.id) || w.id === RETURNING) return "store"; return w.avail; }
 function offerOf(w) {
+  if (w.price == null) return { coins: null, old: 0, label: "" };
   if (w.id === weekly().id) return { coins: Math.round((w.price * 0.8) / 10) * 10, old: w.price, label: "Картина недели · −20%" };
   if (w.artist === SPOT.artist) return { coins: Math.round((w.price * 0.9) / 10) * 10, old: w.price, label: "Художник недели · −10%" };
   return { coins: w.price, old: 0, label: "" };
@@ -94,19 +95,25 @@ function achToasts(list) { (list || []).forEach((a, i) => setTimeout(() => toast
 
 /* ---------- Пояснение о редкости (один раз) и поповер ---------- */
 function rarityTable() {
-  return "<table>" + D.RORDER.map((r) => '<tr><td><span class="chip" style="--rc:' + rc(r) + '"><i class="rdot"></i><span class="rlab">' + D.RAR[r].label + "</span></span></td><td>+" + D.RAR[r].pts + " " + plural(D.RAR[r].pts, "очко", "очка", "очков") + "</td></tr>").join("") + "</table>";
+  const cell = (n) => n == null ? "—" : fmt(n);
+  return "<table><thead><tr><th>Редкость</th><th>Цена</th><th>Крафт</th><th>Повтор</th></tr></thead><tbody>" + D.RORDER.map((r) => {
+    const x = D.RAR[r];
+    const price = x.coins == null ? (PRICE_BADGE[r] || "—") : fmt(x.coins);
+    return "<tr><td>" + rlab(r) + "</td><td>" + price + "</td><td>" + cell(x.shards) + "</td><td>" + (x.dup == null ? "—" : "+" + fmt(x.dup)) + "</td></tr>";
+  }).join("") + "</tbody></table>";
 }
 function initInfo() {
   const pop = $("#rar-pop"), btn = $("#rar-info");
-  pop.innerHTML = "<h4>Редкость и очки стиля</h4><p>Редкость — игровой атрибут: она задаёт шанс выпадения в паке и сколько очков стиля даёт новая картина. Это не оценка художественной ценности произведения.</p>" + rarityTable() +
-    "<p>Повтор не даёт очков — он автоматически превращается в осколки. 100 очков в направлении + " + D.PATH_PRICE + " монет открывают учебный путь; очки при этом не тратятся.</p>";
+  pop.innerHTML = "<h4>Редкость и очки стиля</h4><p>Редкость отражает значимость работы: от неё зависят шанс в паке, цена, крафт и очки стиля.</p>" + rarityTable() +
+    "<p>Повтор не даёт очков — он автоматически превращается в осколки. 100 очков в направлении + " + D.PATH_PRICE + " монет открывают учебный путь; очки при этом не тратятся.</p>" +
+    '<p>Божественные картины не выпадают в паках — их дают только <a href="../workshop/index.html?tab=chests">Сундуки Откровения</a> в Мастерской.</p>';
   const set = (open) => { pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
   btn.addEventListener("click", (e) => { e.stopPropagation(); set(pop.hidden); });
   document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target)) set(false); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !pop.hidden) { set(false); btn.focus(); } });
   if (!S.noteSeen) {
     const n = $("#rnote"); n.hidden = false; S.noteSeen = true; save(); // показываем один раз
-    n.innerHTML = '<p><b>Редкость — это игровой атрибут.</b> Она влияет на шанс выпадения и очки стиля, но не говорит о художественной ценности картины.</p><button class="btn ghost sm" type="button">Понятно</button>';
+    n.innerHTML = '<p><b>Редкость отражает значимость работы.</b> От неё зависят шанс выпадения, цена, крафт и очки стиля.</p><button class="btn ghost sm" type="button">Понятно</button>';
     n.querySelector("button").addEventListener("click", () => { S.noteSeen = true; save(); n.style.transition = "opacity .3s"; n.style.opacity = "0"; setTimeout(() => (n.hidden = true), 300); });
   }
 }
@@ -178,11 +185,12 @@ function artistProg(name) { const a = D.WORKS.filter((w) => w.artist === name); 
 function wcard(w, opt = {}) {
   const own = S.owned[w.id], av = availOf(w), of = offerOf(w), mv = D.MOVE[w.mov];
   const tag = own ? '<span class="wtag own">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "В коллекции</span>"
-    : av === "soon" ? '<span class="wtag off">Пока недоступна</span>' : av === "pack" ? '<span class="wtag off">Только в паках</span>' : of.old ? '<span class="wtag">' + esc(of.label) + "</span>" : "";
+    : av === "soon" ? '<span class="wtag off">Пока недоступна</span>' : av === "chest" ? '<span class="wtag off">Только Древо Эха</span>' : av === "pack" ? '<span class="wtag off">Паки и Мастерская</span>' : of.old ? '<span class="wtag">' + esc(of.label) + "</span>" : "";
   let row;
   if (own) row = '<span class="ok-badge">× ' + own.n + '</span><span class="muted mono" style="font-size:10.5px">' + esc(mv.short) + "</span>";
   else if (av === "soon") row = '<span class="how">Вернётся в магазин в одной из ротаций</span>';
-  else if (av === "pack") { const p = packsFor(w)[0]; row = '<span class="how">Пак «' + esc(p ? p.name : "Шедевры") + "» или " + shard(w.shardPrice) + "</span>"; }
+  else if (av === "chest") row = '<span class="how">Только Древо Эха</span>';
+  else if (av === "pack") { const p = packsFor(w)[0]; row = '<span class="how">Пак «' + esc(p ? p.name : "Шедевры") + "»" + (w.shardPrice != null ? " или " + shard(w.shardPrice) : "") + "</span>"; }
   else row = coin(of.coins, of.old) + '<span class="pts">+' + w.pts + " <em>" + esc(mv.short) + "</em></span>";
   return '<button type="button" class="wcard" data-open="' + w.id + '" data-r="' + w.rarity + '" style="--rc:' + rc(w.rarity) + ";animation-delay:" + Math.min(opt.i || 0, 12) * 40 + 'ms" aria-label="' + esc(w.title + ", " + w.artist + ", " + D.RAR[w.rarity].label) + '">' +
     '<div class="wframe"><img loading="lazy" decoding="async" src="' + imgOf(w) + '" alt="">' + tag + (w.real ? "" : '<span class="wgen">Заглушка</span>') + "</div>" +
@@ -192,11 +200,11 @@ function wcard(w, opt = {}) {
 function buyButtons(w, compact) {
   const av = availOf(w), of = offerOf(w);
   let h = "";
-  if (av === "store") {
+  if (av === "store" && of.coins != null) {
     const lack = of.coins - S.coins;
     h += '<button type="button" class="btn' + (compact ? " sm" : "") + '" data-buy="coins" data-id="' + w.id + '"' + (lack > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lack) + ' монет"' : "") + ">" + (compact ? "" : "Купить за ") + coin(of.coins, compact ? 0 : of.old) + "</button>";
   }
-  if (av !== "soon") {
+  if (av !== "soon" && av !== "chest" && w.shardPrice != null) {
     const lack = w.shardPrice - S.shards;
     h += '<button type="button" class="btn ghost' + (compact ? " sm" : "") + '" data-buy="shards" data-id="' + w.id + '"' + (lack > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lack) + ' осколков"' : "") + ">" + (compact ? "" : "За ") + shard(w.shardPrice) + "</button>";
   }
@@ -220,6 +228,7 @@ function openDetail(id) {
 
 function doCraft(id) {
   const w = D.BY_ID[id]; const cost = CRAFT[w.rarity];
+  if (cost == null) { toast("Эту редкость нельзя скрафтить"); return; }
   if (S.shards < cost) { toast("Не хватает " + fmt(cost - S.shards) + " осколков для крафта · осколки дают повторы из паков"); return; }
   const r = buyWork(id, "shards", cost); if (!r.ok) { toast(esc(r.err)); return; }
   toast(ICON.check.replace("<svg", '<svg width="16" height="16" style="color:#86efac"') + " Скрафчено: «" + esc(w.title) + "» · +" + w.pts + " " + ptsWord(w.pts));
@@ -242,7 +251,7 @@ function doBuy(id, cur) {
 /* ---------- Вкладка «Картины» ---------- */
 const F = { q: "", mov: "", artist: "", epoch: "", rarity: "", theme: "", country: "", price: "", sort: "pop", have: "", limit: 24, open: false };
 const PRICES = { "": "Любая цена", a: "до 300", b: "300–700", c: "700–1 500", d: "от 1 500" };
-const inPrice = (w, k) => { const p = offerOf(w).coins; return !k || (k === "a" ? p < 300 : k === "b" ? p >= 300 && p <= 700 : k === "c" ? p > 700 && p <= 1500 : p > 1500); };
+const inPrice = (w, k) => { const p = offerOf(w).coins; if (!k) return true; if (p == null) return false; return k === "a" ? p < 300 : k === "b" ? p >= 300 && p <= 700 : k === "c" ? p > 700 && p <= 1500 : p > 1500; };
 const SORTS = { pop: "Сначала популярные", cheap: "Сначала дешевле", dear: "Сначала дороже", old: "Сначала старые", rare: "Сначала редкие" };
 function sel(key, label, opts) {
   return '<label class="fld' + (key === "sort" ? " keep" : "") + '"><span class="sr">' + label + '</span><select data-f="' + key + '" class="' + (F[key] && key !== "sort" ? "set" : "") + '">' +
@@ -275,7 +284,8 @@ function filtered() {
     (!F.have || (F.have === "own" ? owns(w.id) : F.have === "new" ? !owns(w.id) : availOf(w) === "store" && !owns(w.id))) &&
     (!q || (w.title + " " + w.artist + " " + w.museum).toLowerCase().includes(q)));
   const ri = (w) => D.RORDER.indexOf(w.rarity), fam = (w) => { const i = D.FAMOUS.indexOf(w.id); return i < 0 ? 99 : i; };
-  const S2 = { pop: (a, b) => fam(a) - fam(b), cheap: (a, b) => offerOf(a).coins - offerOf(b).coins, dear: (a, b) => offerOf(b).coins - offerOf(a).coins, old: (a, b) => a.yearN - b.yearN, rare: (a, b) => ri(b) - ri(a) };
+  const coinKey = (w) => { const c = offerOf(w).coins; return c == null ? 1e12 : c; };
+  const S2 = { pop: (a, b) => fam(a) - fam(b), cheap: (a, b) => coinKey(a) - coinKey(b), dear: (a, b) => coinKey(b) - coinKey(a), old: (a, b) => a.yearN - b.yearN, rare: (a, b) => ri(b) - ri(a) };
   return list.sort(S2[F.sort] || S2.pop);
 }
 const FLABEL = { mov: (v) => D.MOVE[v].name, artist: (v) => v, epoch: (v) => v, rarity: (v) => D.RAR[v].label, theme: (v) => D.THEME[v].name, country: (v) => v, price: (v) => PRICES[v], have: (v) => ({ own: "В коллекции", new: "Ещё нет", buy: "Можно купить" }[v]), q: (v) => "«" + v + "»" };
@@ -322,7 +332,7 @@ function renderPaintings() {
       '<div class="filters" id="filters"><label class="fld s"><span class="sr">Поиск</span><input type="search" data-f="q" placeholder="Название, художник, музей" value="' + esc(F.q) + '"></label>' +
       sel("mov", "Направление", [["", "Все направления"]].concat([...D.MOVES, D.MOVE.ukiyoe].map((m) => [m.key, m.name]))) +
       sel("artist", "Художник", [["", "Все художники"]].concat(opt(D.ARTISTS))) +
-      sel("rarity", "Редкость", [["", "Любая редкость"]].concat(D.RORDER.map((r) => [r, D.RAR[r].label]))) +
+      sel("rarity", "Редкость", [["", "Любая редкость"]].concat(D.RORDER.map((r) => [r, D.RAR[r].label + " · " + D.RAR[r].rank]))) +
       sel("sort", "Сортировка", Object.entries(SORTS)) +
       sel("epoch", "Эпоха", [["", "Все эпохи"]].concat(opt(D.EPOCHS))) +
       sel("theme", "Тема", [["", "Все темы"]].concat(D.THEMES.map((t) => [t.key, t.name]))) +
@@ -501,12 +511,12 @@ function idleStage(id) {
 const pctTxt = (v) => (v < 1 ? v.toFixed(1) : v.toFixed(v % 1 ? 1 : 0)) + "%";
 const byRarDesc = (a, b) => D.RORDER.indexOf(b.rarity) - D.RORDER.indexOf(a.rarity) || (owns(a.id) - owns(b.id));
 function oddsHTML(eff) {
-  const rs = D.RORDER.filter((r) => eff[r]);
-  return '<div class="kodds"><div class="kbar" role="img" aria-label="Шансы редкостей: ' + rs.map((r) => D.RAR[r].label + " " + pctTxt(eff[r])).join(", ") + '">' +
-    rs.map((r) => '<i style="--rc:' + rc(r) + ";flex:" + eff[r] + ' 1 0" title="' + D.RAR[r].label + " · " + pctTxt(eff[r]) + '"></i>').join("") + "</div>" +
-    '<ul class="klegend">' + D.RORDER.map((r) => { const v = eff[r] || 0;
-      return '<li class="' + (v ? "" : "none") + '" style="--rc:' + rc(r) + '" title="' + D.RAR[r].label + ": новая +" + D.RAR[r].pts + " " + ptsWord(D.RAR[r].pts) + " стиля, повтор +" + D.RAR[r].dup + ' осколков"><span class="kl1"><i class="rdot"></i><span class="rlab">' + D.RAR[r].label + '</span></span><span class="kl2"><b>' + (v ? pctTxt(v) : "—") + "</b><span>+" + D.RAR[r].pts + " / +" + D.RAR[r].dup + '<i class="ic-shard" aria-hidden="true"></i></span></span></li>'; }).join("") +
-    '</ul><p class="kcap">Шанс · новая картина <b>+очки стиля</b> / повтор <b>+осколки</b></p></div>';
+  const seg = (r) => { const v = eff[r] || 0; return v ? '<i style="--rc:' + rc(r) + ";flex:" + v + ' 1 0" title="' + D.RAR[r].label + " · " + pctTxt(v) + '"></i>' : '<i class="zero" style="--rc:' + rc(r) + '" title="' + D.RAR[r].label + ' · 0%"></i>'; };
+  return '<div class="kodds"><div class="kbar" role="img" aria-label="Шансы редкостей: ' + D.RORDER.map((r) => D.RAR[r].label + " " + pctTxt(eff[r] || 0)).join(", ") + '">' +
+    D.RORDER.map(seg).join("") + "</div>" +
+    '<ul class="klegend">' + D.RORDER.map((r) => { const v = eff[r] || 0, x = D.RAR[r];
+      return '<li class="' + (v ? "" : "none") + '" style="--rc:' + rc(r) + '"><span class="kl1"><i class="rdot"></i><span class="rlab">' + x.label + '</span><span class="rrank">' + x.rank + '</span></span><span class="kl2"><b>' + (v ? pctTxt(v) : "—") + "</b></span></li>"; }).join("") +
+    '</ul><p class="kpity">' + esc(pityText(get().pity)) + '</p><p class="kcap">Шанс выпадения редкости</p></div>';
 }
 function kpItem(w, i, big) {
   const o = owns(w.id);
@@ -530,7 +540,7 @@ function openPackSheet(id) {
     '<div class="kp-pane kp-cover"><div class="kgrid"><div class="kart"><img id="k-art" alt="Пак «' + esc(p.name) + '»"></div><div class="kinfo">' +
       '<p class="eyebrow">Пак · ' + esc(cat.name) + '</p><h2 id="k-title">' + esc(p.name) + '</h2><p class="m-text">' + esc(p.desc) + "</p>" +
       '<div class="kfacts"><span class="chip">' + p.count + " " + plural(p.count, "картина", "картины", "картин") + '</span><span class="chip">Тема: ' + esc(p.theme) + "</span>" + (p.season ? '<span class="chip">' + esc(p.season) + "</span>" : "") +
-      (g ? '<span class="chip kg">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "Гарантия: " + D.RAR[g].label + " и выше</span>" : "") + "</div>" +
+      (g ? '<span class="chip kg">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "Гарантия: " + D.RAR[g].label + " · " + D.RAR[g].rank + " и выше</span>" : "") + "</div>" +
       oddsHTML(eff) + (differs ? '<p class="note muted kdiff">В этом паке нет некоторых редкостей — их шанс перенесён на ближайшую доступную.</p>' : "") +
       '<div class="kprev-h"><p class="eyebrow">Картины в паке</p>' + prog + "</div>" +
       (own === pool.length ? '<p class="kall-own">Все картины этого пака уже у вас — выпадут только повторы (станут осколками).</p>' : "") +
@@ -606,7 +616,7 @@ $("#k-body").addEventListener("error", (e) => { if (e.target.tagName === "IMG") 
 attachHoverCard($("#psheet"), {
   selector: "[data-hc]",
   getPainting: (el) => { const w = D.BY_ID[el.dataset.hc]; if (!w) return null; const mv = D.MOVE[w.mov];
-    return { img: imgOf(w), title: w.title, artist: w.artist, year: w.year, movement: mv.name, movementColor: mv.color, rarity: { label: D.RAR[w.rarity].label, color: rc(w.rarity) },
+    return { img: imgOf(w), title: w.title, artist: w.artist, year: w.year, movement: mv.name, movementColor: mv.color, rarity: { key: w.rarity, label: D.RAR[w.rarity].label, rank: D.RAR[w.rarity].rank, color: rc(w.rarity) },
       owned: S.owned[w.id] ? S.owned[w.id].n || 1 : false, font: titleFontOf(w), extra: "Новая +" + w.pts + " " + ptsWord(w.pts) + " · повтор +" + D.RAR[w.rarity].dup + " оск." }; },
 });
 async function startPack(id) {
@@ -641,7 +651,8 @@ function showSummary() {
       return '<div class="mvrow"><span>' + esc(mv.short) + "</span>" + (mv.noPath ? '<span class="muted" style="font-size:12px">вне учебных путей</span>' : meter(t, D.PATH_POINTS, mv.color)) + '<span class="v">+' + v + (mv.noPath ? "" : " → " + t + "/" + D.PATH_POINTS) + (pathReady(m) ? ' <span class="ready">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "путь</span>" : pathOpen(m) ? ' <span class="muted">открыт</span>' : "") + "</span></div>"; }).join("") + "</div>"
       : '<p class="m-text">Новых картин нет — зато все повторы стали осколками. Осколками можно купить конкретную картину в каталоге.</p>') +
     (dups.length && fresh.length ? '<p class="m-text" style="font-size:13px">Повторы автоматически превратились в осколки — ими можно купить нужную картину.</p>' : "") +
-    '<div class="cta">' + (ready.length ? '<button type="button" class="btn" data-path="' + ready[0] + '">Открыть путь «' + esc(D.MOVE[ready[0]].short) + "» " + ICON.arrow + "</button>" : '<button type="button" class="btn" data-tab-go="paths">К учебным путям ' + ICON.arrow + "</button>") +
+    '<div class="cta">' + (dups.length ? '<a class="btn ghost" href="../workshop/index.html?tab=distill">Повторы можно растворить в Мастерской</a>' : "") +
+    (ready.length ? '<button type="button" class="btn" data-path="' + ready[0] + '">Открыть путь «' + esc(D.MOVE[ready[0]].short) + "» " + ICON.arrow + "</button>" : '<button type="button" class="btn" data-tab-go="paths">К учебным путям ' + ICON.arrow + "</button>") +
     '<button type="button" class="btn ghost" data-psheet="' + id + '">Ещё пак · ' + coin(p.price) + '</button><button type="button" class="btn ghost" data-scroll="packs-list">Другие паки</button></div>';
   el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   achToasts(lastRun.ach); lastRun.ach = [];

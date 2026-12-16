@@ -26,7 +26,7 @@ export function parseShare(search) {
 }
 
 /* ---------- карточка-превью (canvas 1200×630) ---------- */
-const FR = { common: ["#8a6238", "#4d331c"], rare: ["#4aa57a", "#1f5a40"], superrare: ["#5b8fe0", "#23498f"], mythic: ["#b066e6", "#52207f"], legendary: ["#f3d27a", "#a8791a"] };
+const FR = { common: ["#8a6238", "#4d331c"], uncommon: ["#4aa57a", "#1f5a40"], rare: ["#5b8fe0", "#23498f"], epic: ["#b066e6", "#52207f"], iconic: ["#e11d48", "#7f1239"], sublime: ["#d5dbe6", "#5c6b80"], legendary: ["#f3d27a", "#a8791a"], divine: ["#fffdf5", "#d9d3c4"] };
 const W = 1200, H = 630, FLOOR = 84;
 function loadImg(url) {
   return new Promise((res) => { if (!url) return res(null); const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; const t = setTimeout(() => res(null), 9000); im.onload = () => { clearTimeout(t); res(im); }; im.onerror = () => { clearTimeout(t); res(null); }; im.src = url; });

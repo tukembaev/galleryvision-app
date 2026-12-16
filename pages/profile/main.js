@@ -20,7 +20,6 @@ const ENERGY_MAX = E.ENERGY_MAX, ENERGY_EVERY = E.ENERGY_EVERY; // правил�
 const PACK_PRICE = E.packPrice(E.PROFILE_PACK), FREEZE_PRICE = E.FREEZE_PRICE, REFILL_PRICE = E.REFILL_PRICE, FREEZE_MAX = E.FREEZE_MAX;
 const CRAFT = E.CRAFT;
 const DUP = E.DUP;
-const WEIGHT = E.PACK_ODDS.std; // пак «Шедевры» = Store masters: те же шансы
 const DAY_REWARDS = [
   { kind: "coins", n: 50 }, { kind: "coins", n: 50 }, { kind: "shards", n: 10 }, { kind: "coins", n: 75 },
   { kind: "shards", n: 15 }, { kind: "coins", n: 100 }, { kind: "gift", n: 1 },
@@ -65,6 +64,7 @@ function profileSeed() {
     pulls: recent,
     styles: [{ name: "Барокко", done: 6 }, { name: "Импрессионизм", done: 9 }, { name: "Укиё-э", done: 2 }],
     since: now - 24 * DAY,
+    testKit: false,
   };
 }
 if (!get().profile) update((s) => { s.profile = profileSeed(); });
@@ -79,7 +79,7 @@ tickEnergy(); save();
 const owned = () => CARDS.filter((c) => S.cards[c.id]);
 const isLiked = (id) => S.likes.includes(id);
 const likesOf = (id) => META[id].likes + (isLiked(id) ? 1 : 0);
-const rarLabel = (r) => RARITY[r].label;
+const rarLabel = (r) => { const x = RARITY[r] || RARITY.common; return x.label + " · " + x.rank; };
 const rarColor = (r) => RARITY[r].color || RARITY[r].capColor;
 
 /* ---------- тосты ---------- */
@@ -252,9 +252,10 @@ function renderOverview() {
 /* ---------- достижения ---------- */
 let achFilter = "all";
 function achStats() {
-  const mine = owned(); const count = (rs) => mine.filter((c) => rs.includes(c.rarity)).length;
+  const mine = owned();
   const w = wallState();
-  return { owned: mine.length, liked: S.likes.length, pub: mine.filter((c) => S.cards[c.id].vis === "public").length, rareUp: count(["superrare", "mythic", "legendary"]), epicUp: count(["mythic", "legendary"]), legendary: count(["legendary"]),
+  const atLeast = (min) => mine.filter((c) => E.rankIndex(c.rarity) >= E.rankIndex(min)).length;
+  return { owned: mine.length, liked: S.likes.length, pub: mine.filter((c) => S.cards[c.id].vis === "public").length, rareUp: atLeast("epic"), epicUp: atLeast("epic"), legendary: atLeast("legendary"),
     movs: new Set(mine.map((c) => META[c.id].style).filter(Boolean)).size, dups: mine.filter((c) => S.cards[c.id].n > 1).length, pins: w ? pinIds().length : 0, streak: S.streak, level: levelOf(S.xp), lessons: S.styles.reduce((a, s) => a + s.done, 0) };
 }
 const achList = () => AC.compute(achStats());
@@ -366,7 +367,7 @@ const pinIds = () => (wallState() ? wallState().pins : autoPins()).filter((id) =
 const setPins = (ids) => { S.wall = { pins: ids.slice(0, MAX_PINS) }; save(); };
 const likedTag = (c) => (S.cards[c.id] ? "" : "liked");
 const editTag = (c) => (S.cards[c.id] ? (S.cards[c.id].vis === "private" ? "private" : "") : "liked");
-const PLURAL = { legendary: "Легендарные", mythic: "Эпические", superrare: "Редкие", rare: "Необычные", common: "Обычные" };
+const PLURAL = { common: "Обычные", uncommon: "Необычные", rare: "Редкие", epic: "Эпические", iconic: "Знаковые", sublime: "Возвышенные", legendary: "Легендарные", divine: "Божественные" };
 function museumSrc() {
   const pool = R.src === "mine" ? owned() : R.src === "liked" ? likedCards() : unionCards();
   return pool;
@@ -400,8 +401,8 @@ function renderMuseum() {
     const groups = [...groupBy(src, (c) => META[c.id].style || "Другое")].sort((a, b) => b[1].length - a[1].length);
     body = groups.length ? groups.map(([k, list]) => roomHtml("s:" + k, k, "Зал · направление", list.slice().sort(byRarity), { open: openRooms.has("s:" + k), tagOf: likedTag })).join("") : '<p class="empty">В этом разделе пока нет работ.</p>';
   } else if (room === "rarity") {
-    const g = groupBy(src, (c) => c.rarity);
-    body = RAR_ORDER.filter((k) => g.has(k)).map((k) => roomHtml("r:" + k, PLURAL[k], "Зал · редкость", g.get(k), { open: openRooms.has("r:" + k), tagOf: likedTag })).join("") || '<p class="empty">В этом разделе пока нет работ.</p>';
+    const g = groupBy(src, (c) => E.normalizeRarity(c.rarity));
+    body = RAR_ORDER.filter((k) => g.has(k)).map((k) => roomHtml("r:" + k, PLURAL[k] + " · " + (RARITY[k] || RARITY.common).rank, "Зал · редкость", g.get(k), { open: openRooms.has("r:" + k), tagOf: likedTag })).join("") || '<p class="empty">В этом разделе пока нет работ.</p>';
   } else {
     body = src.length ? roomHtml("liked", "Понравившиеся", "Зал · любимое", src.slice().sort(byRarity), { open: openRooms.has("liked"), tagOf: (c) => (S.cards[c.id] ? "" : "liked") }) : '<p class="empty">Нажмите на сердце у карточки — работа появится в этом зале.</p>';
   }
@@ -412,7 +413,7 @@ function shareModel() {
   const mine = owned(); const pubCards = mine.filter((c) => S.cards[c.id].vis === "public");
   const pin = pinIds().map((id) => byId[id]); const ok = pin.filter((c) => (S.cards[c.id] ? S.cards[c.id].vis === "public" : true));
   const pins = ok.length ? ok : pubCards.slice().sort(byRarity).slice(0, MAX_PINS); const set = new Set(pins.map((c) => c.id));
-  return { name: userName(), level: levelOf(S.xp), n: mine.length, pub: pubCards.length, rare: mine.filter((c) => ["superrare", "mythic", "legendary"].includes(c.rarity)).length, likes: S.likes.length,
+  return { name: userName(), level: levelOf(S.xp), n: mine.length, pub: pubCards.length, rare: mine.filter((c) => E.rankIndex(c.rarity) >= E.rankIndex("epic")).length, likes: S.likes.length,
     pins, rest: pubCards.filter((c) => !set.has(c.id)).sort(byRarity), hiddenPins: pin.length - ok.length };
 }
 function publishPinned() {
@@ -453,6 +454,7 @@ function renderStats() {
   }
   week += "</ol>";
   const energyLine = S.energy >= ENERGY_MAX ? "Полная" : '+1 через <span data-live="energy">' + clock(S.energyAt + ENERGY_EVERY - Date.now()) + "</span>";
+  const testKit = !!(get().profile && get().profile.testKit);
   const top =
     '<div class="s-top"><div>' +
       '<div class="s-streak"><span class="fl">' + I.flame.replace('width="14" height="14"', 'width="22" height="22"') + '</span><span class="big">' + S.streak + '</span><span class="lbl">' + plural(S.streak, "день", "дня", "дн.") + ' подряд</span>' + (b ? '<span class="bonus">+' + b + "% к монетам</span>" : "") + (S.freezes ? '<span class="bonus" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe">❄ ' + S.freezes + " заморозк" + (S.freezes === 1 ? "а" : "и") + "</span>" : "") + '</div>' +
@@ -460,13 +462,15 @@ function renderStats() {
     '</div><div class="s-vr"></div><div class="bal"><div class="lbl2">Баланс</div><div class="bal-rows" style="margin-top:8px">' +
       '<div class="bal-row big"><span class="ic">◎</span>Монеты<b>' + fmt(S.coins) + '</b></div>' +
       '<div class="bal-row"><span class="ic">◆</span>Осколки<b>' + fmt(S.shards) + '</b></div>' +
+      '<div class="bal-row"><span class="ic">◌</span>Эхо<b>' + fmt((get().workshop && get().workshop.echo) || 0) + '</b></div>' +
+      '<div class="bal-row"><span class="ic">✦</span>Эссенции<b>' + fmt(Object.values((get().workshop && get().workshop.ess) || {}).reduce((a, n) => a + (n || 0), 0)) + '</b></div>' +
       '<div class="bal-row"><span class="ic">⚡</span>Энергия<b>' + S.energy + " / " + ENERGY_MAX + '</b></div>' +
       '<div class="bal-sub mono-meta"><span>' + energyLine + '</span><button class="mini" type="button" data-act="quiz"' + (S.energy < 1 ? " disabled" : "") + '>Квиз · −1 ⚡</button></div>' +
     '</div><div class="xp"><div class="xp-top"><b>Уровень ' + lvl + '</b><span>' + fmt(hi - S.xp) + " XP до уровня " + (lvl + 1) + '</span></div><div class="xp-bar"><i style="width:' + ((S.xp - lo) / (hi - lo)) * 100 + '%"></i></div><div class="mono-meta" style="margin-top:6px">' + fmt(S.xp) + ' XP всего</div></div></div></div>';
 
   // карточки действий
   const need = (have, price, unit) => have >= price ? null : "Нужно ещё " + fmt(price - have) + " " + unit;
-  const missing = CARDS.filter((c) => !S.cards[c.id]).sort((a, b2) => CRAFT[a.rarity] - CRAFT[b2.rarity]);
+  const missing = CARDS.filter((c) => !S.cards[c.id] && E.channels(c.rarity).craft && CRAFT[c.rarity] != null).sort((a, b2) => CRAFT[a.rarity] - CRAFT[b2.rarity]);
   if (craftSel && !missing.some((c) => c.id === craftSel)) craftSel = "";
   const craftCost = craftSel ? CRAFT[byId[craftSel].rarity] : 0;
   const nextXp = XP_TRACK.find((r) => !S.claimed.includes(r.xp));
@@ -480,9 +484,10 @@ function renderStats() {
     act("pack", "▦", "Жанровый пак", "5 случайных картин выбранного жанра. Повторы превращаются в осколки.",
       '<select class="sel" data-sel="genre" aria-label="Жанр пака">' + GENRES.map((g) => '<option' + (g === packGenre ? " selected" : "") + '>' + esc(g) + '</option>').join("") + '</select>',
       pn || PACK_PRICE + " монет", !!pn) +
-    act("craft", "◆", "Крафт картины", "Соберите недостающую картину из осколков: от 30 (обычная) до 900 (легендарная).",
-      '<select class="sel" data-sel="craft" aria-label="Картина для крафта"><option value="">Выберите картину…</option>' + missing.map((c) => '<option value="' + c.id + '"' + (c.id === craftSel ? " selected" : "") + '>' + esc(c.title) + " · " + rarLabel(c.rarity).toLowerCase() + " · " + CRAFT[c.rarity] + '</option>').join("") + '</select>',
-      !missing.length ? "Коллекция собрана" : !craftSel ? "От 30 осколков" : cn || "Скрафтить за " + craftCost + " осколков", !missing.length || !craftSel || !!cn) +
+    act("craft", "◆", "Крафт картины", "Соберите недостающую картину из осколков: " + E.craftSpanText() + ".",
+      '<select class="sel" data-sel="craft" aria-label="Картина для крафта"><option value="">Выберите картину…</option>' + missing.map((c) => '<option value="' + c.id + '"' + (c.id === craftSel ? " selected" : "") + '>' + esc(c.title) + " · " + rarLabel(c.rarity).toLowerCase() + " · " + CRAFT[c.rarity] + '</option>').join("") + '</select>' +
+      '<a class="txt-btn strong" href="../workshop/index.html">Мастерская</a>',
+      !missing.length ? "Коллекция собрана" : !craftSel ? "От " + CRAFT.common + " осколков" : cn || "Скрафтить за " + craftCost + " осколков", !missing.length || !craftSel || !!cn) +
     act("gift", "✦", "Ежедневный подарок", "Награда дня серии: " + rewardLong(dayReward(S.streak + 1), false) + ". Засчитывает день и даёт XP.", "",
       giftReady() ? "Забрать" : 'Через <span data-live="gift2">' + clock(S.giftNext - Date.now()) + "</span>", !giftReady(), giftReady()) +
     act("xp", "★", "Награды за XP", nextXp ? "Ближайшая: <b>" + nextXp.label + "</b> на " + fmt(nextXp.xp) + " XP. Открывает рамки, титулы, монеты, осколки и паки." : "Все награды трека получены.", "",
@@ -496,10 +501,11 @@ function renderStats() {
     '<div class="scard">' + top + '<div class="s-rule"></div>' +
     '<div class="s-head"><h3>Потратить ресурсы</h3><span>Траты не снижают уровень.</span></div><div class="acts">' + acts + '</div>' +
     '<div class="s-rule"></div><div class="s-foot"><p>Серия увеличивает награду в монетах до +50%. ' + E.energyRegenText() + '.</p>' +
+    '<button class="prof-toggle" type="button" data-act="test-kit" aria-pressed="' + testKit + '"><span class="prof-sw" aria-hidden="true"></span><span>Тестовый набор</span></button>' +
     '<button class="econ-toggle" type="button" data-act="econ" aria-expanded="' + econOpen + '">Как устроена экономика' + I.chev + '</button></div>' +
     '<div class="econ"' + (econOpen ? "" : " hidden") + ' id="econ">' +
       '<div><b>◎ Монеты</b><p>За квизы, уроки, картину дня и квесты. Тратятся на паки, заморозки и энергию.</p></div>' +
-      '<div><b>◆ Осколки</b><p>Падают из повторов в паках и из наград серии. Нужны для крафта: ' + CRAFT.common + ' обычная · ' + CRAFT.rare + ' необычная · ' + CRAFT.superrare + ' редкая · ' + CRAFT.mythic + ' эпическая · ' + CRAFT.legendary + ' легендарная.</p></div>' +
+      '<div><b>◆ Осколки</b><p>Падают из повторов в паках и из наград серии. ' + E.craftRuleText() + '.</p></div>' +
       '<div><b>⚡ Энергия</b><p>' + E.energyRuleText() + '. Квиз стоит 1, урок — 2.</p></div>' +
       '<div><b>🔥 Серия</b><p>Каждый день подряд добавляет 10% к монетам, до +50%. Пропуск обнуляет серию, если нет заморозки.</p></div>' +
       '<div><b>★ XP</b><p>За уроки, практику и экзамены. Уровень растёт и никогда не падает; трек XP открывает рамки, титулы, монеты, осколки и паки.</p></div>' +
@@ -508,15 +514,39 @@ function renderStats() {
 
 /* ---------- действия ---------- */
 function drawPack(genre) {
+  const planned = E.planPackRarities(E.PACK_ODDS.std, E.PACK_SIZE, get().pity, "rare");
   const pool = CARDS.slice(); const out = [];
-  for (let k = 0; k < E.PACK_SIZE; k++) {
-    const ws = pool.map((c) => WEIGHT[c.rarity] * (genre === "Любой" || META[c.id].genres.includes(genre) ? 4 : 1));
-    let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
-    while ((r -= ws[i]) > 0) i++;
-    out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
+  const take = (list) => { const c = list[(Math.random() * list.length) | 0]; pool.splice(pool.indexOf(c), 1); return c; };
+  for (const r of planned) {
+    const genreOk = (c) => genre === "Любой" || (META[c.id].genres || []).includes(genre);
+    const prefer = pool.filter((c) => c.rarity === r && genreOk(c));
+    const same = pool.filter((c) => c.rarity === r);
+    if (prefer.length || same.length) { out.push(take(prefer.length ? prefer : same)); continue; }
+    let best = null, bd = 99;
+    for (const c of pool) { const d = Math.abs(E.rankIndex(c.rarity) - E.rankIndex(r)); if (d < bd) { bd = d; best = c.rarity; } }
+    const near = pool.filter((c) => c.rarity === best);
+    if (near.length) out.push(take(near));
   }
+  if (!out.some((c) => E.rankIndex(c.rarity) >= E.rankIndex("rare"))) {
+    const up = pool.filter((c) => E.rankIndex(c.rarity) >= E.rankIndex("rare")).sort((a, b) => E.rankIndex(a.rarity) - E.rankIndex(b.rarity))[0];
+    if (up) out[out.length - 1] = up;
+  }
+  E.commitPity(get().pity, out.map((c) => c.rarity));
   return out;
 }
+function applyTestKit() {
+  grant({ coins: 1000, shards: 1000 }, "Profile: тестовый набор", { save: false });
+  const now = Date.now();
+  for (let i = 0; i < 30; i++) {
+    const c = CARDS[(Math.random() * CARDS.length) | 0];
+    const t = now + i;
+    const o = S.cards[c.id];
+    if (o) { o.n++; o.t = t; }
+    else S.cards[c.id] = { n: 1, vis: "private", t };
+  }
+  save();
+}
+
 function grantCards(list, src) {
   const now = Date.now(); let fresh = 0, dupSh = 0;
   list.forEach((c, i) => {
@@ -533,6 +563,7 @@ async function runPack(name, list, note) {
   const old = $("#pack-btn"); const btn = old.cloneNode(false); btn.textContent = "Открыть"; btn.disabled = true; old.replaceWith(btn);
   $("#pack-holder").innerHTML = ""; $("#pack-holder").className = "pack-holder"; $("#pack-cards").innerHTML = ""; $("#pack-cards").className = "pack-cards";
   $("#pack-sub").textContent = "Пак «" + name + "» · 5 картин · у каждой своя редкость";
+  const pity = $("#pack-pity"); if (pity) pity.textContent = E.pityText(get().pity);
   $("#pack-note").textContent = "";
   layer.hidden = false; document.body.style.overflow = "hidden";
   const built = await Promise.all(list.map((c) => buildCard(c)));
@@ -596,6 +627,14 @@ document.addEventListener("click", (e) => {
   }
   if (act === "vis") { const o = S.cards[id]; o.vis = o.vis === "public" ? "private" : "public"; save(); toast(o.vis === "public" ? "Опубликовано: " + byId[id].title : "Скрыто: " + byId[id].title); rerender(); return; }
   if (act === "add-style") { const free = STYLE_POOL.find((p) => !S.styles.some((s) => s.name === p.name)); if (free) { S.styles.push({ name: free.name, done: 0 }); save(); toast("Стиль добавлен: " + free.name); rerender(); } return; }
+  if (act === "test-kit") {
+    const on = !(get().profile && get().profile.testKit);
+    update((s) => { if (!s.profile) s.profile = profileSeed(); s.profile.testKit = on; });
+    if (on) { applyTestKit(); toast("Тест: +1000 монет, +1000 осколков, 30 случайных карт (повторы в коллекции)"); }
+    else save();
+    rerender();
+    return;
+  }
   if (act === "econ") { econOpen = !econOpen; a.setAttribute("aria-expanded", econOpen); $("#econ").hidden = !econOpen; return; }
   if (act === "quiz") { location.href = "../path/review.html"; return; } // квиз = повторение пути; −1 ⚡ списывается там при старте
   if (act === "pack") return buyPack(packGenre, false);

@@ -1,9 +1,12 @@
 /* Heart Gallery · Профиль — «Мой музей», коллекция, достижения, окно «Поделиться». Дополняет style.css (те же токены и компоненты). */
-[data-r=common]{--rc:#a1927a}
-[data-r=rare]{--rc:#2fa36b}
-[data-r=superrare]{--rc:#3b82f6}
-[data-r=mythic]{--rc:#a855f7}
-[data-r=legendary]{--rc:#f5c542}
+[data-r=common]{--rc:var(--rar-common)}
+[data-r=uncommon]{--rc:var(--rar-uncommon)}
+[data-r=rare]{--rc:var(--rar-rare)}
+[data-r=epic]{--rc:var(--rar-epic)}
+[data-r=iconic]{--rc:var(--rar-iconic)}
+[data-r=sublime]{--rc:var(--rar-sublime)}
+[data-r=legendary]{--rc:var(--rar-legendary)}
+[data-r=divine]{--rc:var(--rar-divine)}
 
 /* ---------- каркас: музей — на всю ширину, чужой музей — только просмотр ---------- */
 .profile.wide{grid-template-columns:minmax(0,1fr)}
@@ -83,10 +86,13 @@ a.btn-out{text-decoration:none}
 .frm{--f1:#8a6238;--f2:#4d331c;--gl:transparent;--fw:10px;--mw:9px;position:relative;z-index:1;display:block;align-self:center;padding:var(--fw);border-radius:2px;cursor:pointer;background:linear-gradient(135deg,var(--f1),var(--f2) 55%,var(--f1));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.35),0 16px 24px -12px rgba(40,30,15,.6),0 0 30px -8px var(--gl);transition:transform .35s var(--ease-out-soft),box-shadow .35s}
 .frm:hover{transform:translateY(-4px)}
 .frm:focus-visible{outline:2px solid var(--text);outline-offset:3px}
-.frm[data-r=rare]{--f1:#4aa57a;--f2:#1f5a40;--gl:rgba(47,163,107,.35)}
-.frm[data-r=superrare]{--f1:#5b8fe0;--f2:#23498f;--gl:rgba(59,130,246,.38)}
-.frm[data-r=mythic]{--f1:#b066e6;--f2:#52207f;--gl:rgba(168,85,247,.42)}
+.frm[data-r=uncommon]{--f1:#4aa57a;--f2:#1f5a40;--gl:rgba(47,163,107,.35)}
+.frm[data-r=rare]{--f1:#5b8fe0;--f2:#23498f;--gl:rgba(59,130,246,.38)}
+.frm[data-r=epic]{--f1:#b066e6;--f2:#52207f;--gl:rgba(168,85,247,.42)}
+.frm[data-r=iconic]{--f1:#e11d48;--f2:#7f1239;--gl:rgba(225,29,72,.45)}
+.frm[data-r=sublime]{--f1:#d5dbe6;--f2:#5c6b80;--gl:rgba(142,154,175,.5)}
 .frm[data-r=legendary]{--f1:#f6dc8a;--f2:#a8791a;--gl:rgba(245,197,66,.6)}
+.frm[data-r=divine]{--f1:#fffdf5;--f2:#d9d3c4;--gl:rgba(255,253,245,.7)}
 .main .frm{--fw:13px;--mw:12px}
 .salon .frm{--fw:8px;--mw:7px}
 .mat{display:block;padding:var(--mw);background:#f6f2ea;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2),inset 0 2px 7px rgba(0,0,0,.2)}
