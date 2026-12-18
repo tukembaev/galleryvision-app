@@ -175,14 +175,14 @@ function render() {
   const dupN = RARITY_RULES[info.rarity] && RARITY_RULES[info.rarity].dup;
   const artQ = "art=" + encodeURIComponent(info.id || "");
   if (owned && info.rarity === "divine") act = '<div class="owned-box">' + ICON.check + "<span><b>Получена в Мастерской</b> · экземпляров: " + owned.n + "</span></div>" + deepBtn +
-    '<a class="btn ghost" href="' + pageHref("workshop") + '?tab=chests">Сундуки Откровения</a>' +
-    '<p class="note">Божественные картины не перегоняются и не выпадают повторно из Сундуков Откровения.</p>';
+    '<a class="btn ghost" href="' + pageHref("workshop") + '?tab=tree">К древу сундуков</a>' +
+    '<p class="note">Божественные картины приходят из Сердца древа и не выдаются повторно, пока собраны не все.</p>';
   else if (owned) act = '<div class="owned-box">' + ICON.check + "<span><b>В вашей коллекции</b> · экземпляров: " + owned.n + "</span></div>" + deepBtn +
-    '<a class="btn ghost" href="' + pageHref("workshop") + "?tab=distill&" + artQ + '">Растворить</a>' +
+    '<a class="btn ghost" href="' + pageHref("workshop") + "?tab=tree&" + artQ + '">К древу</a>' +
     '<a class="btn ghost" href="' + pageHref("workshop") + "?tab=transmute&" + artQ + '">В трансмутацию</a>' +
     '<p class="note">' + (dupN == null ? "Повтор этой редкости не даёт осколков." : "Если картина выпадет снова, повтор автоматически превратится в " + dupN + " осколков.") + "</p>";
   else if (!info.known) act = deepBtn + '<p class="note">Этой работы пока нет среди карточек Heart Gallery — купить или скрафтить её нельзя.</p>';
-  else if (avail === "chest" || info.rarity === "divine") act = deepBtn + '<p class="note">Только Сундуки Откровения</p><a class="btn ghost" href="' + pageHref("workshop") + '?tab=chests">Сундуки Откровения</a>';
+  else if (avail === "chest" || info.rarity === "divine") act = deepBtn + '<p class="note">Только Сердце древа</p><a class="btn ghost" href="' + pageHref("workshop") + '?tab=tree">К древу сундуков</a>';
   else {
     const lackC = (price.coins || 0) - (s.coins || 0), lackS = (sh || 0) - (s.shards || 0), lackK = (craft || 0) - (s.shards || 0);
     if (avail === "store" && price.coins != null) act += '<button type="button" class="btn" data-pm-buy="coins"' + (lackC > 0 ? ' aria-disabled="true" title="Не хватает ' + fmt(lackC) + ' монет"' : "") + ">Купить за " + coin(price.coins, price.old) + "</button>";

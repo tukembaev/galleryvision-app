@@ -462,8 +462,6 @@ function renderStats() {
     '</div><div class="s-vr"></div><div class="bal"><div class="lbl2">Баланс</div><div class="bal-rows" style="margin-top:8px">' +
       '<div class="bal-row big"><span class="ic">◎</span>Монеты<b>' + fmt(S.coins) + '</b></div>' +
       '<div class="bal-row"><span class="ic">◆</span>Осколки<b>' + fmt(S.shards) + '</b></div>' +
-      '<div class="bal-row"><span class="ic">◌</span>Эхо<b>' + fmt((get().workshop && get().workshop.echo) || 0) + '</b></div>' +
-      '<div class="bal-row"><span class="ic">✦</span>Эссенции<b>' + fmt(Object.values((get().workshop && get().workshop.ess) || {}).reduce((a, n) => a + (n || 0), 0)) + '</b></div>' +
       '<div class="bal-row"><span class="ic">⚡</span>Энергия<b>' + S.energy + " / " + ENERGY_MAX + '</b></div>' +
       '<div class="bal-sub mono-meta"><span>' + energyLine + '</span><button class="mini" type="button" data-act="quiz"' + (S.energy < 1 ? " disabled" : "") + '>Квиз · −1 ⚡</button></div>' +
     '</div><div class="xp"><div class="xp-top"><b>Уровень ' + lvl + '</b><span>' + fmt(hi - S.xp) + " XP до уровня " + (lvl + 1) + '</span></div><div class="xp-bar"><i style="width:' + ((S.xp - lo) / (hi - lo)) * 100 + '%"></i></div><div class="mono-meta" style="margin-top:6px">' + fmt(S.xp) + ' XP всего</div></div></div></div>';

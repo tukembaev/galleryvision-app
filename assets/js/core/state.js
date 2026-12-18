@@ -1,6 +1,6 @@
 // Единое состояние пользователя Heart Gallery: один объект, один ключ localStorage "hg:v3" (имя ключа прежнее; версия схемы — поле v).
 // Списки картин (owned, likes, studied) — по каноническим id каталога (assets/js/catalog/). Схема 4: id переведены со старых (см. migrateIds).
-// Схема 5: state.workshop — Эхо, эссенции, Древо Эха (старые сохранения получают пустую Мастерскую, остальное не теряется).
+// Схема 6: nodes, active, pandoraMercy, legendAt. Поля echo/ess/tree/chests/cycle/seals/pity/lastMagnum не удаляются.
 // API: get(), update(fn), save(), subscribe(fn), view(ns, map, computed, custom) — «окно» для старого кода страниц,
 // kvGet/kvSet — старые ключи deep/author (hg-deep-*, hg-author-*), которые теперь живут внутри состояния.
 // Изменения сразу видны на других вкладках (событие storage): подписчики получают meta.remote = true.
@@ -12,7 +12,7 @@ import { ALIASES } from "../catalog/aliases.js";
 import { movementKey } from "../catalog/movements.js";
 
 export const KEY = "hg:v3";
-export const SCHEMA = 5;
+export const SCHEMA = 6;
 const HOUR = 3600e3, DAY = 24 * HOUR;
 
 /* ---------- стартовые наборы (перенесены из стартовых моков profile, store, world) ---------- */
@@ -36,7 +36,7 @@ const freshAuthor = () => ({ fav: {}, add: {} });
 // Мастерская: ресурсы (echo, ess) меняются только через grant()/spend() в rewards.js.
 export function freshWorkshop() {
   const ess = {}; for (const k of ASPECT_KEYS) ess[k] = 0;
-  return { echo: 0, ess, tree: {}, chests: [], cycle: 0, seals: 0, pity: { rev: 0 }, lastMagnum: 0, log: [] };
+  return { echo: 0, ess, tree: {}, chests: [], cycle: 0, seals: 0, pity: { rev: 0 }, lastMagnum: 0, log: [], nodes: {}, active: [], pandoraMercy: 0, legendAt: 0 };
 }
 
 export function defaults(now = Date.now()) {
@@ -148,7 +148,9 @@ const subs = new Set();
 
 function ensureWorkshop(s) {
   const f = freshWorkshop();
-  if (!s.workshop || typeof s.workshop !== "object" || Array.isArray(s.workshop)) s.workshop = f;
+  const incoming = s.workshop && typeof s.workshop === "object" && !Array.isArray(s.workshop) ? s.workshop : null;
+  const legendMissing = !incoming || typeof incoming.legendAt !== "number" || !isFinite(incoming.legendAt);
+  if (!incoming) s.workshop = f;
   const w = s.workshop;
   for (const k of Object.keys(f)) if (w[k] === undefined) w[k] = f[k];
   if (!w.ess || typeof w.ess !== "object" || Array.isArray(w.ess)) w.ess = f.ess;
@@ -162,6 +164,16 @@ function ensureWorkshop(s) {
   if (typeof w.cycle !== "number" || !isFinite(w.cycle)) w.cycle = 0;
   if (typeof w.seals !== "number" || !isFinite(w.seals)) w.seals = 0;
   if (typeof w.lastMagnum !== "number" || !isFinite(w.lastMagnum)) w.lastMagnum = 0;
+  if (!w.nodes || typeof w.nodes !== "object" || Array.isArray(w.nodes)) w.nodes = {};
+  else for (const [id, n] of Object.entries(w.nodes)) if (typeof n !== "number" || !isFinite(n) || n < 0) w.nodes[id] = 0;
+  if (!Array.isArray(w.active)) w.active = [];
+  else w.active = w.active.filter((a) => a && typeof a.node === "string" && Array.isArray(a.slots)).map((a) => ({
+    node: a.node,
+    slots: a.slots.map((sl) => (sl && sl.id ? { id: String(sl.id), aspect: String(sl.aspect || "") } : null)),
+  }));
+  if (typeof w.pandoraMercy !== "number" || !isFinite(w.pandoraMercy) || w.pandoraMercy < 0) w.pandoraMercy = 0;
+  if (legendMissing) w.legendAt = w.lastMagnum || 0;
+  else if (typeof w.legendAt !== "number" || !isFinite(w.legendAt)) w.legendAt = w.lastMagnum || 0;
 }
 function scrubRarity(s) {
   const fix = (row) => { if (row && typeof row.rarity === "string") row.rarity = normalizeRarity(row.rarity); };
@@ -188,7 +200,7 @@ function load(now = Date.now()) {
   if (raw != null) {
     const x = parse(raw);
     if (x && x.v === 3) s = migrateIds(x, now);
-    else if (x && (x.v === 4 || x.v === SCHEMA)) s = x; // схема 4 → 5: normalize допишет workshop, поля не затирает
+    else if (x && (x.v === 4 || x.v === 5 || x.v === SCHEMA)) s = x; // 4 и 5 дописывают nodes/active, старые поля не затирают
   }
   if (!s) s = LS && raw == null ? migrate(LS, now) : defaults(now);
   s = normalize(s, now);

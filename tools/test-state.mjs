@@ -26,7 +26,7 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
 /* 1. значения по умолчанию */
 {
   const ls = new FakeStorage(); const s = St._setup({ storage: ls, win: null, now: NOW });
-  eq([s.v, s.coins, s.shards, s.xp, s.streak, s.energy, s.freezes], [5, 1240, 85, 1130, 0, 18, 0], "defaults: wallet (схема 5)");
+  eq([s.v, s.coins, s.shards, s.xp, s.streak, s.energy, s.freezes], [6, 1240, 85, 1130, 0, 18, 0], "defaults: wallet (схема 6)");
   eq(s.level, Ec.levelOf(1130), "defaults: level from XP"); eq(s.level, 7, "defaults: level 7 for 1130 XP (порог 7-го уровня — 1050)");
   ok(ls.getItem(St.KEY) !== null, "defaults: written under hg:v3");
   const common = St.PROFILE_START_OWNED.filter((id) => St.STORE_START_OWNED.includes(id)).length;
@@ -110,7 +110,7 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   v3.store = { pts: { postimp: 5, abstract: 2, neoclassicism: 1 }, paths: { postimp: { t: 1 } }, hist: [], packs: 0, shardsEarned: 0, noteSeen: false, ach: {}, achInit: false };
   v3.author.add = { selfear: 1 };
   const ls = new FakeStorage({ [St.KEY]: JSON.stringify(v3) }); const s = St._setup({ storage: ls, win: null, now: NOW });
-  eq(s.v, 5, "v3→v5: schema bumped");
+  eq(s.v, 6, "v3→v6: schema bumped");
   eq(Object.keys(s.owned).sort(), ["medusa", "met-435844", "met-437879"], "v3→v4: owned → Met ids (неизвестный medusa остаётся как есть)");
   eq(s.likes, ["met-459080", "medusa", "met-436535", "met-36491", "met-436819"], "v3→v4: likes → Met ids; explore saved merged");
   eq([s.likesAt["met-436535"], s.likesAt["met-436819"], s.saved], [5, NOW, undefined], "v3→v4: like times kept, saved removed");
@@ -118,7 +118,7 @@ const NOW = Date.UTC(2026, 11, 11, 9, 0, 0);
   eq([Object.keys(s.pathProgress.seen), Object.keys(s.pathProgress.boxes)], [["city"], ["city"]], "v3→v4: path seen/boxes");
   eq(s.store.pts, { postimpressionism: 5, abstractionism: 2, classicism: 1 }, "v3→v4: store movement keys");
   eq(s.author.add, { "met-436532": 1 }, "v3→v4: author selfear → ear");
-  eq(JSON.parse(ls.getItem(St.KEY)).v, 5, "v3→v5: written back as schema 5");
+  eq(JSON.parse(ls.getItem(St.KEY)).v, 6, "v3→v6: written back as schema 6");
   // лайк картины World с id medusa (Караваджо) остаётся medusa
   const w3 = St.defaults(NOW); w3.v = 3; w3.likes = ["medusa"]; w3.likesAt = { medusa: 9 };
   const s2 = St._setup({ storage: new FakeStorage({ [St.KEY]: JSON.stringify(w3) }), win: null, now: NOW });

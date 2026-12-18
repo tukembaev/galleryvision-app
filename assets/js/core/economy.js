@@ -88,7 +88,7 @@ const CHANNEL_OPEN = { pack: true, buy: true, craft: true, workshop: true, chest
 export const CHANNELS = Object.fromEntries(RARITIES.map((r) => [r, { ...CHANNEL_OPEN }]));
 CHANNELS.legendary = { pack: true, buy: false, craft: true, workshop: true, chest: true };
 CHANNELS.divine = { pack: false, buy: false, craft: false, workshop: false, chest: true };
-export const PRICE_BADGE = { legendary: "Паки и Мастерская", divine: "Только Древо Эха" };
+export const PRICE_BADGE = { legendary: "Паки и Мастерская", divine: "Сердце древа" };
 
 export function normalizeRarity(r) {
   if (typeof r === "string" && RARITY_RULES[r]) return r;

@@ -1,32 +1,29 @@
 import { get, commit } from "../../assets/js/core/state.js";
 import { RARITIES, RARITY_FACE, normalizeRarity, rankIndex, dupShards } from "../../assets/js/core/economy.js";
-import { FAMILIES, ASPECTS, ASPECT_KEYS } from "../../assets/js/core/aspects.js";
+import { FAMILIES, ASPECTS } from "../../assets/js/core/aspects.js";
 import {
   TRANSMUTE_COUNT,
   TRANSMUTE_SHARDS,
-  CATALYST_PER_STEP,
-  MAGNUM_DAYS,
-  treeMods,
+  LEGEND_GAP_DAYS,
   mainAspect,
   isShining,
   insightChance,
   insightRarity,
-  transmuteStep,
-  magnumReady,
+  legendReady,
+  legendWaitMs,
   aspectWeights,
-  discountMult,
+  reservedCount,
   performTransmute,
 } from "../../assets/js/core/workshop.js";
 import { MUSEUM_PAINTINGS, museumPainting, imageUrl, metImg, IMG_W, resolveId } from "../../assets/js/catalog/index.js";
 import { MUSEUM_STORE_CARDS } from "../../assets/js/catalog/museum-cards.js";
 import { buildCard, RARITY, makeCardBackCanvas } from "../../assets/js/cards.js";
 import { fmt, esc } from "../../assets/js/core/ui.js";
-import { dayKey, shiftDay, plural } from "../../assets/js/core/format.js";
+import { plural } from "../../assets/js/core/format.js";
 import { pageHref } from "../../assets/js/core/links.js";
 import { openPainting } from "../../assets/js/painting-modal.js";
 
 const STEPS = ["common", "uncommon", "rare", "epic", "iconic", "sublime"];
-const FAMILY_ORDER = ["elements", "world", "human", "spirit"];
 const STORE_BY_ID = new Map(MUSEUM_STORE_CARDS.map((c) => [c.id, c]));
 
 const IC = {
@@ -40,13 +37,11 @@ const IC = {
 const norm = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").trim();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const cardWord = (n) => plural(n, "карта", "карты", "карт");
-const essWord = (n) => plural(n, "эссенция", "эссенции", "эссенций");
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const state = {
   step: "common",
-  slots: [], // array of painting ids (length <= TRANSMUTE_COUNT[step])
-  catalyst: null, // aspect key or null
+  slots: [],
   includeSingles: false,
   query: "",
   busy: false,
@@ -54,7 +49,7 @@ const state = {
 };
 
 let rootEl = null;
-let helpers = { toast: () => {}, syncShelf: () => {} };
+let helpers = { toast: () => {} };
 let cardBackUrl = null;
 let cdTimer = null;
 
@@ -73,12 +68,8 @@ function stepLabel(r) {
   return f1.rank + "→" + f2.rank;
 }
 
-function magnumRemainingMs(lastMagnum, now = Date.now()) {
-  if (!lastMagnum) return 0;
-  const unlockKey = shiftDay(dayKey(lastMagnum), MAGNUM_DAYS);
-  const [y, m, d] = unlockKey.split("-").map(Number);
-  const unlockAt = new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
-  return Math.max(0, unlockAt - now);
+function legendRemainingMs(lastAt, now = Date.now()) {
+  return legendWaitMs(lastAt, now);
 }
 
 function fmtCountdown(ms) {
@@ -117,8 +108,12 @@ function slotCounts() {
   return map;
 }
 
-function maxUsableCopies(have) {
-  return state.includeSingles ? have : Math.max(0, have - 1);
+function freeCopies(id, have) {
+  return Math.max(0, have - reservedCount(id));
+}
+function maxUsableCopies(id, have) {
+  const free = freeCopies(id, have);
+  return state.includeSingles ? free : Math.max(0, free - 1);
 }
 
 function pruneSlots() {
@@ -131,7 +126,7 @@ function pruneSlots() {
     const p = museumPainting(id);
     const have = owned[id] && owned[id].n ? owned[id].n : 0;
     if (!p || normalizeRarity(p.rarity) !== state.step || have <= 0) continue;
-    const cap = maxUsableCopies(have);
+    const cap = maxUsableCopies(id, have);
     const cur = used.get(id) || 0;
     if (cur >= cap) continue;
     used.set(id, cur + 1);
@@ -149,20 +144,14 @@ function selectedCards() {
   return cards;
 }
 
-function unownedStats(step, cards, catalyst) {
+function unownedStats(step, cards) {
   const target = nextRarityOf(step);
   const owned = get().owned || {};
   const ofTarget = MUSEUM_PAINTINGS.filter((p) => p && normalizeRarity(p.rarity) === target);
   let bag = ofTarget;
   let scope = "на ступени " + RARITY_FACE[target].rank;
 
-  if (catalyst) {
-    const byCat = ofTarget.filter((p) => mainAspect(p) === catalyst);
-    if (byCat.length) {
-      bag = byCat;
-      scope = "с аспектом «" + ASPECTS[catalyst].label + "»";
-    }
-  } else if (cards.length) {
+  if (cards.length) {
     const w = aspectWeights(cards);
     const keys = new Set(Object.keys(w));
     if (keys.size) {
@@ -181,25 +170,16 @@ function unownedStats(step, cards, catalyst) {
 function stepMeta() {
   const s = get();
   const w = s.workshop || {};
-  const mods = treeMods(w);
   const step = state.step;
   const need = TRANSMUTE_COUNT[step];
-  const stepNum = transmuteStep(step);
-  const baseShards = TRANSMUTE_SHARDS[step];
-  const shardsCost = Math.round(baseShards * discountMult(mods.discount));
-  const catCost = CATALYST_PER_STEP * stepNum;
-  const catHave = state.catalyst ? ((w.ess && w.ess[state.catalyst]) || 0) : 0;
-  const isMagnum = step === "sublime";
-  const magnumLocked = isMagnum && !mods.magnum;
-  const magnumCd = isMagnum && mods.magnum && !magnumReady(w.lastMagnum, Date.now());
-  const magnumMs = magnumCd ? magnumRemainingMs(w.lastMagnum, Date.now()) : 0;
-  return {
-    s, w, mods, step, need, stepNum, baseShards, shardsCost, catCost, catHave,
-    isMagnum, magnumLocked, magnumCd, magnumMs,
-  };
+  const shardsCost = TRANSMUTE_SHARDS[step];
+  const isLegend = step === "sublime";
+  const legendCd = isLegend && !legendReady(w.legendAt || 0, Date.now());
+  const legendMs = legendCd ? legendRemainingMs(w.legendAt || 0, Date.now()) : 0;
+  return { s, w, step, need, shardsCost, isLegend, legendCd, legendMs };
 }
 
-/* ---------- Действия со слотами и катализатором ---------- */
+/* ---------- Слоты круга ---------- */
 function setStep(nextStep) {
   if (!STEPS.includes(nextStep) || state.busy) return;
   if (state.step === nextStep && !state.reveal) return;
@@ -208,21 +188,6 @@ function setStep(nextStep) {
   state.reveal = null;
   updateDynamic();
   moveStepInd();
-}
-
-export function setCatalyst(aspectKey) {
-  if (state.busy) return;
-  if (aspectKey && !ASPECTS[aspectKey]) return;
-  state.catalyst = state.catalyst === aspectKey ? null : (aspectKey || null);
-  if (rootEl) updateDynamic();
-}
-
-export function getCatalystState() {
-  const meta = stepMeta();
-  return {
-    catalyst: state.catalyst,
-    cost: meta.catCost,
-  };
 }
 
 function addCardToCircle(id) {
@@ -235,7 +200,7 @@ function addCardToCircle(id) {
   const p = museumPainting(id);
   if (!p || normalizeRarity(p.rarity) !== state.step) return;
   const have = (get().owned && get().owned[id] && get().owned[id].n) || 0;
-  const cap = maxUsableCopies(have);
+  const cap = maxUsableCopies(id, have);
   const cur = slotCounts().get(id) || 0;
   if (cur >= cap) {
     helpers.toast(state.includeSingles ? "Все копии этой картины уже в круге" : "Включите «Единственные копии», чтобы добавить последнюю");
@@ -537,9 +502,8 @@ async function executeTransmute() {
   const meta = stepMeta();
   const cards = selectedCards();
   if (cards.length !== meta.need) return;
-  if (meta.magnumLocked || meta.magnumCd) return;
+  if (meta.legendCd) return;
   if ((meta.s.shards || 0) < meta.shardsCost) return;
-  if (state.catalyst && meta.catHave < meta.catCost) return;
 
   state.busy = true;
   if (rootEl) {
@@ -552,7 +516,6 @@ async function executeTransmute() {
   const wait = reducedMotion() ? 0 : 380;
   const res = performTransmute(cards, {
     pool: MUSEUM_PAINTINGS,
-    catalyst: state.catalyst,
     save: false,
   });
 
@@ -591,15 +554,12 @@ function renderSteps(meta) {
     const on = r === state.step;
     const f1 = RARITY_FACE[r];
     const f2 = RARITY_FACE[nextRarityOf(r)];
-    const locked = r === "sublime" && !meta.mods.magnum;
-    const onCd = r === "sublime" && meta.mods.magnum && !magnumReady(meta.w.lastMagnum, Date.now());
-    const tip = locked
-      ? "Заблокировано до узла «Magnum opus» (ветвь Духа, узел 7)"
-      : onCd
-        ? "Magnum opus на перезарядке: " + fmtCountdown(magnumRemainingMs(meta.w.lastMagnum))
-        : f1.label + " → " + f2.label + " (" + TRANSMUTE_COUNT[r] + " карт)";
-    return '<button class="tm-step' + (locked ? " is-locked" : "") + (onCd ? " is-cd" : "") + '" type="button" role="tab" aria-selected="' + on + '" data-step="' + r + '" title="' + esc(tip) + '">' +
-      (locked ? '<span class="tm-step-ic">' + IC.lock + "</span>" : onCd ? '<span class="tm-step-ic">' + IC.clock + "</span>" : '<i class="tm-rdot" style="--rc:' + f2.css + '" aria-hidden="true"></i>') +
+    const onCd = r === "sublime" && meta.legendCd;
+    const tip = onCd
+      ? "VI → VII не чаще раза в " + LEGEND_GAP_DAYS + " дней: " + fmtCountdown(meta.legendMs)
+      : f1.label + " → " + f2.label + " (" + TRANSMUTE_COUNT[r] + " карт)";
+    return '<button class="tm-step' + (onCd ? " is-cd" : "") + '" type="button" role="tab" aria-selected="' + on + '" data-step="' + r + '" title="' + esc(tip) + '">' +
+      (onCd ? '<span class="tm-step-ic">' + IC.clock + "</span>" : '<i class="tm-rdot" style="--rc:' + f2.css + '" aria-hidden="true"></i>') +
       "<span>" + f1.rank + "→" + f2.rank + "</span>" +
     "</button>";
   }).join("");
@@ -641,14 +601,13 @@ function renderCircleSvg(need, cards, meta) {
     spokes += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + stroke + '" stroke-width="' + (filled ? "1.35" : "1") + '"' + (filled ? "" : ' stroke-dasharray="3 3"') + "/>";
   }
 
-  const catFam = state.catalyst && ASPECTS[state.catalyst] ? FAMILIES[ASPECTS[state.catalyst].family] : null;
   const targetFace = RARITY_FACE[nextRarityOf(state.step)];
-  const ready = cards.length === need && !meta.magnumLocked && !meta.magnumCd;
+  const ready = cards.length === need && !meta.legendCd;
 
   return '<svg class="tm-svg" viewBox="0 0 360 360" fill="none" aria-hidden="true">' +
     '<circle cx="' + cx + '" cy="' + cy + '" r="' + rOuter + '" stroke="var(--border-strong)" stroke-width="1"/>' +
     '<circle cx="' + cx + '" cy="' + cy + '" r="' + rRing + '" stroke="' + (ready ? targetFace.css : "var(--border)") + '" stroke-width="1" stroke-dasharray="2 4"/>' +
-    '<circle cx="' + cx + '" cy="' + cy + '" r="' + rInner + '" stroke="' + (catFam ? catFam.css : "var(--text-dim)") + '" stroke-width="1.15"/>' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + rInner + '" stroke="var(--text-dim)" stroke-width="1.15"/>' +
     ticks +
     spokes +
   "</svg>";
@@ -660,9 +619,6 @@ function renderCircleStage(cards, meta) {
   const targetFace = RARITY_FACE[targetR];
   const owned = get().owned || {};
   const counts = slotCounts();
-  const catAsp = state.catalyst ? ASPECTS[state.catalyst] : null;
-  const catFam = catAsp ? FAMILIES[catAsp.family] : null;
-
   let slotHtml = "";
   const seen = new Map();
   for (let i = 0; i < need; i++) {
@@ -689,14 +645,13 @@ function renderCircleStage(cards, meta) {
     }
   }
 
-  const center = '<div class="tm-center" style="--rc:' + targetFace.css + (catFam ? ";--fc:" + catFam.css : "") + '">' +
+  const center = '<div class="tm-center" style="--rc:' + targetFace.css + '">' +
     '<span class="tm-q" aria-hidden="true">?</span>' +
     '<span class="tm-c-rar">' + targetFace.rank + " · " + esc(targetFace.label) + "</span>" +
-    (catAsp ? '<span class="tm-c-cat" title="Катализатор: ' + esc(catAsp.label) + '"><i>' + catAsp.glyph + "</i>" + esc(catAsp.label) + "</span>" : "") +
   "</div>";
 
   const full = cards.length === need;
-  return '<div class="tm-circle' + (full ? " is-full" : "") + (meta.magnumLocked || meta.magnumCd ? " is-dim" : "") + '">' +
+  return '<div class="tm-circle' + (full ? " is-full" : "") + (meta.legendCd ? " is-dim" : "") + '">' +
     renderCircleSvg(need, cards, meta) +
     slotHtml +
     center +
@@ -710,69 +665,29 @@ function renderCircleStage(cards, meta) {
   "</div>";
 }
 
-function renderCatalystBlock(cards, meta) {
-  const cat = state.catalyst;
-  const asp = cat ? ASPECTS[cat] : null;
-  const fam = asp ? FAMILIES[asp.family] : null;
-  const short = !!(cat && meta.catHave < meta.catCost);
-
-  const selectOpts = '<option value="">Без катализатора (по картам)</option>' + FAMILY_ORDER.map((fk) => {
-    const f = FAMILIES[fk];
-    const ess = meta.w.ess || {};
-    const opts = ASPECT_KEYS.filter((k) => ASPECTS[k].family === fk).map((k) => {
-      const have = ess[k] || 0;
-      return '<option value="' + k + '"' + (k === cat ? " selected" : "") + ">" + esc(ASPECTS[k].label) + " (" + fmt(have) + ")</option>";
+function renderAspectMix(cards) {
+  const weights = aspectWeights(cards);
+  const entries = Object.entries(weights).sort((a, b) => b[1] - a[1]);
+  const totalW = entries.reduce((acc, [, v]) => acc + v, 0);
+  let chart = '<div class="tm-wempty">Поместите карты в круг — здесь появятся доли их аспектов.</div>';
+  if (totalW > 0) {
+    const bar = entries.map(([ak, v]) => {
+      const a = ASPECTS[ak];
+      const f = FAMILIES[a.family];
+      const pct = (v / totalW) * 100;
+      return '<span class="tm-wseg" style="width:' + pct.toFixed(2) + "%;--fc:" + f.css + '" title="' + esc(a.label + " — " + Math.round(pct) + "%") + '"></span>';
     }).join("");
-    return '<optgroup label="' + esc(f.label) + '">' + opts + "</optgroup>";
-  }).join("");
-
-  let body = "";
-  if (asp) {
-    body = '<div class="tm-cat-picked' + (short ? " is-short" : "") + '" style="--fc:' + fam.css + '">' +
-      '<span class="tm-cat-g">' + asp.glyph + "</span>" +
-      '<div class="tm-cat-info">' +
-        "<b>" + esc(asp.label) + "</b>" +
-        "<small>Цена: " + fmt(meta.catCost) + " · в наличии: " + fmt(meta.catHave) + (short ? " (не хватает)" : "") + "</small>" +
-      "</div>" +
-      '<button class="al-rm" type="button" data-cat-clear="1" aria-label="Убрать катализатор">×</button>' +
-    "</div>";
-  } else {
-    const weights = aspectWeights(cards);
-    const entries = Object.entries(weights).sort((a, b) => b[1] - a[1]);
-    const totalW = entries.reduce((acc, [, v]) => acc + v, 0);
-    let chart = "";
-    if (totalW > 0) {
-      const bar = entries.map(([ak, v]) => {
-        const a = ASPECTS[ak];
-        const f = FAMILIES[a.family];
-        const pct = (v / totalW) * 100;
-        return '<span class="tm-wseg" style="width:' + pct.toFixed(2) + "%;--fc:" + f.css + '" title="' + esc(a.label + " — " + Math.round(pct) + "%") + '"></span>';
-      }).join("");
-      const pills = entries.map(([ak, v]) => {
-        const a = ASPECTS[ak];
-        const f = FAMILIES[a.family];
-        const pct = Math.round((v / totalW) * 100);
-        return '<span class="tm-wpill" style="--fc:' + f.css + '"><i>' + a.glyph + "</i>" + esc(a.label) + " <b>" + pct + "%</b></span>";
-      }).join("");
-      chart = '<div class="tm-wbar" aria-label="Веса аспектов входных карт">' + bar + "</div>" +
-        '<div class="tm-wlist">' + pills + "</div>";
-    } else {
-      chart = '<div class="tm-wempty">Поместите карты в круг — здесь появятся доли их аспектов.</div>';
-    }
-    body = '<p class="tm-cat-note">Главный аспект — по входным картам</p>' + chart;
+    const pills = entries.map(([ak, v]) => {
+      const a = ASPECTS[ak];
+      const f = FAMILIES[a.family];
+      const pct = Math.round((v / totalW) * 100);
+      return '<span class="tm-wpill" style="--fc:' + f.css + '"><i>' + a.glyph + "</i>" + esc(a.label) + " <b>" + pct + "%</b></span>";
+    }).join("");
+    chart = '<div class="tm-wbar" aria-label="Веса аспектов входных карт">' + bar + "</div>" +
+      '<div class="tm-wlist">' + pills + "</div>";
   }
-
-  return '<div class="tm-box">' +
-    '<div class="tm-box-h">' +
-      '<span class="eyebrow">Катализатор</span>' +
-      '<span class="tm-price-tag">' + fmt(meta.catCost) + " " + essWord(meta.catCost) + "</span>" +
-    "</div>" +
-    body +
-    '<div class="tm-cat-pick">' +
-      '<select class="dt-sel tm-cat-sel" id="tm-cat-sel" aria-label="Выбор аспекта-катализатора">' + selectOpts + "</select>" +
-      '<span class="tm-cat-hint">или клик по колбе на «Полке эссенций» выше</span>' +
-    "</div>" +
-  "</div>";
+  return '<div class="tm-box"><div class="tm-box-h"><span class="eyebrow">Аспект результата</span></div>' +
+    '<p class="tm-cat-note">Берётся из вложенных карт: чем чаще аспект, тем выше шанс.</p>' + chart + "</div>";
 }
 
 function renderSidebar(cards, meta) {
@@ -784,15 +699,12 @@ function renderSidebar(cards, meta) {
   const upFace = up ? RARITY_FACE[up] : null;
   const chancePct = Math.round(insightChance(cards) * 100);
   const shineN = cards.filter(isShining).length;
-  const stats = unownedStats(state.step, cards, state.catalyst);
-  const catShort = !!(state.catalyst && meta.catHave < meta.catCost);
+  const stats = unownedStats(state.step, cards);
 
   let disableReason = "";
-  if (meta.magnumLocked) disableReason = "Нужен узел «Magnum opus»";
-  else if (meta.magnumCd) disableReason = "Откат " + fmtCountdown(meta.magnumMs);
+  if (meta.legendCd) disableReason = "Пауза " + fmtCountdown(meta.legendMs);
   else if (cards.length < meta.need) disableReason = "Выберите ещё " + (meta.need - cards.length) + " " + cardWord(meta.need - cards.length);
   else if (shardsShort) disableReason = "Не хватает " + fmt(meta.shardsCost - shardsHave) + " осколков";
-  else if (catShort) disableReason = "Не хватает эссенции «" + ASPECTS[state.catalyst].label + "»";
 
   const canGo = !disableReason && !state.busy && !state.reveal;
 
@@ -800,14 +712,11 @@ function renderSidebar(cards, meta) {
       '<div><p class="eyebrow">Предпросмотр</p><h3>Синтез <em>' + stepLabel(state.step) + "</em></h3></div>" +
       '<span class="al-cap" style="border-color:color-mix(in oklab,' + targetFace.css + ' 40%,var(--border))"><b>' + targetFace.rank + "</b> · " + esc(targetFace.label) + "</span>" +
     "</div>" +
-    renderCatalystBlock(cards, meta) +
+    renderAspectMix(cards) +
     '<div class="al-yield tm-prev">' +
       '<div class="tm-row' + (shardsShort ? " is-short" : "") + '">' +
         '<span class="tm-row-l"><i class="ic-shard" aria-hidden="true"></i>Плата осколками</span>' +
-        '<span class="tm-row-v">' +
-          (meta.mods.discount > 0 ? '<s class="tm-old">' + fmt(meta.baseShards) + "</s> " : "") +
-          "<b>" + fmt(meta.shardsCost) + "</b>" +
-        "</span>" +
+        '<span class="tm-row-v"><b>' + fmt(meta.shardsCost) + "</b></span>" +
       "</div>" +
       '<div class="tm-row">' +
         '<span class="tm-row-l">Шанс Озарения</span>' +
@@ -825,9 +734,6 @@ function renderSidebar(cards, meta) {
             : "<small>все " + stats.total + " есть · повтор +" + fmt(dupShards(targetR) || 0) + " оск.</small>") +
         "</span>" +
       "</div>" +
-      (meta.mods.discount > 0
-        ? '<div class="al-bonus">Древо Эха: скидка −' + Math.round((1 - discountMult(meta.mods.discount)) * 100) + "% на осколки</div>"
-        : "") +
     "</div>" +
     '<button class="btn al-go" id="tm-go" type="button"' + (canGo ? "" : " disabled") + ">" +
       (canGo ? "Трансмутировать · " + stepLabel(state.step) : esc(disableReason || "Готово")) +
@@ -838,7 +744,7 @@ function renderCardTile(e, counts, need) {
   const { id, n, p, shining } = e;
   const face = RARITY_FACE[state.step];
   const used = counts.get(id) || 0;
-  const cap = maxUsableCopies(n);
+  const cap = maxUsableCopies(id, n);
   const full = state.slots.length >= need;
   const isLast = used > 0 && used >= n;
   const src = imageUrl(id, IMG_W.tile);
@@ -914,10 +820,10 @@ function renderLog() {
 
 function syncCountdownTimer(meta) {
   if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
-  if (!meta.magnumCd || !rootEl) return;
+  if (!meta.legendCd || !rootEl) return;
   cdTimer = setInterval(() => {
     if (!rootEl || rootEl.hidden) { clearInterval(cdTimer); cdTimer = null; return; }
-    const ms = magnumRemainingMs(meta.w.lastMagnum, Date.now());
+    const ms = legendRemainingMs(meta.w.legendAt || 0, Date.now());
     if (ms <= 0) {
       clearInterval(cdTimer); cdTimer = null;
       updateDynamic();
@@ -948,22 +854,19 @@ function updateDynamic() {
     requestAnimationFrame(moveStepInd);
   }
 
-  const magnumEl = rootEl.querySelector("#tm-magnum-wrap");
-  if (magnumEl) {
-    if (meta.magnumLocked) {
-      magnumEl.innerHTML = '<div class="tm-magnum-bar">' +
-        '<span class="tm-magnum-ic">' + IC.lock + "</span>" +
-        '<div class="tm-magnum-copy"><b>Ступень VI → VII закрыта</b><span>Откройте узел «Magnum opus» (ветвь Духа, узел 7) в Древе Эха, чтобы синтезировать Легендарные работы раз в 7 дней.</span></div>' +
-        '<button class="btn ghost sm" type="button" data-go-tab="tree">К Древу Эха</button>' +
+  const gapEl = rootEl.querySelector("#tm-gap-wrap");
+  if (gapEl) {
+    if (meta.legendCd) {
+      gapEl.innerHTML = '<div class="tm-gap-bar is-cd">' +
+        '<span class="tm-gap-ic">' + IC.clock + "</span>" +
+        '<div class="tm-gap-copy"><b>Пауза VI → VII</b><span>Следующая трансмутация этой ступени доступна через <b id="tm-cd">' + fmtCountdown(meta.legendMs) + "</b>. Не чаще раза в " + LEGEND_GAP_DAYS + " дней.</span></div>" +
       "</div>";
-    } else if (meta.magnumCd) {
-      magnumEl.innerHTML = '<div class="tm-magnum-bar is-cd">' +
-        '<span class="tm-magnum-ic">' + IC.clock + "</span>" +
-        '<div class="tm-magnum-copy"><b>Magnum opus на перезарядке</b><span>Следующая трансмутация VI → VII доступна через <b id="tm-cd">' + fmtCountdown(meta.magnumMs) + "</b>.</span></div>" +
+    } else if (state.step === "sublime") {
+      gapEl.innerHTML = '<div class="tm-gap-bar">' +
+        '<span class="tm-gap-ic">' + IC.clock + "</span>" +
+        '<div class="tm-gap-copy"><b>Ступень VI → VII</b><span>Легендарная работа. После синтеза пауза ' + LEGEND_GAP_DAYS + " дней.</span></div>" +
       "</div>";
-    } else {
-      magnumEl.innerHTML = "";
-    }
+    } else gapEl.innerHTML = "";
   }
   syncCountdownTimer(meta);
 
@@ -1026,20 +929,12 @@ function updateDynamic() {
   const logEl = rootEl.querySelector("#tm-log-wrap");
   if (logEl) logEl.innerHTML = renderLog();
 
-  helpers.syncShelf();
 }
 
 function bindEvents(container) {
   container.addEventListener("input", (e) => {
     if (e.target.id === "tm-q") {
       state.query = e.target.value;
-      updateDynamic();
-    }
-  });
-
-  container.addEventListener("change", (e) => {
-    if (e.target.id === "tm-cat-sel") {
-      state.catalyst = e.target.value || null;
       updateDynamic();
     }
   });
@@ -1060,7 +955,6 @@ function bindEvents(container) {
     const rmBtn = e.target.closest("[data-tm-rm]");
     if (rmBtn) { removeOneFromCircle(rmBtn.dataset.tmRm); return; }
 
-    if (e.target.closest("[data-cat-clear]")) { state.catalyst = null; updateDynamic(); return; }
     if (e.target.closest("[data-tm-fill]")) { fillSafeDuplicates(); return; }
     if (e.target.closest("[data-tm-clear]")) { clearCircle(); return; }
     if (e.target.closest("[data-close-reveal]")) { state.reveal = null; updateDynamic(); return; }
@@ -1099,12 +993,12 @@ export function renderTransmuteTab(container, opts = {}) {
         '<div class="sec-h">' +
           '<p class="eyebrow">Синтез редкости</p>' +
           "<h2>Круг <em>трансмутации</em></h2>" +
-          '<p class="sec-d">Соединяйте несколько карт одной ступени, чтобы вывести работу следующей редкости. Катализатор с полки эссенций задаст её главный аспект.</p>' +
+          '<p class="sec-d">Несколько карт одной редкости дают работу следующей. Аспект результата берётся из вложенных карт, плата — осколки.</p>' +
           '<div class="sec-side">Ступень<b id="tm-side-num">I→II</b></div>' +
         "</div>" +
         '<div class="tm-top">' +
           '<div id="tm-steps-wrap"></div>' +
-          '<div id="tm-magnum-wrap"></div>' +
+          '<div id="tm-gap-wrap"></div>' +
         "</div>" +
         '<div class="tm-layout">' +
           '<div class="tm-main">' +
@@ -1122,7 +1016,7 @@ export function renderTransmuteTab(container, opts = {}) {
             "</div>" +
             '<div id="tm-log-wrap"></div>' +
           "</div>" +
-          '<aside class="alembic tm-sidebar" id="tm-sidebar" aria-label="Катализатор и предпросмотр"></aside>' +
+          '<aside class="alembic tm-sidebar" id="tm-sidebar" aria-label="Предпросмотр"></aside>' +
         "</div>" +
       "</div>";
     if (!container.dataset.tmBound) {

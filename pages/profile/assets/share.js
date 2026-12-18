@@ -131,7 +131,7 @@ async function share() {
   const title = "Музей " + model.name + " · Heart Gallery", text = model.n + " карточек, уровень " + model.level + ". Загляните в мой музей в Heart Gallery.";
   try {
     const blob = await blobOf($("#shm-cv"));
-    if (blob && navigator.canShare) { const file = new File([blob], "heart-gallery-museum.png", { type: "image/png" }); if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title, text, url: link }); return; } }
+    if (blob && navigator.canShare) { const file = new File([blob], "heart-gallery-museum-" + model.name + ".png", { type: "image/png" }); if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title, text, url: link }); return; } }
     if (navigator.share) { await navigator.share({ title, text, url: link }); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
   copy();

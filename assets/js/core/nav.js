@@ -13,7 +13,7 @@ export const NAV_ITEMS = [
   { key: "world", name: "Галерея мира", sub: "Лента коллекций" },
   { key: "explore", name: "Обзор", sub: "Поиск карточек" },
   { key: "store", name: "Магазин", sub: "Картины, паки, пути" },
-  { key: "workshop", name: "Мастерская", sub: "Алхимия и Древо Эха" },
+  { key: "workshop", name: "Мастерская", sub: "Сундуки и трансмутация" },
   { key: "profile", name: "Профиль", sub: "Коллекция и статистика" },
 ];
 const ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>';

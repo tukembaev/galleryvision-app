@@ -106,7 +106,7 @@ function initInfo() {
   const pop = $("#rar-pop"), btn = $("#rar-info");
   pop.innerHTML = "<h4>Редкость и очки стиля</h4><p>Редкость отражает значимость работы: от неё зависят шанс в паке, цена, крафт и очки стиля.</p>" + rarityTable() +
     "<p>Повтор не даёт очков — он автоматически превращается в осколки. 100 очков в направлении + " + D.PATH_PRICE + " монет открывают учебный путь; очки при этом не тратятся.</p>" +
-    '<p>Божественные картины не выпадают в паках — их дают только <a href="../workshop/index.html?tab=chests">Сундуки Откровения</a> в Мастерской.</p>';
+    '<p>Божественные картины не выпадают в паках — их даёт <a href="../workshop/index.html?tab=tree">Сердце древа</a> в Мастерской.</p>';
   const set = (open) => { pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
   btn.addEventListener("click", (e) => { e.stopPropagation(); set(pop.hidden); });
   document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target)) set(false); });
@@ -185,11 +185,11 @@ function artistProg(name) { const a = D.WORKS.filter((w) => w.artist === name); 
 function wcard(w, opt = {}) {
   const own = S.owned[w.id], av = availOf(w), of = offerOf(w), mv = D.MOVE[w.mov];
   const tag = own ? '<span class="wtag own">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "В коллекции</span>"
-    : av === "soon" ? '<span class="wtag off">Пока недоступна</span>' : av === "chest" ? '<span class="wtag off">Только Древо Эха</span>' : av === "pack" ? '<span class="wtag off">Паки и Мастерская</span>' : of.old ? '<span class="wtag">' + esc(of.label) + "</span>" : "";
+    : av === "soon" ? '<span class="wtag off">Пока недоступна</span>' : av === "chest" ? '<span class="wtag off">Сердце древа</span>' : av === "pack" ? '<span class="wtag off">Паки и Мастерская</span>' : of.old ? '<span class="wtag">' + esc(of.label) + "</span>" : "";
   let row;
   if (own) row = '<span class="ok-badge">× ' + own.n + '</span><span class="muted mono" style="font-size:10.5px">' + esc(mv.short) + "</span>";
   else if (av === "soon") row = '<span class="how">Вернётся в магазин в одной из ротаций</span>';
-  else if (av === "chest") row = '<span class="how">Только Древо Эха</span>';
+  else if (av === "chest") row = '<span class="how">Сердце древа</span>';
   else if (av === "pack") { const p = packsFor(w)[0]; row = '<span class="how">Пак «' + esc(p ? p.name : "Шедевры") + "»" + (w.shardPrice != null ? " или " + shard(w.shardPrice) : "") + "</span>"; }
   else row = coin(of.coins, of.old) + '<span class="pts">+' + w.pts + " <em>" + esc(mv.short) + "</em></span>";
   return '<button type="button" class="wcard" data-open="' + w.id + '" data-r="' + w.rarity + '" style="--rc:' + rc(w.rarity) + ";animation-delay:" + Math.min(opt.i || 0, 12) * 40 + 'ms" aria-label="' + esc(w.title + ", " + w.artist + ", " + D.RAR[w.rarity].label) + '">' +
@@ -651,7 +651,7 @@ function showSummary() {
       return '<div class="mvrow"><span>' + esc(mv.short) + "</span>" + (mv.noPath ? '<span class="muted" style="font-size:12px">вне учебных путей</span>' : meter(t, D.PATH_POINTS, mv.color)) + '<span class="v">+' + v + (mv.noPath ? "" : " → " + t + "/" + D.PATH_POINTS) + (pathReady(m) ? ' <span class="ready">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "путь</span>" : pathOpen(m) ? ' <span class="muted">открыт</span>' : "") + "</span></div>"; }).join("") + "</div>"
       : '<p class="m-text">Новых картин нет — зато все повторы стали осколками. Осколками можно купить конкретную картину в каталоге.</p>') +
     (dups.length && fresh.length ? '<p class="m-text" style="font-size:13px">Повторы автоматически превратились в осколки — ими можно купить нужную картину.</p>' : "") +
-    '<div class="cta">' + (dups.length ? '<a class="btn ghost" href="../workshop/index.html?tab=distill">Повторы можно растворить в Мастерской</a>' : "") +
+    '<div class="cta">' + (dups.length ? '<a class="btn ghost" href="../workshop/index.html?tab=transmute">Повторы можно отдать в трансмутацию</a>' : "") +
     (ready.length ? '<button type="button" class="btn" data-path="' + ready[0] + '">Открыть путь «' + esc(D.MOVE[ready[0]].short) + "» " + ICON.arrow + "</button>" : '<button type="button" class="btn" data-tab-go="paths">К учебным путям ' + ICON.arrow + "</button>") +
     '<button type="button" class="btn ghost" data-psheet="' + id + '">Ещё пак · ' + coin(p.price) + '</button><button type="button" class="btn ghost" data-scroll="packs-list">Другие паки</button></div>';
   el.scrollIntoView({ behavior: "smooth", block: "nearest" });
