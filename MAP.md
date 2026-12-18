@@ -16,8 +16,7 @@
 | галерея мира, world, лента | `world` |
 | обзор, explore, карта карточек | `explore` |
 | магазин, store, пак | `store` |
-| мастерская, workshop, сундук, трансмутация | `workshop` |
-| seetree, see tree, древо зрения | `seetree` |
+| древо зрения, tree, seetree, сундук, трансмутация | `tree` |
 | профиль, музей, коллекция профиля | `profile` |
 | карточка, модалка картины, редкость, кошелёк, каталог | общий слой внизу |
 
@@ -132,23 +131,13 @@
 - Свои: `assets/data.js` (витрина ← `catalog/sources/store.js`, `base-cards.js`), `assets/state.js` (покупка, пак, путь)
 - Общие: `cards.js`, `hover-card.js`, `painting-modal.js`, `economy.js`, `rewards.js`, `state.js`, `gen.js`, `dev.js`, `path/assets/data.js` (`NODES`)
 
-## workshop — Мастерская
+## tree — Древо зрения
 
-- Вход: `pages/workshop/index.html` → `pages/workshop/main.js` + `nav.js`
-- Стили: `pages/workshop/style.css`, `tokens.css`, `nav.css`, `cards.css`, `painting-modal.css`, `hover-card.css`
-- URL: `?tab=tree` древо, `?tab=transmute` трансмутация (`distill` → трансмутация, `chests` → древо)
-- Свои: `tree.js` (вид древа), `transmute.js` (вид трансмутации), `reveal.js` (открытие сундука)
-- Механика чисел: `assets/js/core/workshop.js` (не в папке страницы)
-- Общие: `state.js`, `header.js`, `ui.js`, `format.js`, `aspects.js`, `economy.js`, `catalog/index.js`, `museum-cards.js`, `cards.js`, `painting-modal.js`, `links.js`
-
-## seetree — Древо зрения
-
-Отдельный прототип, без меню и общего кошелька. Редирект: `seetree/index.html` → `pages/seetree/index.html`.
-
-- Вход: `pages/seetree/index.html` → `pages/seetree/main.js` (только этот скрипт)
-- Стили: `pages/seetree/style.css`, `tokens.css`
-- Свои: `data.js` (узлы, связи, ветки, ореолы), `mock-art.js` (редкости и картинки узлов)
-- Общих модулей нет
+- Вход: `pages/tree/index.html` → `pages/tree/main.js` + `nav.js`
+- Стили: `pages/tree/style.css`, `tokens.css`, `nav.css`, `painting-modal.css`
+- Свои: `data.js` (семьи, аспекты, ярусы, ореолы, мини-врата, мосты, божественные области), `collection.js` (адаптер коллекции из `state.js` и `MUSEUM_PAINTINGS`), `chest.js` (правая панель `#tr-panel-slot`, поповер `.pgrid.cols`, модалка `.ksheet.kpack`, раскрытие), `transmute.js` (круг трансмутации), `mock-art.js` (редкости из `economy.js`, глифы из `aspects.js`, картины областей Мет)
+- Механика трансмутации: `assets/js/core/workshop.js`
+- Общие: `state.js`, `rewards.js`, `economy.js`, `aspects.js`, `catalog/index.js`, `nav.js`, `links.js`
 
 ## profile — Профиль
 

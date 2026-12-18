@@ -106,7 +106,7 @@ function initInfo() {
   const pop = $("#rar-pop"), btn = $("#rar-info");
   pop.innerHTML = "<h4>Редкость и очки стиля</h4><p>Редкость отражает значимость работы: от неё зависят шанс в паке, цена, крафт и очки стиля.</p>" + rarityTable() +
     "<p>Повтор не даёт очков — он автоматически превращается в осколки. 100 очков в направлении + " + D.PATH_PRICE + " монет открывают учебный путь; очки при этом не тратятся.</p>" +
-    '<p>Божественные картины не выпадают в паках — их даёт <a href="../workshop/index.html?tab=tree">Сердце древа</a> в Мастерской.</p>';
+    '<p>Божественные картины не выпадают в паках — их даёт <a href="../tree/index.html">Сердце древа</a> в Древе зрения.</p>';
   const set = (open) => { pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
   btn.addEventListener("click", (e) => { e.stopPropagation(); set(pop.hidden); });
   document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target)) set(false); });
@@ -651,7 +651,7 @@ function showSummary() {
       return '<div class="mvrow"><span>' + esc(mv.short) + "</span>" + (mv.noPath ? '<span class="muted" style="font-size:12px">вне учебных путей</span>' : meter(t, D.PATH_POINTS, mv.color)) + '<span class="v">+' + v + (mv.noPath ? "" : " → " + t + "/" + D.PATH_POINTS) + (pathReady(m) ? ' <span class="ready">' + ICON.check.replace("<svg", '<svg width="11" height="11"') + "путь</span>" : pathOpen(m) ? ' <span class="muted">открыт</span>' : "") + "</span></div>"; }).join("") + "</div>"
       : '<p class="m-text">Новых картин нет — зато все повторы стали осколками. Осколками можно купить конкретную картину в каталоге.</p>') +
     (dups.length && fresh.length ? '<p class="m-text" style="font-size:13px">Повторы автоматически превратились в осколки — ими можно купить нужную картину.</p>' : "") +
-    '<div class="cta">' + (dups.length ? '<a class="btn ghost" href="../workshop/index.html?tab=transmute">Повторы можно отдать в трансмутацию</a>' : "") +
+    '<div class="cta">' + (dups.length ? '<a class="btn ghost" href="../tree/index.html?tab=transmute">Повторы можно отдать в трансмутацию</a>' : "") +
     (ready.length ? '<button type="button" class="btn" data-path="' + ready[0] + '">Открыть путь «' + esc(D.MOVE[ready[0]].short) + "» " + ICON.arrow + "</button>" : '<button type="button" class="btn" data-tab-go="paths">К учебным путям ' + ICON.arrow + "</button>") +
     '<button type="button" class="btn ghost" data-psheet="' + id + '">Ещё пак · ' + coin(p.price) + '</button><button type="button" class="btn ghost" data-scroll="packs-list">Другие паки</button></div>';
   el.scrollIntoView({ behavior: "smooth", block: "nearest" });

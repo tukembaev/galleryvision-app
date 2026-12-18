@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Древо зрения — Heart Gallery</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="../../assets/css/nav.css">
+<link rel="stylesheet" href="../../assets/css/painting-modal.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar" id="topBar">
+  <a class="brand" href="../../index.html"><svg viewBox="0 0 512 512" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0H512V512H0ZM113 113V399H399V113Z"/><path fill="currentColor" d="M256 372 L150 268 A58 58 0 0 1 256 186 A58 58 0 0 1 362 268 Z"/></svg><span>Heart Gallery</span><em>Древо зрения</em></a>
+  <div data-navmenu="tree"></div>
+  <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="Режим страницы">
+    <span class="mode-ind" id="modeInd" aria-hidden="true"></span>
+    <button type="button" class="mode-btn is-on" role="tab" aria-selected="true" data-mode="tree">Древо зрения</button>
+    <button type="button" class="mode-btn" role="tab" aria-selected="false" data-mode="transmute">Трансмутация</button>
+  </div>
+  <div class="bar-mid">
+    <form class="search" role="search" onsubmit="return false">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Поиск по названию, редкости и аспектам" autocomplete="off" aria-label="Поиск по древу">
+    </form>
+    <div id="famFilter" class="fchips" role="group" aria-label="Фильтр семей"></div>
+  </div>
+  <div class="meta">
+    <span class="stat coins" title="Монеты"><i class="coin-dot"></i><b id="coins">28 000</b><small>монет</small></span>
+    <span class="stat shards" title="Осколки"><i class="shard-dot"></i><b id="shards">0</b><small>оск.</small></span>
+    <span class="stat" title="Активные сундуки"><b id="chestsStat">0/3</b><small>сундуки</small></span>
+    <span class="stat divine" title="Божественные карты областей"><b id="divine">0/6</b><small>божеств.</small></span>
+    <button id="labelsBtn" type="button" aria-pressed="false" title="Уровень только у точек, которые можно открыть">Подписи</button>
+    <button id="reset" type="button">Сброс</button>
+  </div>
+</header>
+<div class="stage" id="stage">
+  <canvas id="tree" aria-label="Древо зрения"></canvas>
+  <div class="sec-levels" id="secLevels" aria-label="Уровни секторов"></div>
+
+  <div class="legend" aria-hidden="true">
+    <span class="lg-shapes">
+      <i class="sh-dot"></i>Ларец
+      <i class="sh-ring"></i>Альбом
+      <i class="sh-oct"></i>Печать
+      <i class="sh-ray"></i>Ореол
+      <i class="sh-gate"></i>Врата
+    </span>
+    <span class="lg-fams">
+      <span><i style="background:#d89b44"></i>Стихии</span>
+      <span><i style="background:#6eb394"></i>Мир</span>
+      <span><i style="background:#cf7c72"></i>Человек</span>
+      <span><i style="background:#a598d6"></i>Дух</span>
+    </span>
+  </div>
+
+  <div class="right-dock">
+    <div id="planBar" class="plan-bar" hidden></div>
+  </div>
+
+  <section id="transmuteView" class="tm-view" aria-label="Круг трансмутации" hidden></section>
+
+  <aside class="sk-insp" id="tr-panel-slot" aria-label="Точка древа" aria-live="polite" hidden></aside>
+  <div id="slotPickerPopover" class="sk-card-pop" role="dialog" aria-label="Выбор карты в слот" hidden></div>
+  <div id="tip" class="tip" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <div id="chestModal" class="ch-modal" hidden></div>
+  <div class="modal" id="psheet" hidden>
+    <div class="scrim" data-pclose></div>
+    <article class="sheet ksheet kpack" role="dialog" aria-modal="true" aria-labelledby="k-title">
+      <button class="x" type="button" data-pclose aria-label="Закрыть">×</button>
+      <div id="k-body"></div>
+    </article>
+  </div>
+</div>
+<script type="module" src="../../assets/js/core/nav.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

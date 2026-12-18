@@ -484,7 +484,7 @@ function renderStats() {
       pn || PACK_PRICE + " монет", !!pn) +
     act("craft", "◆", "Крафт картины", "Соберите недостающую картину из осколков: " + E.craftSpanText() + ".",
       '<select class="sel" data-sel="craft" aria-label="Картина для крафта"><option value="">Выберите картину…</option>' + missing.map((c) => '<option value="' + c.id + '"' + (c.id === craftSel ? " selected" : "") + '>' + esc(c.title) + " · " + rarLabel(c.rarity).toLowerCase() + " · " + CRAFT[c.rarity] + '</option>').join("") + '</select>' +
-      '<a class="txt-btn strong" href="../workshop/index.html">Мастерская</a>',
+      '<a class="txt-btn strong" href="../tree/index.html">Древо зрения</a>',
       !missing.length ? "Коллекция собрана" : !craftSel ? "От " + CRAFT.common + " осколков" : cn || "Скрафтить за " + craftCost + " осколков", !missing.length || !craftSel || !!cn) +
     act("gift", "✦", "Ежедневный подарок", "Награда дня серии: " + rewardLong(dayReward(S.streak + 1), false) + ". Засчитывает день и даёт XP.", "",
       giftReady() ? "Забрать" : 'Через <span data-live="gift2">' + clock(S.giftNext - Date.now()) + "</span>", !giftReady(), giftReady()) +

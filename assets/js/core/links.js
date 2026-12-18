@@ -13,7 +13,7 @@ export const SOON_TEXT = "Скоро";
 export const PAGES = {
   home: "index.html", path: "pages/path/index.html", arena: "pages/arena/index.html", deep: "pages/deep/index.html",
   author: "pages/author/index.html", world: "pages/world/index.html", explore: "pages/explore/index.html",
-  store: "pages/store/index.html", workshop: "pages/workshop/index.html", profile: "pages/profile/index.html",
+  store: "pages/store/index.html", tree: "pages/tree/index.html", profile: "pages/profile/index.html",
 };
 // Относительный префикс от текущего документа до корня приложения ("" на лендинге, "../../" на pages/<имя>/)
 export function rootPrefix() {
